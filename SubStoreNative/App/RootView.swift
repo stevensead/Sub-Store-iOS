@@ -2,6 +2,7 @@ import SwiftUI
 
 struct RootView: View {
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
   @Environment(AppState.self) private var appState
   @Environment(NavigationCoordinator.self) private var coordinator
   @Environment(AppNotificationCenter.self) private var notifications
@@ -46,6 +47,7 @@ struct RootView: View {
     .task {
       appState.attachNotifications(notifications)
       coordinator.updateLayout(isRegular: horizontalSizeClass == .regular)
+      appState.checkForUpdatesSilently()
       await appState.bootstrap()
       let arguments = ProcessInfo.processInfo.arguments
       if let index = arguments.firstIndex(of: "--ui-testing-deep-link"),
@@ -92,19 +94,66 @@ struct RootView: View {
     }
   }
 
-  @ViewBuilder
-  private var phaseContent: some View {
+  private enum RootStage: Equatable {
+    case splash
+    case connection
+    case main
+  }
+
+  private var rootStage: RootStage {
     switch appState.phase {
     case .booting:
-      ProgressView("正在载入…")
-        .foregroundStyle(SubStorePalette.ink, SubStorePalette.ink2, SubStorePalette.ink3)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-    case .needsConnection, .connecting, .failed:
-      ConnectionSetupView()
-        .foregroundStyle(SubStorePalette.ink, SubStorePalette.ink2, SubStorePalette.ink3)
+      .splash
+    case .connecting:
+      appState.isBootstrappingConnection ? .splash : .connection
+    case .needsConnection, .failed:
+      .connection
     case .connected:
-      mainNavigation
+      .main
     }
+  }
+
+  private var splashTransition: AnyTransition {
+    reduceMotion
+      ? .opacity
+      : .asymmetric(
+        insertion: .opacity,
+        removal: .opacity.combined(with: .scale(scale: 1.06))
+      )
+  }
+
+  private var mainTransition: AnyTransition {
+    reduceMotion
+      ? .opacity
+      : .asymmetric(
+        insertion: .opacity.combined(with: .scale(scale: 0.975)),
+        removal: .opacity
+      )
+  }
+
+  @ViewBuilder
+  private var phaseContent: some View {
+    ZStack {
+      switch rootStage {
+      case .main:
+        mainNavigation
+          .transition(mainTransition)
+          .zIndex(1)
+      case .connection:
+        ConnectionSetupView()
+          .foregroundStyle(SubStorePalette.ink, SubStorePalette.ink2, SubStorePalette.ink3)
+          .transition(.opacity)
+          .zIndex(2)
+      case .splash:
+        SubStoreLaunchSplashView(backendName: appState.currentProfile?.name)
+          .transition(splashTransition)
+          .zIndex(3)
+      }
+    }
+    .animation(
+      reduceMotion ? SubStoreMetrics.Motion.pageFade : SubStoreMetrics.Motion.launchReveal,
+      value: rootStage
+    )
   }
 
   @ViewBuilder

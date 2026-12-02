@@ -27,8 +27,12 @@ struct PadRootView: View {
       }
     } detail: {
       NavigationStack {
-        AppSectionView(section: coordinator.selectedSection)
-          .id(coordinator.selectedSection)
+        ZStack {
+          AppSectionView(section: coordinator.selectedSection)
+            .id(coordinator.selectedSection)
+            .transition(.opacity)
+        }
+        .subStorePageCrossFade(value: coordinator.selectedSection)
       }
       .tint(SubStorePalette.control)
     }

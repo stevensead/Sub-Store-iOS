@@ -17,6 +17,7 @@ struct PhoneRootView: View {
         Tab(value: section) {
           NavigationStack {
             AppSectionView(section: section)
+              .subStoreTabReveal(isActive: coordinator.selectedSection == section)
           }
           .tint(SubStorePalette.control)
         } label: {

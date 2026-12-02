@@ -19,16 +19,15 @@ struct SubStoreLogsContentView: View {
     VStack(spacing: 0) {
       filterHeader
 
-      Group {
+      ZStack {
         switch store.loadState {
         case .idle, .loading:
-          VStack {
-            Spacer()
-            ProgressView("正在加载后端日志…")
-              .foregroundStyle(SubStorePalette.ink2)
-            Spacer()
-          }
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
+          SubStoreCodeLinesSkeleton(
+            lineCount: 14,
+            cardStyle: false,
+            accessibilityLabelText: "正在加载后端日志"
+          )
+          .transition(.opacity)
         case .failed(let message):
           ScrollView {
             EmptyStateCard(
@@ -45,6 +44,7 @@ struct SubStoreLogsContentView: View {
             .padding(.top, 20)
           }
           .scrollDismissesKeyboard(.interactively)
+          .transition(.opacity)
         case .empty:
           ScrollView {
             EmptyStateCard(
@@ -67,10 +67,13 @@ struct SubStoreLogsContentView: View {
             .padding(.top, 20)
           }
           .scrollDismissesKeyboard(.interactively)
+          .transition(.opacity)
         case .loaded:
           logsScrollBody
+            .transition(.opacity)
         }
       }
+      .subStoreContentReveal(value: store.loadState.skeletonVisualStage)
     }
     .background(SubStorePalette.desk.ignoresSafeArea())
     .navigationTitle("实时日志")

@@ -29,17 +29,19 @@ struct ShareListView: View {
   var body: some View {
     @Bindable var store = store
 
-    Group {
+    ZStack {
       switch store.loadState {
       case .idle, .loading:
-        VStack {
-          Spacer()
-          ProgressView("正在加载分享…")
-            .foregroundStyle(SubStorePalette.ink2)
-          Spacer()
+        SubStoreResourceListSkeleton(
+          showsSearchBar: true,
+          showsChips: true,
+          cardCount: 5,
+          trailingKind: .chevron,
+          accessibilityLabel: "正在加载分享"
+        ) {
+          headerTitleBlock
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .listGround()
+        .transition(.opacity)
       case .failed(let message):
         ScrollView {
           VStack(spacing: 16) {
@@ -60,10 +62,13 @@ struct ShareListView: View {
         }
         .listGround()
         .subStoreScrollEdgeSoftBottom()
+        .transition(.opacity)
       default:
         shareList
+          .transition(.opacity)
       }
     }
+    .subStoreContentReveal(value: store.loadState.skeletonVisualStage)
     .subStoreTabTopBar {
       topBarTrailing
     }

@@ -221,48 +221,48 @@ struct IconLibrarySheet: View {
 
   // MARK: - 图标网格
 
-  @ViewBuilder
   private var content: some View {
-    switch store.loadState {
-    case .idle, .loading:
-      VStack {
-        Spacer()
-        ProgressView("图标加载中…")
-          .foregroundStyle(SubStorePalette.ink2)
-        Spacer()
-      }
-      .frame(maxWidth: .infinity, maxHeight: .infinity)
-    case .failed(let message):
-      ScrollView {
-        EmptyStateCard(
-          systemImage: "exclamationmark.triangle",
-          title: "仓库加载失败",
-          message: "\(message)",
-          tone: .bad,
-          actionTitle: "重试",
-          actionSystemImage: "arrow.clockwise"
-        ) {
-          Task { await store.selectCollection(store.selectedCollectionURL) }
+    ZStack {
+      switch store.loadState {
+      case .idle, .loading:
+        SubStoreIconGridSkeleton()
+          .transition(.opacity)
+      case .failed(let message):
+        ScrollView {
+          EmptyStateCard(
+            systemImage: "exclamationmark.triangle",
+            title: "仓库加载失败",
+            message: "\(message)",
+            tone: .bad,
+            actionTitle: "重试",
+            actionSystemImage: "arrow.clockwise"
+          ) {
+            Task { await store.selectCollection(store.selectedCollectionURL) }
+          }
+          .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
+          .padding(.top, 20)
         }
-        .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
-        .padding(.top, 20)
+        .scrollDismissesKeyboard(.interactively)
+        .transition(.opacity)
+      case .empty:
+        ScrollView {
+          EmptyStateCard(
+            systemImage: "photo.on.rectangle.angled",
+            title: "暂无图标数据",
+            message: "请切换其他图标仓库或加载自定义图标集 URL。",
+            tone: .neutral
+          )
+          .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
+          .padding(.top, 20)
+        }
+        .scrollDismissesKeyboard(.interactively)
+        .transition(.opacity)
+      case .loaded:
+        iconGrid
+          .transition(.opacity)
       }
-      .scrollDismissesKeyboard(.interactively)
-    case .empty:
-      ScrollView {
-        EmptyStateCard(
-          systemImage: "photo.on.rectangle.angled",
-          title: "暂无图标数据",
-          message: "请切换其他图标仓库或加载自定义图标集 URL。",
-          tone: .neutral
-        )
-        .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
-        .padding(.top, 20)
-      }
-      .scrollDismissesKeyboard(.interactively)
-    case .loaded:
-      iconGrid
     }
+    .subStoreContentReveal(value: store.loadState.skeletonVisualStage)
   }
 
   private var iconGrid: some View {

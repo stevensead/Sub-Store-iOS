@@ -28,7 +28,9 @@ struct ShareExpirationDatePickerSheet: View {
           .labelsHidden()
           .accessibilityIdentifier("分享 日期时间控件")
         } footer: {
-          Text("后端按毫秒 Unix 时间戳保存。选择过去时间会使分享立即失效。")
+          FormFootnoteMark {
+            Text("后端按毫秒 Unix 时间戳保存。选择过去时间会使分享立即失效。")
+          }
         }
 
         Section("当前选择") {

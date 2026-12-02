@@ -14,14 +14,22 @@ final class AppState {
   }
 
   private(set) var phase: Phase = .booting
+  private(set) var isBootstrappingConnection = false
   private(set) var currentProfile: BackendProfile?
   private(set) var environment: BackendEnvironment?
   private(set) var securityWarning: String?
   private(set) var profiles: [BackendProfile] = []
   private(set) var connectionContextID = UUID()
   private(set) var switchingProfileID: UUID?
-  var hasAvailableUpdate = false
+  private(set) var availableUpdate: AppUpdateRelease?
+  private(set) var isCheckingUpdate = false
+  private(set) var lastCheckedUpdateAt: Date?
   let backendMenu = BackendScopeMenuState()
+
+  /// 当前是否检测到新版本客户端（联动底部设置角标、顶栏红点与设置页「关于」提醒）。
+  var hasAvailableUpdate: Bool {
+    availableUpdate != nil
+  }
 
   /// 当前是否正处于平滑切换后端探测中。
   var isSwitchingBackend: Bool {
@@ -36,10 +44,13 @@ final class AppState {
 
   private let profileStore: BackendProfileStore
   private let environmentService: EnvironmentService
+  private let updateService: AppUpdateService
   @ObservationIgnored
   let apiClient: any APIClient
   @ObservationIgnored
   private var connectionTask: Task<Void, Never>?
+  @ObservationIgnored
+  private var silentUpdateTask: Task<Void, Never>?
   @ObservationIgnored
   private weak var attachedNotifications: AppNotificationCenter?
 
@@ -55,28 +66,79 @@ final class AppState {
   init(
     profileStore: BackendProfileStore? = nil,
     environmentService: EnvironmentService? = nil,
-    apiClient: (any APIClient)? = nil
+    apiClient: (any APIClient)? = nil,
+    updateService: AppUpdateService = AppUpdateService()
   ) {
     let client = apiClient ?? URLSessionAPIClient()
     self.apiClient = client
     self.profileStore = profileStore ?? BackendProfileStore()
     self.environmentService = environmentService ?? EnvironmentService(client: client)
+    self.updateService = updateService
     self.profiles = self.profileStore.profiles()
+    self.currentProfile = self.profileStore.currentProfile()
+  }
+
+  /// 当前客户端版本号（读取 `CFBundleShortVersionString`）。
+  static var currentAppVersion: String {
+    Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.0.0"
+  }
+
+  /// 启动时后台静默检查更新：不阻塞冷启动、失败静默忽略，发现新版本自动点亮设置与关于提醒。
+  func checkForUpdatesSilently(currentVersion: String? = nil) {
+    if ProcessInfo.processInfo.arguments.contains("--ui-testing-connection") {
+      return
+    }
+    guard silentUpdateTask == nil else { return }
+    let resolvedVersion = currentVersion ?? Self.currentAppVersion
+    silentUpdateTask = Task {
+      defer { silentUpdateTask = nil }
+      do {
+        let release = try await updateService.checkLatestRelease(currentVersion: resolvedVersion)
+        try Task.checkCancellation()
+        lastCheckedUpdateAt = .now
+        availableUpdate = release
+      } catch {
+        // 静默检查失败不打扰用户
+      }
+    }
+  }
+
+  /// 用户在「关于」页面主动检查更新。
+  @discardableResult
+  func checkForUpdatesManually(currentVersion: String? = nil) async -> AppUpdateCheckResult {
+    let resolvedVersion = currentVersion ?? Self.currentAppVersion
+    isCheckingUpdate = true
+    defer { isCheckingUpdate = false }
+    do {
+      let release = try await updateService.checkLatestRelease(currentVersion: resolvedVersion)
+      lastCheckedUpdateAt = .now
+      availableUpdate = release
+      if let release {
+        return .updateAvailable(release)
+      }
+      return .upToDate(currentVersion: resolvedVersion)
+    } catch {
+      return .failed(message: error.localizedDescription)
+    }
   }
 
   func bootstrap() async {
     guard phase == .booting else { return }
 
     if ProcessInfo.processInfo.arguments.contains("--ui-testing-connection") {
+      isBootstrappingConnection = false
       phase = .needsConnection
       return
     }
 
     guard let profile = profileStore.currentProfile() else {
+      isBootstrappingConnection = false
       phase = .needsConnection
       return
     }
+    isBootstrappingConnection = true
     await probe(profile: profile, persist: false)
+    isBootstrappingConnection = false
   }
 
   func connect(address: String, name: String? = nil, shareBaseAddress: String? = nil) {
@@ -120,6 +182,7 @@ final class AppState {
 
   func showConnectionSetup() {
     connectionTask?.cancel()
+    isBootstrappingConnection = false
     backendMenu.close()
     backendMenu.showsBackendManagement = false
     phase = .needsConnection

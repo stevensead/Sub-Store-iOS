@@ -104,7 +104,9 @@ struct BackendManagementView: View {
       } header: {
         Text("已保存的后端")
       } footer: {
-        Text("后端地址与独立分享地址可能包含访问凭据，均安全存储在系统钥匙串中。")
+        FormFootnoteMark {
+          Text("后端地址与独立分享地址可能包含访问凭据，均安全存储在系统钥匙串中。")
+        }
       }
 
       if !appState.profiles.isEmpty {
@@ -221,7 +223,9 @@ private struct BackendProfileEditor: View {
         } header: {
           Text("分享域名")
         } footer: {
-          Text("生成公开分享链接时优先使用独立分享地址；与 API 地址一样安全存储在系统钥匙串。")
+          FormFootnoteMark {
+            Text("生成公开分享链接时优先使用独立分享地址；与 API 地址一样安全存储在系统钥匙串。")
+          }
         }
 
         Section {
@@ -252,11 +256,14 @@ private struct BackendProfileEditor: View {
             ) {
               Text(verbatim: probeMessage)
             }
+            .formBareRow()
           }
         } header: {
           Text("连通性探测")
         } footer: {
-          Text("仅探测环境状态，不会切换当前后端或保存表单。")
+          FormFootnoteMark {
+            Text("仅探测环境状态，不会切换当前后端或保存表单。")
+          }
         }
 
         Section("快速导出与导入链接") {
@@ -297,7 +304,9 @@ private struct BackendProfileEditor: View {
             Label("分享 Magic Path 导入链接", systemImage: "link.badge.plus")
           }
         } footer: {
-          Text("Magic Path 可表示官方路径前缀或自建后端的主机、端口与路径。")
+          FormFootnoteMark {
+            Text("Magic Path 可表示官方路径前缀或自建后端的主机、端口与路径。")
+          }
         }
 
         if let errorMessage {
@@ -316,7 +325,9 @@ private struct BackendProfileEditor: View {
           }
           .accessibilityIdentifier("删除此后端")
         } footer: {
-          Text("仅删除本机保存的连接与钥匙串凭据，不影响远端服务器数据。")
+          FormFootnoteMark {
+            Text("仅删除本机保存的连接与钥匙串凭据，不影响远端服务器数据。")
+          }
         }
       }
       .deskForm()

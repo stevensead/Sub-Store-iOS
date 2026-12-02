@@ -76,8 +76,7 @@ struct ArtifactRowView: View {
       .accessibilityLabel("加入全部同步")
       .accessibilityIdentifier("Artifact同步开关-\(artifact.name)")
     }
-    .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-    .padding(.vertical, 11)
+    .resourceListCard()
   }
 
   private var subtitleText: String {

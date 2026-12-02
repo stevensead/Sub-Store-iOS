@@ -36,16 +36,14 @@ struct SubscriptionEditorView: View {
   @State private var expandsAdvanced = false
 
   var body: some View {
-    Group {
+    ZStack {
       if isLoading {
-        VStack {
-          Spacer()
-          ProgressView("正在加载订阅…")
-            .foregroundStyle(SubStorePalette.ink2)
-          Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(SubStorePalette.desk.ignoresSafeArea())
+        SubStoreFormDeskSkeleton(
+          showsSegmented: true,
+          showsIconCard: true,
+          accessibilityLabelText: "正在加载订阅"
+        )
+        .transition(.opacity)
       } else if let loadError {
         VStack {
           Spacer()
@@ -64,10 +62,13 @@ struct SubscriptionEditorView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(SubStorePalette.desk.ignoresSafeArea())
+        .transition(.opacity)
       } else {
         editorBody
+          .transition(.opacity)
       }
     }
+    .subStoreContentReveal(value: isLoading ? 0 : (loadError == nil ? 2 : 1))
     .navigationTitle(draft.originalName == nil ? "新建\(draft.kind.title)" : "订阅编辑")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -192,6 +193,7 @@ struct SubscriptionEditorView: View {
       }
     }
     .deskForm()
+    .subStorePageCrossFade(value: selectedTab)
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       bottomActionTray

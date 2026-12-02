@@ -10,13 +10,20 @@ struct ShareSourceDestination: View {
   @State private var isReady = false
 
   var body: some View {
-    Group {
+    ZStack {
       if isReady {
         destination
+          .transition(.opacity)
       } else {
-        ProgressView("正在加载源资源…")
+        SubStoreFormDeskSkeleton(
+          showsSegmented: true,
+          showsIconCard: true,
+          accessibilityLabelText: "正在加载源资源"
+        )
+        .transition(.opacity)
       }
     }
+    .subStoreContentReveal(value: isReady)
     .task(id: appState.connectionContextID) {
       subscriptionsStore.configure(
         client: appState.apiClient,

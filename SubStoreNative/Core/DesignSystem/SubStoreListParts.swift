@@ -30,6 +30,37 @@ extension View {
       .listRowInsets(EdgeInsets())
       .listRowBackground(Color.clear)
   }
+
+  /// 一级资源列表统一圆角卡片容器（订阅、文件、分享、同步产物共享）：
+  /// 14pt 连续圆角 + 0.5pt 发丝描边 + 16pt 水平外边距 + 8pt 卡片间距（上下各 4pt），完整保留 `List` 滑动/拖拽手势。
+  func resourceListCard<Background: View>(
+    @ViewBuilder background: () -> Background
+  ) -> some View {
+    let cardShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+    return self
+      .padding(.horizontal, 14)
+      .padding(.vertical, 11)
+      .background {
+        background()
+      }
+      .clipShape(cardShape)
+      .overlay(
+        cardShape.strokeBorder(
+          SubStorePalette.lineSubtle,
+          lineWidth: SubStoreMetrics.Size.hairline
+        )
+      )
+      .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
+      .padding(.vertical, 4)
+      .contentShape(Rectangle())
+  }
+
+  /// 一级资源列表统一圆角卡片容器（使用默认 `progressCardBase` 底板）。
+  func resourceListCard() -> some View {
+    resourceListCard {
+      SubStorePalette.progressCardBase
+    }
+  }
 }
 
 // MARK: - 分组标题（非大写）

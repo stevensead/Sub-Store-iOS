@@ -29,17 +29,18 @@ struct SubscriptionListView: View {
   var body: some View {
     @Bindable var store = store
 
-    Group {
+    ZStack {
       switch store.loadState {
       case .idle, .loading:
-        VStack {
-          Spacer()
-          ProgressView("正在加载订阅…")
-            .foregroundStyle(SubStorePalette.ink2)
-          Spacer()
+        SubStoreResourceListSkeleton(
+          showsSearchBar: true,
+          showsChips: true,
+          cardCount: 6,
+          accessibilityLabel: "正在加载订阅"
+        ) {
+          SubStoreSkeletonTabHeader(title: "订阅")
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .listGround()
+        .transition(.opacity)
       case .failed(let message):
         ScrollView {
           VStack(spacing: 16) {
@@ -60,10 +61,13 @@ struct SubscriptionListView: View {
         }
         .listGround()
         .subStoreScrollEdgeSoftBottom()
+        .transition(.opacity)
       default:
         subscriptionList
+          .transition(.opacity)
       }
     }
+    .subStoreContentReveal(value: store.loadState.skeletonVisualStage)
     .subStoreTabTopBar {
       topBarTrailing
     }
@@ -237,6 +241,18 @@ struct SubscriptionListView: View {
       }
       .accessibilityLabel("更多操作")
       .accessibilityIdentifier("订阅更多操作")
+
+      let isBackgroundQuota = preferences.quotaDisplayMode == .progressBackground
+      GlassCircleButton(
+        systemImage: isBackgroundQuota ? "rectangle.lefthalf.inset.filled" : "chart.pie",
+        accessibilityLabel: isBackgroundQuota ? "切换为右上角圆圈进度显示" : "切换为卡片背景进度显示"
+      ) {
+        withAnimation(.snappy(duration: 0.22)) {
+          preferences.quotaDisplayMode = isBackgroundQuota ? .ringAndText : .progressBackground
+        }
+        copyFeedbackTrigger += 1
+      }
+      .accessibilityIdentifier("切换流量进度样式")
 
       GlassCircleButton(
         systemImage: "plus",

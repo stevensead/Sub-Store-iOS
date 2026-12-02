@@ -32,66 +32,69 @@ struct ArchiveSnapshotSheet: View {
       VStack(alignment: .leading, spacing: 14) {
         metaSummaryRow
 
-        if isLoading {
-          HStack(spacing: 10) {
-            ProgressView()
-            Text("正在加载归档快照…")
-              .font(SubStoreTypography.facts)
-              .foregroundStyle(SubStorePalette.ink3)
-          }
-          .frame(maxWidth: .infinity, minHeight: 160)
-          .subStoreCard(padding: 16, radius: SubStoreMetrics.Radius.card)
-        } else if let loadError {
-          EmptyStateCard(
-            systemImage: "exclamationmark.triangle",
-            title: "快照加载失败",
-            message: "\(loadError)",
-            tone: .bad,
-            actionTitle: "重试",
-            actionSystemImage: "arrow.clockwise"
-          ) {
-            Task { await loadDetail() }
-          }
-        } else {
-          VStack(alignment: .leading, spacing: 8) {
-            HStack(spacing: 8) {
-              Text("快照 JSON")
-                .font(SubStoreTypography.section)
-                .foregroundStyle(SubStorePalette.ink2)
-              Spacer()
-              Text(verbatim: "\(formattedJSON.split(separator: "\n").count) 行")
-                .font(SubStoreTypography.facts)
-                .monospacedDigit()
-                .foregroundStyle(SubStorePalette.ink3)
-
-              Button {
-                wrapsLines.toggle()
-              } label: {
-                Label(
-                  wrapsLines ? "横向滚动" : "自动换行",
-                  systemImage: wrapsLines
-                    ? "arrow.left.and.right.text.vertical"
-                    : "text.word.spacing"
-                )
-              }
-              .buttonStyle(.secondary(.small))
-              .accessibilityIdentifier("归档快照切换换行")
-            }
-
-            SubStoreCodeView(
-              text: formattedJSON,
-              language: .json,
-              wrapsLines: wrapsLines,
-              contentAccessibilityIdentifier: "归档快照JSON内容"
+        ZStack {
+          if isLoading {
+            SubStoreCodeLinesSkeleton(
+              lineCount: 8,
+              cardStyle: true,
+              accessibilityLabelText: "正在加载归档快照"
             )
-            .frame(minHeight: 240, maxHeight: 380)
-            .clipShape(RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.card, style: .continuous))
-            .overlay {
-              RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.card, style: .continuous)
-                .strokeBorder(SubStorePalette.line, lineWidth: SubStoreMetrics.Size.hairline)
+            .transition(.opacity)
+          } else if let loadError {
+            EmptyStateCard(
+              systemImage: "exclamationmark.triangle",
+              title: "快照加载失败",
+              message: "\(loadError)",
+              tone: .bad,
+              actionTitle: "重试",
+              actionSystemImage: "arrow.clockwise"
+            ) {
+              Task { await loadDetail() }
             }
+            .transition(.opacity)
+          } else {
+            VStack(alignment: .leading, spacing: 8) {
+              HStack(spacing: 8) {
+                Text("快照 JSON")
+                  .font(SubStoreTypography.section)
+                  .foregroundStyle(SubStorePalette.ink2)
+                Spacer()
+                Text(verbatim: "\(formattedJSON.split(separator: "\n").count) 行")
+                  .font(SubStoreTypography.facts)
+                  .monospacedDigit()
+                  .foregroundStyle(SubStorePalette.ink3)
+
+                Button {
+                  wrapsLines.toggle()
+                } label: {
+                  Label(
+                    wrapsLines ? "横向滚动" : "自动换行",
+                    systemImage: wrapsLines
+                      ? "arrow.left.and.right.text.vertical"
+                      : "text.word.spacing"
+                  )
+                }
+                .buttonStyle(.secondary(.small))
+                .accessibilityIdentifier("归档快照切换换行")
+              }
+
+              SubStoreCodeView(
+                text: formattedJSON,
+                language: .json,
+                wrapsLines: wrapsLines,
+                contentAccessibilityIdentifier: "归档快照JSON内容"
+              )
+              .frame(minHeight: 240, maxHeight: 380)
+              .clipShape(RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.card, style: .continuous))
+              .overlay {
+                RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.card, style: .continuous)
+                  .strokeBorder(SubStorePalette.line, lineWidth: SubStoreMetrics.Size.hairline)
+              }
+            }
+            .transition(.opacity)
           }
         }
+        .subStoreContentReveal(value: isLoading ? 0 : (loadError == nil ? 2 : 1))
 
         SheetFooter(showsTopDivider: true) {
           Button {

@@ -57,9 +57,7 @@ struct FileRowView: View, Equatable {
           .accessibilityLabel("正在加载预览")
       }
     }
-    .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-    .padding(.vertical, 11)
-    .contentShape(Rectangle())
+    .resourceListCard()
   }
 
   private var subtitleText: String {

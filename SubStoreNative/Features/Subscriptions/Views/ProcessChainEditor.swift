@@ -81,7 +81,9 @@ struct ProcessChainEditor: View {
         .accessibilityIdentifier("节点操作帮助")
       }
     } footer: {
-      Text("单击卡片配置参数，左滑删除，右滑复制或切换预览；操作按自上而下顺序执行。")
+      FormFootnoteMark {
+        Text("单击卡片配置参数，左滑删除，右滑复制或切换预览；操作按自上而下顺序执行。")
+      }
     }
     .environment(\.editMode, .constant(isReordering ? .active : .inactive))
 

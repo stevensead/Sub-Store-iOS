@@ -149,6 +149,13 @@ nonisolated enum SubStorePalette {
   /// 卡片进度填充（剩余 < 15%）：柔和警示红浅底。
   static let progressFillBad = Color(light: 0xDC3F3A, 0.15, dark: 0xE5605A, 0.25)
 
+  // MARK: - 骨架屏占位色 (Skeleton)
+
+  /// 骨架占位块底色（浅色微灰，深色柔亮灰）。
+  static let skeletonBase = Color(light: 0x000000, 0.065, dark: 0xFFFFFF, 0.075)
+  /// 骨架扫光高光色。
+  static let skeletonHighlight = Color(light: 0xFFFFFF, 0.72, dark: 0xFFFFFF, 0.16)
+
   // MARK: - 发丝描边、微投影与玻璃回退内部色
 
   /// `.card` 发丝环。

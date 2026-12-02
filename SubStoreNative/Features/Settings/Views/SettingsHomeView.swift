@@ -33,17 +33,11 @@ struct SettingsHomeView: View {
   var body: some View {
     @Bindable var store = store
 
-    Group {
+    ZStack {
       switch store.loadState {
       case .idle, .loading:
-        VStack {
-          Spacer()
-          ProgressView("正在加载设置…")
-            .foregroundStyle(SubStorePalette.ink2)
-          Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(SubStorePalette.desk.ignoresSafeArea())
+        SubStoreSettingsDeskSkeleton()
+          .transition(.opacity)
       case .failed(let message):
         ScrollView {
           VStack(spacing: 16) {
@@ -64,10 +58,13 @@ struct SettingsHomeView: View {
         }
         .background(SubStorePalette.desk.ignoresSafeArea())
         .subStoreScrollEdgeSoftBottom()
+        .transition(.opacity)
       case .loaded, .refreshing:
         settingsForm
+          .transition(.opacity)
       }
     }
+    .subStoreContentReveal(value: store.loadState.skeletonVisualStage)
     .subStoreTabTopBar(bottomFadeColor: SubStorePalette.desk) {
       LanguagePickerButton(style: .glassCircle)
     }
@@ -477,8 +474,16 @@ struct SettingsHomeView: View {
         AboutView()
           .toolbarVisibility(.hidden, for: .tabBar)
       } label: {
-        Label("关于 Sub-Store", systemImage: "info.circle")
+        HStack(spacing: 8) {
+          Label("关于 Sub-Store", systemImage: "info.circle")
+          Spacer(minLength: 8)
+          if let update = appState.availableUpdate {
+            StatusPill(Text(verbatim: "新版本 v\(update.version)"), tone: .attention)
+              .accessibilityIdentifier("设置关于新版本提醒")
+          }
+        }
       }
+      .accessibilityIdentifier("关于 Sub-Store")
     } header: {
       Text("外观与关于")
     } footer: {

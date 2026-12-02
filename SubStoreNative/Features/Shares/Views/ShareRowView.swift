@@ -65,9 +65,7 @@ struct ShareRowView: View, Equatable {
           .foregroundStyle(SubStorePalette.faint)
       }
     }
-    .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-    .padding(.vertical, 11)
-    .contentShape(Rectangle())
+    .resourceListCard()
   }
 
   private var statusTone: SubStoreTone {

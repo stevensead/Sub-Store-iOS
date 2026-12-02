@@ -28,17 +28,19 @@ struct ArtifactListView: View {
   var body: some View {
     @Bindable var store = store
 
-    Group {
+    ZStack {
       switch store.loadState {
       case .idle, .loading:
-        VStack {
-          Spacer()
-          ProgressView("正在加载同步产物…")
-            .foregroundStyle(SubStorePalette.ink2)
-          Spacer()
+        SubStoreResourceListSkeleton(
+          showsSearchBar: true,
+          showsChips: false,
+          cardCount: 5,
+          trailingKind: .toggle,
+          accessibilityLabel: "正在加载同步产物"
+        ) {
+          headerTitleBlock
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .listGround()
+        .transition(.opacity)
       case .failed(let message):
         ScrollView {
           VStack(spacing: 16) {
@@ -59,10 +61,13 @@ struct ArtifactListView: View {
         }
         .listGround()
         .subStoreScrollEdgeSoftBottom()
+        .transition(.opacity)
       default:
         artifactList
+          .transition(.opacity)
       }
     }
+    .subStoreContentReveal(value: store.loadState.skeletonVisualStage)
     .subStoreTabTopBar {
       topBarTrailing
     }

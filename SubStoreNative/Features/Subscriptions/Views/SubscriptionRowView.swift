@@ -101,30 +101,14 @@ struct SubscriptionRowView: View, Equatable {
   }
 
   var body: some View {
-    if usesProgressBackground {
-      let cardShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-      rowContent
-        .padding(.horizontal, 14)
-        .padding(.vertical, 11)
-        .background {
+    rowContent
+      .resourceListCard {
+        if usesProgressBackground {
           SubscriptionFlowProgressBackground(key: flowKey, flowStates: flowStates)
+        } else {
+          SubStorePalette.progressCardBase
         }
-        .clipShape(cardShape)
-        .overlay(
-          cardShape.strokeBorder(
-            SubStorePalette.lineSubtle,
-            lineWidth: SubStoreMetrics.Size.hairline
-          )
-        )
-        .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
-        .padding(.vertical, 4)
-        .contentShape(Rectangle())
-    } else {
-      rowContent
-        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-        .padding(.vertical, 10)
-        .contentShape(Rectangle())
-    }
+      }
   }
 
   private var rowContent: some View {
@@ -140,13 +124,21 @@ struct SubscriptionRowView: View, Equatable {
       )
 
       VStack(alignment: .leading, spacing: 2) {
-        HStack(alignment: .firstTextBaseline, spacing: 7) {
-          Text(verbatim: displayTitle)
-            .font(SubStoreTypography.rowTitle)
-            .foregroundStyle(SubStorePalette.ink)
-            .lineLimit(1)
+        HStack(alignment: .center, spacing: 6) {
+          HStack(alignment: .firstTextBaseline, spacing: 7) {
+            Text(verbatim: displayTitle)
+              .font(SubStoreTypography.rowTitle)
+              .foregroundStyle(SubStorePalette.ink)
+              .lineLimit(1)
 
-          KindTag(verbatim: kindBadge)
+            KindTag(verbatim: kindBadge)
+          }
+
+          Spacer(minLength: 4)
+
+          if !isPreviewing, showsQuotaRing, let flowKey {
+            SubscriptionFlowCornerRing(key: flowKey, flowStates: flowStates)
+          }
         }
         .padding(.vertical, SubStoreMetrics.Spacing.lineHeightTitlePad)
 
@@ -165,8 +157,6 @@ struct SubscriptionRowView: View, Equatable {
           .controlSize(.small)
           .tint(SubStorePalette.control)
           .frame(width: 24, height: 24)
-      } else if showsQuotaRing, let flowKey {
-        SubscriptionFlowRingTrailing(key: flowKey, flowStates: flowStates)
       }
     }
   }
@@ -267,8 +257,8 @@ struct SubscriptionFlowCaption: View {
   }
 }
 
-/// 独立单 Key 观察的右侧三档 `LimitRing`（22pt）：`<70%` 蓝、`70–89%` 琥珀、`>=90%` 红。
-private struct SubscriptionFlowRingTrailing: View {
+/// 独立单 Key 观察的卡片右上角三档 `LimitRing`（18pt）+ 等宽百分比：`<70%` 蓝、`70–89%` 琥珀、`>=90%` 红。
+private struct SubscriptionFlowCornerRing: View {
   let key: String
   let flowStates: ObservedByKey<String, FlowState>
 
@@ -276,12 +266,12 @@ private struct SubscriptionFlowRingTrailing: View {
     if case .available(let flow) = flowStates[key], let fraction = flow.fractionUsed {
       let level = QuotaLevel.level(forFraction: fraction)
       let percent = Int((fraction * 100).rounded())
-      VStack(alignment: .trailing, spacing: 2) {
-        LimitRing(fraction: fraction, level: level, size: 22)
+      HStack(spacing: 5) {
         Text(verbatim: "\(percent)%")
-          .font(SubStoreTypography.scaled(11, .medium, relativeTo: .caption2))
+          .font(SubStoreTypography.scaled(11.5, .semibold, relativeTo: .caption2))
           .monospacedDigit()
-          .foregroundStyle(level == .ok ? SubStorePalette.ink3 : level.textColor)
+          .foregroundStyle(level == .ok ? SubStorePalette.ink2 : level.textColor)
+        LimitRing(fraction: fraction, level: level, size: 18)
       }
       .fixedSize()
     }

@@ -13,17 +13,15 @@ struct CreateShareFromResourceView: View {
 
   var body: some View {
     NavigationStack {
-      Group {
+      ZStack {
         switch store.loadState {
         case .idle, .loading:
-          VStack {
-            Spacer()
-            ProgressView("正在加载分享配置…")
-              .foregroundStyle(SubStorePalette.ink2)
-            Spacer()
-          }
-          .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(SubStorePalette.desk.ignoresSafeArea())
+          SubStoreFormDeskSkeleton(
+            showsSegmented: true,
+            showsIconCard: false,
+            accessibilityLabelText: "正在加载分享配置"
+          )
+          .transition(.opacity)
         case .failed(let message):
           VStack {
             Spacer()
@@ -42,6 +40,7 @@ struct CreateShareFromResourceView: View {
           }
           .frame(maxWidth: .infinity, maxHeight: .infinity)
           .background(SubStorePalette.desk.ignoresSafeArea())
+          .transition(.opacity)
         default:
           ShareEditorView(
             route: .createSource(type: type, name: name),
@@ -49,8 +48,10 @@ struct CreateShareFromResourceView: View {
             onClose: { dismiss() },
             onDidMutate: { syncBus.notifySharesChanged() }
           )
+          .transition(.opacity)
         }
       }
+      .subStoreContentReveal(value: store.loadState.skeletonVisualStage)
     }
     .tint(SubStorePalette.control)
     .task(id: appState.connectionContextID) {

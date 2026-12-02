@@ -28,6 +28,8 @@ extension EnvironmentValues {
 
 extension ContainerValues {
   @Entry var formBare = false
+  @Entry var formBareTop: CGFloat?
+  @Entry var formBareBottom: CGFloat?
   @Entry var formRowInsets: EdgeInsets?
   @Entry var formRowFill: Color?
   @Entry var formFootnote = false
@@ -89,20 +91,12 @@ extension View {
       .environment(\.formWideIcons, wideIcons)
   }
 
-  /// 裸露在微灰工作台上的独立行（无白卡包裹，自动打断前后卡片圆角，可指定上下留白）。
-  func formBareRow(top: CGFloat = 0, bottom: CGFloat = 0) -> some View {
+  /// 裸露在微灰工作台上的独立行（无白卡包裹，自动打断前后卡片圆角；未显式指定上下留白时自动与相邻卡片保持 12pt 间隔）。
+  func formBareRow(top: CGFloat? = nil, bottom: CGFloat? = nil) -> some View {
     frame(maxWidth: .infinity)
-      .listRowBackground(Color.clear)
-      .listRowInsets(
-        EdgeInsets(
-          top: top,
-          leading: SubStoreMetrics.Spacing.formHorizontalMargin,
-          bottom: bottom,
-          trailing: SubStoreMetrics.Spacing.formHorizontalMargin
-        )
-      )
-      .listRowSeparator(.hidden)
       .containerValue(\.formBare, true)
+      .containerValue(\.formBareTop, top)
+      .containerValue(\.formBareBottom, bottom)
   }
 
   /// 覆盖单行在卡片内的自定义内边距。
@@ -213,7 +207,27 @@ private struct FormCard: View {
       if row.containerValues.formFootnote {
         FormFootnote { row }
       } else if row.containerValues.formBare {
+        let prev = index > 0 ? rows[index - 1] : nil
+        let next = index + 1 < rows.count ? rows[index + 1] : nil
+        let topInset =
+          row.containerValues.formBareTop
+          ?? (prev != nil && prev?.containerValues.formBare == false
+            ? SubStoreMetrics.Spacing.formBareGap : 0)
+        let bottomInset =
+          row.containerValues.formBareBottom
+          ?? (next != nil && next?.containerValues.formFootnote == false
+            ? SubStoreMetrics.Spacing.formBareGap : 0)
         row
+          .listRowBackground(Color.clear)
+          .listRowInsets(
+            EdgeInsets(
+              top: topInset,
+              leading: SubStoreMetrics.Spacing.formHorizontalMargin,
+              bottom: bottomInset,
+              trailing: SubStoreMetrics.Spacing.formHorizontalMargin
+            )
+          )
+          .listRowSeparator(.hidden)
       } else {
         let first = index == 0 || Self.breaks(rows[index - 1])
         let last = index == rows.count - 1 || Self.breaks(rows[index + 1])

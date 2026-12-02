@@ -56,7 +56,9 @@ struct CommonBlockView: View {
       .accessibilityIdentifier("常用快捷配置折叠开关")
     } footer: {
       if isExpanded {
-        Text("点选上方标签快速开启或关闭对应选项；已启用项会在操作链最先执行，未勾选项目保持节点原设置。")
+        FormFootnoteMark {
+          Text("点选上方标签快速开启或关闭对应选项；已启用项会在操作链最先执行，未勾选项目保持节点原设置。")
+        }
       }
     }
     .sensoryFeedback(.selection, trigger: selectionFeedback)

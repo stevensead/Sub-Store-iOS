@@ -179,6 +179,7 @@ struct ShareEditorView: View {
       }
     }
     .deskForm()
+    .subStorePageCrossFade(value: selectedTab)
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       bottomActionTray
@@ -212,7 +213,9 @@ struct ShareEditorView: View {
       Text("被分享的资源")
     } footer: {
       if isEditing {
-        Text("编辑已有分享时来源资源不可变更；如需更换来源请新建分享。")
+        FormFootnoteMark {
+          Text("编辑已有分享时来源资源不可变更；如需更换来源请新建分享。")
+        }
       }
     }
   }

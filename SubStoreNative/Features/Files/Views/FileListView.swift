@@ -28,17 +28,18 @@ struct FileListView: View {
   var body: some View {
     @Bindable var store = store
 
-    Group {
+    ZStack {
       switch store.loadState {
       case .idle, .loading:
-        VStack {
-          Spacer()
-          ProgressView("正在加载文件…")
-            .foregroundStyle(SubStorePalette.ink2)
-          Spacer()
+        SubStoreResourceListSkeleton(
+          showsSearchBar: true,
+          showsChips: true,
+          cardCount: 6,
+          accessibilityLabel: "正在加载文件"
+        ) {
+          SubStoreSkeletonTabHeader(title: "文件")
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .listGround()
+        .transition(.opacity)
       case .failed(let message):
         ScrollView {
           VStack(spacing: 16) {
@@ -59,10 +60,13 @@ struct FileListView: View {
         }
         .listGround()
         .subStoreScrollEdgeSoftBottom()
+        .transition(.opacity)
       default:
         fileList
+          .transition(.opacity)
       }
     }
+    .subStoreContentReveal(value: store.loadState.skeletonVisualStage)
     .subStoreTabTopBar {
       topBarTrailing
     }

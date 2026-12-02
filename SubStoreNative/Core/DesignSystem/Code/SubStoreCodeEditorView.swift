@@ -231,7 +231,8 @@ struct SubStoreCodeEditorView: View {
       .frame(maxWidth: .infinity, maxHeight: .infinity)
       .background(SubStorePalette.codeBlock)
     }
-    .background(SubStorePalette.codeBlock.ignoresSafeArea(edges: .bottom))
+    .ignoresSafeArea(.container, edges: embedded ? [] : .bottom)
+    .background(SubStorePalette.codeBlock.ignoresSafeArea(edges: embedded ? [] : .bottom))
   }
 
   private var embeddedToolbar: some View {
@@ -635,10 +636,15 @@ private struct CodeEditorTextViewRepresentable: UIViewRepresentable {
     let coordinator = context.coordinator
     coordinator.parent = self
     let textView = uiView.textView
-    textView.accessibilityIdentifier = accessibilityIdentifier
+    if textView.accessibilityIdentifier != accessibilityIdentifier {
+      textView.accessibilityIdentifier = accessibilityIdentifier
+    }
     uiView.applyWrapping(wrapsLines)
 
-    let textChangedExternally = textView.text != text && textView.markedTextRange == nil
+    let textChangedExternally =
+      text != coordinator.lastEmittedText
+      && textView.text != text
+      && textView.markedTextRange == nil
     let styleChanged =
       coordinator.lastLanguage != language
       || coordinator.lastMatches != searchMatches
@@ -647,8 +653,9 @@ private struct CodeEditorTextViewRepresentable: UIViewRepresentable {
     if textChangedExternally {
       let savedRange = textView.selectedRange
       let savedOffset = textView.contentOffset
+      coordinator.lastEmittedText = text
       coordinator.isProgrammaticUpdate = true
-      textView.text = text
+      coordinator.applyBaseAttributedText(text, to: textView)
       coordinator.isProgrammaticUpdate = false
       coordinator.applyHighlightImmediately(
         language: language,
@@ -659,7 +666,7 @@ private struct CodeEditorTextViewRepresentable: UIViewRepresentable {
       let clampedLength = min(savedRange.length, (text as NSString).length - clampedLocation)
       textView.selectedRange = NSRange(location: clampedLocation, length: clampedLength)
       textView.setContentOffset(savedOffset, animated: false)
-      uiView.refreshGutter()
+      uiView.refreshGutter(textDidChange: true)
     } else if styleChanged && textView.markedTextRange == nil {
       coordinator.applyHighlightImmediately(
         language: language,
@@ -675,7 +682,7 @@ private struct CodeEditorTextViewRepresentable: UIViewRepresentable {
       {
         textView.selectedRange = range
         textView.scrollRangeToVisible(range)
-        uiView.refreshGutter()
+        uiView.redrawGutter()
       }
     }
   }
@@ -685,6 +692,7 @@ private struct CodeEditorTextViewRepresentable: UIViewRepresentable {
     var parent: CodeEditorTextViewRepresentable
     weak var container: CodeEditorContainerView?
     var isProgrammaticUpdate = false
+    var lastEmittedText = ""
     var lastLanguage: SubStoreCodeLanguage?
     var lastMatches: [NSRange] = []
     var lastActiveMatchIndex: Int?
@@ -699,6 +707,15 @@ private struct CodeEditorTextViewRepresentable: UIViewRepresentable {
       highlightTask?.cancel()
     }
 
+    func applyBaseAttributedText(_ text: String, to textView: UITextView) {
+      let baseAttributes = CodeEditorContainerView.baseTextAttributes
+      // 中小文件（未触发 150KB / 4000 行大文件保护）关闭非连续布局，避免折行高度延迟估算导致输入时视口漂移
+      textView.layoutManager.allowsNonContiguousLayout =
+        SubStoreSyntaxHighlighter.requiresLargeFileProtection(text)
+      textView.attributedText = NSAttributedString(string: text, attributes: baseAttributes)
+      textView.typingAttributes = baseAttributes
+    }
+
     func applyInitialContent(
       text: String,
       language: SubStoreCodeLanguage,
@@ -706,34 +723,39 @@ private struct CodeEditorTextViewRepresentable: UIViewRepresentable {
       activeIndex: Int?
     ) {
       guard let container else { return }
+      lastEmittedText = text
       isProgrammaticUpdate = true
-      container.textView.text = text
+      applyBaseAttributedText(text, to: container.textView)
       isProgrammaticUpdate = false
+      container.refreshGutter(textDidChange: true)
       applyHighlightImmediately(language: language, matches: matches, activeIndex: activeIndex)
-      container.refreshGutter()
     }
 
     func textViewDidChange(_ textView: UITextView) {
       guard !isProgrammaticUpdate else { return }
       // 保护中文 / IME 组合态输入：组合态中绝不打断 markedTextRange 或重写属性
       if textView.markedTextRange != nil {
-        container?.refreshGutter()
+        container?.refreshGutter(textDidChange: true)
         return
       }
       let latest = textView.text ?? ""
+      if latest.isEmpty {
+        textView.typingAttributes = CodeEditorContainerView.baseTextAttributes
+      }
+      lastEmittedText = latest
       if parent.text != latest {
         parent.text = latest
       }
-      container?.refreshGutter()
+      container?.refreshGutter(textDidChange: true)
       scheduleDebouncedHighlight()
     }
 
     func textViewDidChangeSelection(_ textView: UITextView) {
-      container?.refreshGutter()
+      container?.redrawGutter()
     }
 
     func scrollViewDidScroll(_ scrollView: UIScrollView) {
-      container?.refreshGutter()
+      container?.redrawGutter()
     }
 
     private func scheduleDebouncedHighlight() {
@@ -769,29 +791,35 @@ private struct CodeEditorTextViewRepresentable: UIViewRepresentable {
       lastActiveMatchIndex = activeIndex
 
       let currentText = textView.text ?? ""
-      let savedRange = textView.selectedRange
-      let savedOffset = textView.contentOffset
-      let font = CodeEditorContainerView.editorFont
-      let paragraph = CodeEditorContainerView.paragraphStyle
       let totalLength = textView.textStorage.length
+      let isLargeFile = SubStoreSyntaxHighlighter.requiresLargeFileProtection(currentText)
+      if textView.layoutManager.allowsNonContiguousLayout != isLargeFile {
+        textView.layoutManager.allowsNonContiguousLayout = isLargeFile
+      }
 
-      // 直接原地更新 textStorage 属性：完整保留 UIKit UndoManager 撤销栈且不跳光标
-      isProgrammaticUpdate = true
-      textView.textStorage.beginEditing()
+      guard totalLength > 0 else {
+        container.redrawGutter()
+        return
+      }
+
+      // 仅更新纯渲染视觉属性（foregroundColor / backgroundColor），绝不覆盖 font / paragraphStyle，
+      // 避免 TextKit 1 触发全文断行重排；同时抑制高亮期间的隐式自动滚动，彻底消除输入跳动。
+      let textStorage = textView.textStorage
       let fullRange = NSRange(location: 0, length: totalLength)
-      textView.textStorage.removeAttribute(.backgroundColor, range: fullRange)
-      textView.textStorage.setAttributes(
-        [
-          .font: font,
-          .foregroundColor: SubStoreCodeColors.uiColor(.plain),
-          .paragraphStyle: paragraph,
-        ],
+      let savedOffset = textView.contentOffset
+      let wasDragging = textView.isDragging || textView.isDecelerating
+
+      isProgrammaticUpdate = true
+      textView.suppressesAutoScroll = true
+      textStorage.beginEditing()
+      textStorage.addAttribute(
+        .foregroundColor,
+        value: SubStoreCodeColors.uiColor(.plain),
         range: fullRange
       )
+      textStorage.removeAttribute(.backgroundColor, range: fullRange)
 
-      let shouldHighlight =
-        language != .plainText
-        && !SubStoreSyntaxHighlighter.requiresLargeFileProtection(currentText)
+      let shouldHighlight = language != .plainText && !isLargeFile
 
       if shouldHighlight {
         let spans = SubStoreSyntaxHighlighter.tokenize(currentText, language: language)
@@ -799,7 +827,7 @@ private struct CodeEditorTextViewRepresentable: UIViewRepresentable {
           guard span.utf16Location >= 0, span.utf16Location + span.utf16Length <= totalLength else {
             continue
           }
-          textView.textStorage.addAttribute(
+          textStorage.addAttribute(
             .foregroundColor,
             value: SubStoreCodeColors.uiColor(span.token),
             range: span.nsRange
@@ -814,7 +842,7 @@ private struct CodeEditorTextViewRepresentable: UIViewRepresentable {
         }
         for (index, range) in matches.enumerated() {
           guard range.location >= 0, range.location + range.length <= totalLength else { continue }
-          textView.textStorage.addAttribute(
+          textStorage.addAttribute(
             .backgroundColor,
             value: index == activeIndex ? activeBg : matchBg,
             range: range
@@ -822,18 +850,37 @@ private struct CodeEditorTextViewRepresentable: UIViewRepresentable {
         }
       }
 
-      textView.textStorage.endEditing()
-      textView.typingAttributes = [
-        .font: font,
-        .foregroundColor: SubStoreCodeColors.uiColor(.plain),
-        .paragraphStyle: paragraph,
-      ]
-      let clampedLocation = min(savedRange.location, totalLength)
-      let clampedLength = min(savedRange.length, totalLength - clampedLocation)
-      textView.selectedRange = NSRange(location: clampedLocation, length: clampedLength)
-      textView.setContentOffset(savedOffset, animated: false)
+      textStorage.endEditing()
+      textView.typingAttributes = CodeEditorContainerView.baseTextAttributes
+      if !wasDragging,
+        abs(textView.contentOffset.y - savedOffset.y) > 0.5
+          || abs(textView.contentOffset.x - savedOffset.x) > 0.5
+      {
+        textView.contentOffset = savedOffset
+      }
+      textView.suppressesAutoScroll = false
       isProgrammaticUpdate = false
-      container.refreshGutter()
+
+      container.redrawGutter()
+    }
+  }
+}
+
+/// 强制纯文本粘贴且支持抑制高亮期间隐式滚动的 TextKit 1 代码编辑视图。
+@MainActor
+private final class CodeEditorTextView: UITextView {
+  var suppressesAutoScroll = false
+
+  override func scrollRectToVisible(_ rect: CGRect, animated: Bool) {
+    guard !suppressesAutoScroll else { return }
+    super.scrollRectToVisible(rect, animated: animated)
+  }
+
+  override func paste(_ sender: Any?) {
+    if let plainText = UIPasteboard.general.string {
+      insertText(plainText)
+    } else {
+      super.paste(sender)
     }
   }
 }
@@ -849,15 +896,25 @@ private final class CodeEditorContainerView: UIView {
     style.lineSpacing = 3.5
     return style
   }
+  static var baseTextAttributes: [NSAttributedString.Key: Any] {
+    [
+      .font: editorFont,
+      .foregroundColor: SubStoreCodeColors.uiColor(.plain),
+      .paragraphStyle: paragraphStyle,
+    ]
+  }
 
-  let textView: UITextView
+  let textView: CodeEditorTextView
   private let gutterView: CodeLineNumberGutterView
   private var wrapsLines = true
+  private var lastAppliedWraps: Bool?
+  private var lastBoundsSize: CGSize = .zero
+  private var lastWrappedContainerWidth: CGFloat = 0
   private var currentGutterWidth: CGFloat = 40
 
   override init(frame: CGRect) {
-    // 使用 TextKit 1 确保 layoutManager 精确枚举每行字形坐标以对齐行号
-    let tv = UITextView(usingTextLayoutManager: false)
+    // 使用 TextKit 1 确保 layoutManager 精确枚举每行字形坐标以对齐行号，并支持零重排临时高亮属性
+    let tv = CodeEditorTextView(usingTextLayoutManager: false)
     self.textView = tv
     self.gutterView = CodeLineNumberGutterView(textView: tv)
     super.init(frame: frame)
@@ -866,6 +923,7 @@ private final class CodeEditorContainerView: UIView {
     tv.backgroundColor = .clear
     tv.font = Self.editorFont
     tv.textColor = SubStoreCodeColors.uiColor(.plain)
+    tv.typingAttributes = Self.baseTextAttributes
     tv.autocorrectionType = .no
     tv.autocapitalizationType = .none
     tv.spellCheckingType = .no
@@ -874,11 +932,17 @@ private final class CodeEditorContainerView: UIView {
     tv.smartInsertDeleteType = .no
     tv.keyboardDismissMode = .interactive
     tv.alwaysBounceVertical = true
+    tv.contentInsetAdjustmentBehavior = .automatic
     tv.textContainer.lineFragmentPadding = 0
-    tv.textContainerInset = UIEdgeInsets(top: 10, left: currentGutterWidth + 10, bottom: 28, right: 12)
+    tv.textContainerInset = UIEdgeInsets(top: 10, left: currentGutterWidth + 10, bottom: 16, right: 12)
 
     addSubview(tv)
     addSubview(gutterView)
+
+    registerForTraitChanges([UITraitUserInterfaceStyle.self]) { (self: Self, _) in
+      self.textView.setNeedsDisplay()
+      self.gutterView.setNeedsDisplay()
+    }
   }
 
   @available(*, unavailable)
@@ -888,52 +952,92 @@ private final class CodeEditorContainerView: UIView {
 
   override func layoutSubviews() {
     super.layoutSubviews()
-    textView.frame = bounds
-    updateGutterWidthIfNeeded()
-    gutterView.frame = CGRect(x: 0, y: 0, width: currentGutterWidth, height: bounds.height)
-    applyWrapping(wrapsLines)
+    let previousSize = lastBoundsSize
+    let widthChanged = abs(bounds.width - previousSize.width) > 0.5
+    let heightShrankSignificantly = previousSize.height > 0 && bounds.height < previousSize.height - 40
+
+    if textView.frame != bounds {
+      textView.frame = bounds
+    }
+
+    let gutterFrame = CGRect(x: 0, y: 0, width: currentGutterWidth, height: bounds.height)
+    if gutterView.frame != gutterFrame {
+      gutterView.frame = gutterFrame
+    }
+
+    if widthChanged || lastAppliedWraps == nil {
+      applyWrapping(wrapsLines)
+    }
+
+    lastBoundsSize = bounds.size
     gutterView.setNeedsDisplay()
+
+    if heightShrankSignificantly && textView.isFirstResponder {
+      textView.scrollRangeToVisible(textView.selectedRange)
+    }
   }
 
   func applyWrapping(_ wraps: Bool) {
     wrapsLines = wraps
     if wraps {
-      textView.textContainer.widthTracksTextView = true
       let availableWidth = max(
         100,
         bounds.width - textView.textContainerInset.left - textView.textContainerInset.right
       )
-      textView.textContainer.size = CGSize(
-        width: availableWidth,
-        height: CGFloat.greatestFiniteMagnitude
-      )
+      let needsModeSwitch = lastAppliedWraps != true
+      let needsWidthUpdate = bounds.width > 0 && abs(availableWidth - lastWrappedContainerWidth) > 0.5
+      guard needsModeSwitch || needsWidthUpdate else { return }
+
+      textView.textContainer.widthTracksTextView = true
+      if bounds.width > 0 {
+        textView.textContainer.size = CGSize(
+          width: availableWidth,
+          height: CGFloat.greatestFiniteMagnitude
+        )
+        lastWrappedContainerWidth = availableWidth
+      }
+      lastAppliedWraps = true
     } else {
+      guard lastAppliedWraps != false else { return }
       textView.textContainer.widthTracksTextView = false
       textView.textContainer.size = CGSize(
         width: 100_000,
         height: CGFloat.greatestFiniteMagnitude
       )
+      lastWrappedContainerWidth = 0
+      lastAppliedWraps = false
     }
   }
 
-  func refreshGutter() {
-    updateGutterWidthIfNeeded()
+  func refreshGutter(textDidChange: Bool = false) {
+    if textDidChange {
+      let text = textView.text ?? ""
+      gutterView.updateLineIndexCache(for: text)
+      updateGutterWidthIfNeeded(lineCount: gutterView.cachedLineCount)
+    }
     gutterView.setNeedsDisplay()
   }
 
-  private func updateGutterWidthIfNeeded() {
-    let lineCount = max(1, SubStoreSyntaxHighlighter.metrics(for: textView.text ?? "").lines)
-    let digits = max(2, String(lineCount).count)
+  func redrawGutter() {
+    gutterView.setNeedsDisplay()
+  }
+
+  private func updateGutterWidthIfNeeded(lineCount: Int) {
+    let digits = max(2, String(max(1, lineCount)).count)
     let desired = max(38, CGFloat(digits) * 7.5 + 16)
     if abs(desired - currentGutterWidth) > 0.5 {
       currentGutterWidth = desired
       textView.textContainerInset = UIEdgeInsets(
         top: 10,
         left: desired + 10,
-        bottom: 28,
+        bottom: 16,
         right: 12
       )
       gutterView.frame = CGRect(x: 0, y: 0, width: desired, height: bounds.height)
+      if wrapsLines && bounds.width > 0 {
+        lastWrappedContainerWidth = 0
+        applyWrapping(true)
+      }
     }
   }
 }
@@ -942,6 +1046,11 @@ private final class CodeEditorContainerView: UIView {
 @MainActor
 private final class CodeLineNumberGutterView: UIView {
   private weak var textView: UITextView?
+  private var lineStartOffsets: [Int] = [0]
+
+  var cachedLineCount: Int {
+    max(1, lineStartOffsets.count)
+  }
 
   init(textView: UITextView) {
     self.textView = textView
@@ -960,6 +1069,21 @@ private final class CodeLineNumberGutterView: UIView {
     fatalError("init(coder:) has not been implemented")
   }
 
+  func updateLineIndexCache(for text: String) {
+    let nsText = text as NSString
+    let length = nsText.length
+    var starts: [Int] = [0]
+    starts.reserveCapacity(max(16, length / 32))
+    var index = 0
+    while index < length {
+      if nsText.character(at: index) == 0x0A {
+        starts.append(index + 1)
+      }
+      index += 1
+    }
+    lineStartOffsets = starts
+  }
+
   override func draw(_ rect: CGRect) {
     guard let textView else { return }
     let context = UIGraphicsGetCurrentContext()
@@ -975,7 +1099,7 @@ private final class CodeLineNumberGutterView: UIView {
 
     let nsText = (textView.text ?? "") as NSString
     let totalLength = nsText.length
-    let currentLine = lineNumber(atUTF16Offset: textView.selectedRange.location, in: nsText)
+    let currentLine = lineNumber(atUTF16Offset: textView.selectedRange.location, totalLength: totalLength)
 
     let normalColor = UIColor { @Sendable traits in
       traits.userInterfaceStyle == .dark ? UIColor(hex: 0x8E8E93) : UIColor(hex: 0x6E6E6E)
@@ -1004,7 +1128,7 @@ private final class CodeLineNumberGutterView: UIView {
     let visibleRect = CGRect(
       x: 0,
       y: max(0, offsetY - insetTop),
-      width: bounds.width,
+      width: max(bounds.width, textView.bounds.width),
       height: bounds.height + 40
     )
     let visibleGlyphRange = layoutManager.glyphRange(forBoundingRect: visibleRect, in: container)
@@ -1013,7 +1137,7 @@ private final class CodeLineNumberGutterView: UIView {
       actualGlyphRange: nil
     )
 
-    var lineIndex = lineNumber(atUTF16Offset: visibleCharRange.location, in: nsText)
+    var lineIndex = lineNumber(atUTF16Offset: visibleCharRange.location, totalLength: totalLength)
     var charCursor = nsText.lineRange(for: NSRange(location: visibleCharRange.location, length: 0)).location
     let endChar = min(totalLength, visibleCharRange.location + visibleCharRange.length)
 
@@ -1060,17 +1184,20 @@ private final class CodeLineNumberGutterView: UIView {
     }
   }
 
-  private func lineNumber(atUTF16Offset offset: Int, in text: NSString) -> Int {
-    let clamped = min(max(0, offset), text.length)
-    var line = 1
-    var index = 0
-    while index < clamped {
-      if text.character(at: index) == 0x0A {
-        line += 1
+  private func lineNumber(atUTF16Offset offset: Int, totalLength: Int) -> Int {
+    guard !lineStartOffsets.isEmpty else { return 1 }
+    let clamped = min(max(0, offset), totalLength)
+    var low = 0
+    var high = lineStartOffsets.count - 1
+    while low <= high {
+      let mid = (low + high) / 2
+      if lineStartOffsets[mid] <= clamped {
+        low = mid + 1
+      } else {
+        high = mid - 1
       }
-      index += 1
     }
-    return line
+    return max(1, low)
   }
 
   private func drawLineNumber(

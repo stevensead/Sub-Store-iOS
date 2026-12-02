@@ -35,16 +35,14 @@ struct FileEditorView: View {
   @State private var expandsAdvanced = false
 
   var body: some View {
-    Group {
+    ZStack {
       if isLoading {
-        VStack {
-          Spacer()
-          ProgressView("正在加载完整文件…")
-            .foregroundStyle(SubStorePalette.ink2)
-          Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(SubStorePalette.desk.ignoresSafeArea())
+        SubStoreFormDeskSkeleton(
+          showsSegmented: true,
+          showsIconCard: true,
+          accessibilityLabelText: "正在加载完整文件"
+        )
+        .transition(.opacity)
       } else if let loadError {
         VStack {
           Spacer()
@@ -63,10 +61,13 @@ struct FileEditorView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(SubStorePalette.desk.ignoresSafeArea())
+        .transition(.opacity)
       } else {
         editorBody
+          .transition(.opacity)
       }
     }
+    .subStoreContentReveal(value: isLoading ? 0 : (loadError == nil ? 2 : 1))
     .navigationTitle(draft.originalName == nil ? "新建\(draft.kind.title)" : "文件编辑")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -209,6 +210,7 @@ struct FileEditorView: View {
       }
     }
     .deskForm()
+    .subStorePageCrossFade(value: selectedTab)
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       bottomActionTray
@@ -415,7 +417,9 @@ struct FileEditorView: View {
     } header: {
       Text("Mihomo 来源配置")
     } footer: {
-      Text("切换单条订阅与组合订阅时会自动记住各自已选择的来源名称，来回切换不会丢失。")
+      FormFootnoteMark {
+        Text("切换单条订阅与组合订阅时会自动记住各自已选择的来源名称，来回切换不会丢失。")
+      }
     }
   }
 

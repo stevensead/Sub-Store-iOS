@@ -832,7 +832,9 @@ struct AddProxiesFromSubscriptionForm: View {
     } header: {
       Text("节点来源")
     } footer: {
-      Text("切换单条订阅与组合订阅时会自动暂存各自已选名称，切回不会丢失。")
+      FormFootnoteMark {
+        Text("切换单条订阅与组合订阅时会自动暂存各自已选名称，切回不会丢失。")
+      }
     }
 
     Section {
@@ -851,7 +853,9 @@ struct AddProxiesFromSubscriptionForm: View {
     } header: {
       Text("写入策略")
     } footer: {
-      Text("控制将来源订阅的代理节点写入 Mihomo 配置 `proxies` 列表的方式。")
+      FormFootnoteMark {
+        Text("控制将来源订阅的代理节点写入 Mihomo 配置 `proxies` 列表的方式。")
+      }
     }
     .onAppear {
       cachedNameByType[draft.sourceType] = draft.sourceName
@@ -935,64 +939,68 @@ private struct SubscriptionSourcePickerFittedSheet: View {
           SubStoreSearchField("搜索订阅名称", text: $searchText, desk: true)
         }
 
-        if isLoading && candidates.isEmpty {
-          HStack {
-            Spacer()
-            ProgressView("正在加载订阅列表…")
-              .padding(.vertical, 28)
-            Spacer()
-          }
-        } else if filtered.isEmpty {
-          EmptyStateCard(
-            systemImage: "tray",
-            title: "暂无可选来源",
-            message: "请先创建对应订阅或组合订阅，也可返回手动输入名称。"
-          )
-        } else {
-          VStack(spacing: 0) {
-            ForEach(Array(filtered.enumerated()), id: \.element.id) { index, item in
-              let isFirst = index == 0
-              let isLast = index == filtered.count - 1
-              let isSelected = item.name == selectedName
-              Button {
-                onSelect(item.name)
-                dismiss()
-              } label: {
-                HStack(spacing: 12) {
-                  VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: item.displayTitle)
-                      .font(SubStoreTypography.body.weight(.medium))
-                      .foregroundStyle(SubStorePalette.ink)
-                      .lineLimit(1)
-                    Text(verbatim: item.name == item.displayTitle ? item.subtitle : "\(item.name) · \(item.subtitle)")
-                      .font(SubStoreTypography.facts)
-                      .foregroundStyle(SubStorePalette.ink3)
-                      .lineLimit(1)
+        ZStack {
+          if isLoading && candidates.isEmpty {
+            SubStoreSheetRowsSkeleton(
+              rowCount: 4,
+              accessibilityLabelText: "正在加载订阅列表"
+            )
+            .transition(.opacity)
+          } else if filtered.isEmpty {
+            EmptyStateCard(
+              systemImage: "tray",
+              title: "暂无可选来源",
+              message: "请先创建对应订阅或组合订阅，也可返回手动输入名称。"
+            )
+            .transition(.opacity)
+          } else {
+            VStack(spacing: 0) {
+              ForEach(Array(filtered.enumerated()), id: \.element.id) { index, item in
+                let isFirst = index == 0
+                let isLast = index == filtered.count - 1
+                let isSelected = item.name == selectedName
+                Button {
+                  onSelect(item.name)
+                  dismiss()
+                } label: {
+                  HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                      Text(verbatim: item.displayTitle)
+                        .font(SubStoreTypography.body.weight(.medium))
+                        .foregroundStyle(SubStorePalette.ink)
+                        .lineLimit(1)
+                      Text(verbatim: item.name == item.displayTitle ? item.subtitle : "\(item.name) · \(item.subtitle)")
+                        .font(SubStoreTypography.facts)
+                        .foregroundStyle(SubStorePalette.ink3)
+                        .lineLimit(1)
+                    }
+                    Spacer()
+                    if isSelected {
+                      Image(systemName: "checkmark")
+                        .font(SubStoreTypography.icon(15, .semibold))
+                        .foregroundStyle(SubStorePalette.control)
+                    }
                   }
-                  Spacer()
-                  if isSelected {
-                    Image(systemName: "checkmark")
-                      .font(SubStoreTypography.icon(15, .semibold))
-                      .foregroundStyle(SubStorePalette.control)
+                  .padding(.horizontal, SubStoreMetrics.Spacing.formCardInnerHorizontal)
+                  .padding(.vertical, 12)
+                  .background(FormCardSlice(first: isFirst, last: isLast))
+                  .overlay(alignment: .bottom) {
+                    if !isLast {
+                      Rectangle()
+                        .fill(SubStorePalette.line)
+                        .frame(height: SubStoreMetrics.Size.hairline)
+                        .padding(.leading, SubStoreMetrics.Spacing.formCardInnerHorizontal)
+                    }
                   }
+                  .contentShape(Rectangle())
                 }
-                .padding(.horizontal, SubStoreMetrics.Spacing.formCardInnerHorizontal)
-                .padding(.vertical, 12)
-                .background(FormCardSlice(first: isFirst, last: isLast))
-                .overlay(alignment: .bottom) {
-                  if !isLast {
-                    Rectangle()
-                      .fill(SubStorePalette.line)
-                      .frame(height: SubStoreMetrics.Size.hairline)
-                      .padding(.leading, SubStoreMetrics.Spacing.formCardInnerHorizontal)
-                  }
-                }
-                .contentShape(Rectangle())
+                .buttonStyle(.plain)
               }
-              .buttonStyle(.plain)
             }
+            .transition(.opacity)
           }
         }
+        .subStoreContentReveal(value: isLoading && candidates.isEmpty ? 0 : (filtered.isEmpty ? 1 : 2))
       }
       .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
       .padding(.bottom, 20)

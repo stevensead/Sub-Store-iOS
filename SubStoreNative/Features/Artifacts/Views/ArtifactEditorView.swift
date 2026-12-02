@@ -29,16 +29,14 @@ struct ArtifactEditorView: View {
   @State private var showsSourcePicker = false
 
   var body: some View {
-    Group {
+    ZStack {
       if isLoading {
-        VStack {
-          Spacer()
-          ProgressView("正在加载 Artifact…")
-            .foregroundStyle(SubStorePalette.ink2)
-          Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(SubStorePalette.desk.ignoresSafeArea())
+        SubStoreFormDeskSkeleton(
+          showsSegmented: true,
+          showsIconCard: true,
+          accessibilityLabelText: "正在加载 Artifact"
+        )
+        .transition(.opacity)
       } else if let loadError {
         VStack {
           Spacer()
@@ -57,10 +55,13 @@ struct ArtifactEditorView: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(SubStorePalette.desk.ignoresSafeArea())
+        .transition(.opacity)
       } else {
         editorBody
+          .transition(.opacity)
       }
     }
+    .subStoreContentReveal(value: isLoading ? 0 : (loadError == nil ? 2 : 1))
     .navigationTitle(draft.originalName == nil ? "新建 Artifact" : "Artifact 编辑")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
@@ -171,6 +172,7 @@ struct ArtifactEditorView: View {
       }
     }
     .deskForm()
+    .subStorePageCrossFade(value: selectedTab)
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       bottomActionTray
@@ -283,7 +285,9 @@ struct ArtifactEditorView: View {
     } header: {
       Text("标识与分组")
     } footer: {
-      Text("名称保存后不可修改，仅允许字母、数字、点、下划线和连字符。")
+      FormFootnoteMark {
+        Text("名称保存后不可修改，仅允许字母、数字、点、下划线和连字符。")
+      }
     }
   }
 

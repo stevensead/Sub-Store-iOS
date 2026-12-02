@@ -48,6 +48,7 @@ nonisolated enum SubStoreMetrics {
     static let formSectionIndent: CGFloat = 32
     static let formSectionBottom: CGFloat = 8
     static let formFootnoteTop: CGFloat = 8
+    static let formBareGap: CGFloat = 12
     static let rowIconGap: CGFloat = 12
     /// 列表行 1.38x 行高微距补偿。
     static let lineHeightTitlePad: CGFloat = 1.5
@@ -84,9 +85,14 @@ nonisolated enum SubStoreMetrics {
     static let segmentedDuration: TimeInterval = 0.22
     static let crossFadeDuration: TimeInterval = 0.30
     static let progressDuration: TimeInterval = 0.30
+    static let pageFadeDuration: TimeInterval = 0.22
+    static let contentRevealDuration: TimeInterval = 0.26
 
     static var pressEaseOut: Animation { .easeOut(duration: pressDuration) }
     static var segmentedSnappy: Animation { .snappy(duration: segmentedDuration) }
+    static var pageFade: Animation { .easeInOut(duration: pageFadeDuration) }
+    static var contentReveal: Animation { .easeOut(duration: contentRevealDuration) }
+    static var launchReveal: Animation { .spring(response: 0.44, dampingFraction: 0.90) }
     static var switchPress: Animation { .spring(response: 0.22, dampingFraction: 0.80) }
     static var switchSettle: Animation { .spring(response: 0.30, dampingFraction: 0.68) }
   }

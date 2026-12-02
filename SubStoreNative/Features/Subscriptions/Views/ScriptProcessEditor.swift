@@ -110,11 +110,13 @@ struct ScriptProcessEditor: View {
             }
           }
         } footer: {
-          Text(
-            draft.mode == .link
-              ? "链接参数会写入 URL Fragment，不会发送到脚本托管服务器。"
-              : "点击上方代码预览卡进入全屏高亮编辑器，支持行号、查找替换与键盘符号条。"
-          )
+          FormFootnoteMark {
+            Text(
+              draft.mode == .link
+                ? "链接参数会写入 URL Fragment，不会发送到脚本托管服务器。"
+                : "点击上方代码预览卡进入全屏高亮编辑器，支持行号、查找替换与键盘符号条。"
+            )
+          }
         }
 
         if draft.mode == .link {
@@ -164,7 +166,9 @@ struct ScriptProcessEditor: View {
         } header: {
           FormCountedHeader(title: Text("脚本参数"), count: draft.parameters.count)
         } footer: {
-          Text("裸标记只写入 Key；普通参数写入 Key=Value。Key 必须唯一且不能为空。")
+          FormFootnoteMark {
+            Text("裸标记只写入 Key；普通参数写入 Key=Value。Key 必须唯一且不能为空。")
+          }
         }
       }
       .deskForm()

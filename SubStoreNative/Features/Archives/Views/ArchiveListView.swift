@@ -15,17 +15,16 @@ struct ArchiveListView: View {
   var body: some View {
     @Bindable var store = store
 
-    Group {
+    ZStack {
       switch store.loadState {
       case .idle, .loading:
-        VStack {
-          Spacer()
-          ProgressView("正在加载归档…")
-            .foregroundStyle(SubStorePalette.ink2)
-          Spacer()
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .listGround()
+        SubStoreResourceListSkeleton(
+          showsSearchBar: true,
+          showsChips: true,
+          cardCount: 6,
+          accessibilityLabel: "正在加载归档"
+        )
+        .transition(.opacity)
       case .failed(let message):
         ScrollView {
           EmptyStateCard(
@@ -42,10 +41,13 @@ struct ArchiveListView: View {
           .padding(.top, 20)
         }
         .listGround()
+        .transition(.opacity)
       default:
         archiveList
+          .transition(.opacity)
       }
     }
+    .subStoreContentReveal(value: store.loadState.skeletonVisualStage)
     .navigationTitle("归档")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbarContent }
