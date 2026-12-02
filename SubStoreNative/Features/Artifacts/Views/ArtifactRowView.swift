@@ -1,0 +1,97 @@
+import SwiftUI
+
+/// 同步产物列表行视图（Flat App 风格，左侧图标、中部名称与平台/副文/Cron，右侧直控 `SoftSwitch`）。
+struct ArtifactRowView: View {
+  let artifact: Artifact
+  let showsCustomIcon: Bool
+  let defaultIconColor: Bool
+  let defaultIconFit: ImageFitMode
+  let onOpen: () -> Void
+  let onToggleSync: (Bool) -> Void
+
+  var body: some View {
+    HStack(spacing: 12) {
+      Button(action: onOpen) {
+        HStack(spacing: 12) {
+          ResourceIconView(
+            urlString: showsCustomIcon ? artifact.icon : nil,
+            name: artifact.displayTitle,
+            isIconColor: artifact.isIconColor ?? defaultIconColor,
+            iconFit: artifact.iconFit ?? defaultIconFit,
+            fallbackSystemImage: artifact.type?.systemImage ?? "arrow.triangle.2.circlepath",
+            size: 36,
+            cornerRadius: 10
+          )
+
+          VStack(alignment: .leading, spacing: 3) {
+            HStack(spacing: 6) {
+              Text(verbatim: artifact.displayTitle)
+                .font(SubStoreTypography.rowTitle)
+                .foregroundStyle(SubStorePalette.ink)
+                .lineLimit(1)
+
+              KindTag(verbatim: artifact.platform?.title ?? "待补全")
+            }
+
+            HStack(spacing: 6) {
+              Text(verbatim: subtitleText)
+                .font(SubStoreTypography.facts)
+                .monospacedDigit()
+                .foregroundStyle(SubStorePalette.ink3)
+                .lineLimit(1)
+
+              if let cron = artifact.cron?.trimmingCharacters(in: .whitespacesAndNewlines),
+                !cron.isEmpty
+              {
+                Text(verbatim: "·")
+                  .font(SubStoreTypography.facts)
+                  .foregroundStyle(SubStorePalette.faint)
+                Label {
+                  Text(verbatim: cron)
+                    .font(SubStoreTypography.pill)
+                    .monospacedDigit()
+                } icon: {
+                  Image(systemName: "clock")
+                    .font(SubStoreTypography.icon(10, .semibold))
+                }
+                .foregroundStyle(SubStorePalette.ink3)
+                .lineLimit(1)
+              }
+            }
+          }
+
+          Spacer(minLength: 4)
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("Artifact-\(artifact.name)")
+
+      SoftSwitch(
+        on: Binding(
+          get: { artifact.sync == true },
+          set: { onToggleSync($0) }
+        )
+      )
+      .accessibilityLabel("加入全部同步")
+      .accessibilityIdentifier("Artifact同步开关-\(artifact.name)")
+    }
+    .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+    .padding(.vertical, 11)
+  }
+
+  private var subtitleText: String {
+    let sourcePart: String
+    if let type = artifact.type {
+      let sourceName = artifact.source?.trimmingCharacters(in: .whitespacesAndNewlines)
+      sourcePart = "\(type.title)「\(sourceName?.isEmpty == false ? sourceName! : "未设置")」"
+    } else {
+      sourcePart = "从 Gist 恢复 · 待补全"
+    }
+
+    if let date = artifact.lastUpdated {
+      return "\(sourcePart) · \(date.formatted(.relative(presentation: .named)))"
+    }
+    return "\(sourcePart) · 尚未同步"
+  }
+}

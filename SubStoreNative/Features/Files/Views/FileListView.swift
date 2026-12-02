@@ -1,0 +1,671 @@
+import SwiftUI
+import UIKit
+import UniformTypeIdentifiers
+
+struct FileListView: View {
+  @Environment(AppState.self) private var appState
+  @Environment(AppPreferences.self) private var preferences
+  @Environment(NavigationCoordinator.self) private var coordinator
+  @Environment(AppNotificationCenter.self) private var notifications
+  @Environment(ResourceSyncBus.self) private var syncBus
+  @Environment(AppTabStores.self) private var tabStores
+
+  private var store: FilesStore { tabStores.files }
+  private var isTabActive: Bool { coordinator.isActive(logicalSection: .files) }
+
+  @State private var activeSheet: ActiveSheet?
+  @State private var pendingCreateRoute: FilesRoute?
+  @State private var pendingImportFromCreateSheet = false
+  @State private var showsImporter = false
+  @State private var deletion: FileDeletion?
+  @State private var previewPresentation: FileListPreviewPresentation?
+  @State private var sharePresentation: FileShareResourcePresentation?
+  @State private var previewError: String?
+  @State private var previewTask: Task<Void, Never>?
+  @State private var editMode = EditMode.inactive
+  @State private var copyFeedbackTrigger = 0
+
+  var body: some View {
+    @Bindable var store = store
+
+    Group {
+      switch store.loadState {
+      case .idle, .loading:
+        VStack {
+          Spacer()
+          ProgressView("正在加载文件…")
+            .foregroundStyle(SubStorePalette.ink2)
+          Spacer()
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .listGround()
+      case .failed(let message):
+        ScrollView {
+          VStack(spacing: 16) {
+            TabHello("文件")
+            EmptyStateCard(
+              systemImage: "exclamationmark.triangle",
+              title: "加载失败",
+              message: "\(message)",
+              tone: .bad,
+              actionTitle: "重试",
+              actionSystemImage: "arrow.clockwise"
+            ) {
+              Task { await store.load(force: true) }
+            }
+            .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+          }
+          .padding(.bottom, 24)
+        }
+        .listGround()
+        .subStoreScrollEdgeSoftBottom()
+      default:
+        fileList
+      }
+    }
+    .subStoreTabTopBar {
+      topBarTrailing
+    }
+    .sensoryFeedback(.selection, trigger: copyFeedbackTrigger)
+    .sheet(
+      item: $activeSheet,
+      onDismiss: {
+        if let route = pendingCreateRoute {
+          pendingCreateRoute = nil
+          activeSheet = .editor(route)
+        } else if pendingImportFromCreateSheet {
+          pendingImportFromCreateSheet = false
+          showsImporter = true
+        }
+      }
+    ) { sheet in
+      switch sheet {
+      case .createType:
+        NewFileTypeSheet(
+          onSelect: { route in
+            pendingCreateRoute = route
+            activeSheet = nil
+          },
+          onImport: {
+            pendingImportFromCreateSheet = true
+            activeSheet = nil
+          }
+        )
+      case .editor(let route):
+        NavigationStack {
+          FileEditorView(
+            route: route,
+            store: store,
+            presentedInSheet: true,
+            onClose: { activeSheet = nil },
+            onDidMutate: { syncBus.notifyFilesChanged(source: .files) }
+          )
+        }
+        .tint(SubStorePalette.control)
+        .subStoreSheet(desk: true)
+      case .shareFile(let item):
+        ActivityView(items: [item.url])
+          .presentationDetents([.medium])
+      case .logs:
+        BackendLogsSheet()
+      }
+    }
+    .fileImporter(
+      isPresented: $showsImporter,
+      allowedContentTypes: [.json],
+      allowsMultipleSelection: false
+    ) { result in
+      Task { await importFile(result) }
+    }
+    .sheet(item: $deletion) { item in
+      SubStoreConfirmSheet.resourceDelete(
+        title: "删除文件",
+        subject: SubStoreConfirmSheet.Subject(
+          icon: item.systemImage,
+          name: item.displayTitle,
+          meta: item.meta
+        ),
+        reason: "移到归档后可随时从归档回收站恢复；永久删除无法撤销。",
+        onArchive: {
+          archiveWithUndo(item.name)
+        },
+        onDelete: {
+          deletePermanently(item.name)
+        }
+      )
+    }
+    .fullScreenCover(item: $previewPresentation) { presentation in
+      FilePreviewView(
+        fileName: presentation.name,
+        result: presentation.result,
+        language: presentation.language,
+        onRefresh: {
+          let draft = try await store.draft(for: .edit(presentation.name))
+          return try await store.preview(draft)
+        },
+        onLanguageChange: { newLanguage in
+          await store.persistPreviewLanguage(name: presentation.name, language: newLanguage)
+        }
+      )
+    }
+    .fullScreenCover(item: $sharePresentation) { presentation in
+      CreateShareFromResourceView(type: .file, name: presentation.name)
+    }
+    .alert(
+      "预览失败",
+      isPresented: Binding(
+        get: { previewError != nil },
+        set: { if !$0 { previewError = nil } }
+      )
+    ) {
+      Button("好") { previewError = nil }
+    } message: {
+      Text(previewError ?? "")
+    }
+    .onChange(of: store.writeState) { _, state in
+      if case .succeeded(let message) = state, message == "已移到归档" {
+        return
+      }
+      notifications.update(state, channel: "files.write")
+      if case .succeeded = state {
+        syncBus.notifyFilesChanged(source: .files)
+      }
+    }
+    .task(id: "\(appState.connectionContextID.uuidString)-\(isTabActive)") {
+      guard isTabActive else { return }
+      store.bindContext(
+        appState.connectionContextID.uuidString,
+        client: appState.apiClient,
+        baseURL: appState.currentProfile?.baseURL
+      )
+      await store.loadIfNeeded()
+    }
+    .refreshable {
+      await store.load(force: true)
+    }
+    .onChange(of: store.isFiltering) { _, filtering in
+      if filtering && editMode.isEditing {
+        editMode = .inactive
+      }
+    }
+    .onDisappear {
+      previewTask?.cancel()
+    }
+    .onChange(of: coordinator.target) { _, _ in
+      handleNavigationTarget()
+    }
+    .onAppear(perform: handleNavigationTarget)
+    .onChange(of: coordinator.command) { _, command in
+      handleCommand(command)
+    }
+    .environment(\.editMode, $editMode)
+  }
+
+  // MARK: - 顶栏右侧动作
+
+  @ViewBuilder
+  private var topBarTrailing: some View {
+    if editMode.isEditing {
+      Button("完成") {
+        withAnimation(.snappy) {
+          editMode = .inactive
+        }
+      }
+      .buttonStyle(.primary(.regular, pill: true))
+      .accessibilityIdentifier("完成文件排序")
+    } else {
+      Menu {
+        if !store.isFiltering && !store.files.isEmpty {
+          Button("调整排序", systemImage: "arrow.up.arrow.down") {
+            withAnimation(.snappy) {
+              editMode = .active
+            }
+          }
+        }
+        Button("清理后端缓存", systemImage: "sparkles") {
+          refreshBackendCache()
+        }
+        Divider()
+        Button("打开实时日志", systemImage: "doc.text.magnifyingglass") {
+          activeSheet = .logs
+        }
+      } label: {
+        Image(systemName: "ellipsis")
+          .font(SubStoreTypography.icon(17, .medium))
+          .foregroundStyle(SubStorePalette.ink)
+          .frame(
+            minWidth: SubStoreMetrics.Size.glassCircleButton,
+            minHeight: SubStoreMetrics.Size.glassCircleButton
+          )
+          .contentShape(Circle().inset(by: -1))
+          .subStoreGlass(.surface, in: Capsule(), interactive: true)
+      }
+      .accessibilityLabel("更多操作")
+      .accessibilityIdentifier("文件更多操作")
+
+      GlassCircleButton(
+        systemImage: "plus",
+        accessibilityLabel: "新建文件"
+      ) {
+        activeSheet = .createType
+      }
+      .accessibilityIdentifier("新建文件")
+    }
+  }
+
+  // MARK: - Flat App 主列表
+
+  private var fileList: some View {
+    @Bindable var store = store
+    return List {
+      VStack(alignment: .leading, spacing: 12) {
+        TabHello("文件") {
+          let mihomoCount = store.files.filter { $0.normalizedType == .mihomo }.count
+          let regularCount = store.files.count - mihomoCount
+          Text(verbatim: "\(regularCount) 个普通文件 · \(mihomoCount) 个 Mihomo 配置")
+            .monospacedDigit()
+        }
+        .accessibilityIdentifier("文件页面标题")
+
+        SubStoreSearchField("搜索文件名称、备注或标签", text: $store.searchText)
+          .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+          .accessibilityIdentifier("搜索文件")
+
+        filterChipsRow
+      }
+      .padding(.bottom, 2)
+      .plainRow()
+
+      if store.files.isEmpty {
+        EmptyStateCard(
+          systemImage: "doc.badge.plus",
+          title: "还没有文件",
+          message: "新建普通文件、Mihomo 配置，或直接导入 Sub-Store JSON 定义。",
+          tone: .blue,
+          actionTitle: "新建文件",
+          actionSystemImage: "plus"
+        ) {
+          activeSheet = .createType
+        }
+        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+        .padding(.top, 16)
+        .plainRow()
+      } else if store.filteredFiles.isEmpty {
+        EmptyStateCard(
+          systemImage: "magnifyingglass",
+          title: "没有匹配的文件",
+          message: "尝试更改搜索词或清除当前筛选条件。",
+          tone: .neutral,
+          actionTitle: "清除筛选",
+          actionSystemImage: "xmark.circle"
+        ) {
+          store.clearFilters()
+        }
+        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+        .padding(.top, 16)
+        .plainRow()
+      } else {
+        Section {
+          ForEach(store.filteredFiles) { file in
+            fileCell(file)
+              .plainRow()
+          }
+          .onMove { offsets, destination in
+            Task { await store.move(from: offsets, to: destination) }
+          }
+        } header: {
+          SubStoreSectionTitle(
+            "全部文件",
+            count: store.filteredFiles.count,
+            topPadding: SubStoreMetrics.Spacing.sectionTopFirst
+          )
+        }
+      }
+    }
+    .plainList(bottomMargin: SubStoreMetrics.Spacing.tabBottomClearance)
+    .scrollDismissesKeyboard(.interactively)
+  }
+
+  private var filterChipsRow: some View {
+    ScrollView(.horizontal) {
+      HStack(spacing: 8) {
+        SubStoreFilterChip("全部", selected: store.listFilter == .all) {
+          store.listFilter = .all
+        }
+        ForEach(store.tags, id: \.self) { tag in
+          SubStoreFilterChip(verbatim: tag, selected: store.listFilter == .tag(tag)) {
+            store.listFilter = .tag(tag)
+          }
+        }
+        if store.hasRemoteFiles {
+          SubStoreFilterChip("远程", selected: store.listFilter == .remote) {
+            store.listFilter = .remote
+          }
+        }
+        if store.hasLocalFiles {
+          SubStoreFilterChip("本地", selected: store.listFilter == .local) {
+            store.listFilter = .local
+          }
+        }
+        if store.hasMihomoFiles {
+          SubStoreFilterChip("Mihomo", selected: store.listFilter == .mihomo) {
+            store.listFilter = .mihomo
+          }
+        }
+        if !store.tags.isEmpty && store.hasUntaggedFiles {
+          SubStoreFilterChip("未分组", selected: store.listFilter == .untagged) {
+            store.listFilter = .untagged
+          }
+        }
+      }
+      .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+      .padding(.vertical, 2)
+    }
+    .scrollIndicators(.hidden)
+  }
+
+  private func fileCell(_ file: FileDefinition) -> some View {
+    Button {
+      if editMode.isEditing {
+        activeSheet = .editor(.edit(file.name))
+      } else {
+        preview(file.name)
+      }
+    } label: {
+      FileRowView(
+        file: file,
+        isPreviewing: store.previewingFileName == file.name,
+        showsCustomIcon: preferences.showResourceIcons,
+        defaultIconColor: preferences.defaultResourceIconColor,
+        defaultIconFit: preferences.defaultResourceIconFit
+      )
+      .equatable()
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("文件资源-\(file.name)")
+    .swipeActions(edge: .leading, allowsFullSwipe: false) {
+      Button("复制链接", systemImage: "doc.on.doc") {
+        copyDirectLink(for: file)
+      }
+      .tint(SubStorePalette.control)
+
+      if appState.environment?.supportsShare != false {
+        Button("分享", systemImage: "square.and.arrow.up") {
+          sharePresentation = FileShareResourcePresentation(name: file.name)
+        }
+        .tint(SubStorePalette.ok)
+      }
+
+      Button("预览", systemImage: "eye") {
+        preview(file.name)
+      }
+      .tint(SubStorePalette.violet)
+    }
+    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+      Button("删除", systemImage: "trash") {
+        deletion = FileDeletion(file: file)
+      }
+      .tint(SubStorePalette.dangerStrong)
+
+      Button("复制", systemImage: "plus.square.on.square") {
+        Task {
+          if await store.cloneFile(file) != nil {
+            syncBus.notifyFilesChanged(source: .files)
+          }
+        }
+      }
+      .tint(SubStorePalette.attention)
+
+      Button("编辑", systemImage: "pencil") {
+        activeSheet = .editor(.edit(file.name))
+      }
+      .tint(SubStorePalette.control)
+    }
+    .contextMenu {
+      fileContextMenu(for: file)
+    }
+    .draggable("substore://files/\(encoded(file.name))")
+  }
+
+  @ViewBuilder
+  private func fileContextMenu(for file: FileDefinition) -> some View {
+    Button("即时预览", systemImage: "eye") {
+      preview(file.name)
+    }
+    Button("复制直链", systemImage: "doc.on.doc") {
+      copyDirectLink(for: file)
+    }
+    Button("编辑", systemImage: "pencil") {
+      activeSheet = .editor(.edit(file.name))
+    }
+    Button("创建分享", systemImage: "square.and.arrow.up") {
+      sharePresentation = FileShareResourcePresentation(name: file.name)
+    }
+    Button("一键克隆", systemImage: "plus.square.on.square") {
+      Task {
+        if await store.cloneFile(file) != nil {
+          syncBus.notifyFilesChanged(source: .files)
+        }
+      }
+    }
+    Divider()
+    Button("下载处理结果", systemImage: "arrow.down.circle") {
+      export(file.name, processed: true)
+    }
+    Button("导出原始 JSON", systemImage: "arrow.up.doc") {
+      export(file.name, processed: false)
+    }
+    Divider()
+    Button("移到归档", systemImage: "archivebox") {
+      archiveWithUndo(file.name)
+    }
+    Button("永久删除", systemImage: "trash", role: .destructive) {
+      deletion = FileDeletion(file: file)
+    }
+  }
+
+  // MARK: - 业务操作
+
+  private func copyDirectLink(for file: FileDefinition) {
+    guard let url = store.downloadURL(name: file.name) else {
+      notifications.show(title: "无法生成下载直链", kind: .error, channel: "files.copy")
+      return
+    }
+    UIPasteboard.general.string = url.absoluteString
+    copyFeedbackTrigger += 1
+    notifications.show(
+      title: "已复制「\(file.displayTitle)」直链",
+      kind: .success,
+      channel: "files.copy"
+    )
+  }
+
+  private func archiveWithUndo(_ name: String) {
+    Task {
+      let token = await store.delete(name: name, mode: .archive)
+      if let token {
+        syncBus.notifyFilesChanged(source: .files)
+        notifications.show(
+          title: "已归档「\(name)」",
+          kind: .success,
+          duration: 4.5,
+          channel: "files.archive",
+          actionTitle: "撤销"
+        ) {
+          Task { @MainActor in
+            if await store.restoreArchived(token) {
+              syncBus.notifyFilesChanged(source: .files)
+            }
+          }
+        }
+      }
+    }
+  }
+
+  private func deletePermanently(_ name: String) {
+    Task {
+      _ = await store.delete(name: name, mode: .permanent)
+      syncBus.notifyFilesChanged(source: .files)
+    }
+  }
+
+  private func export(_ name: String, processed: Bool) {
+    Task {
+      if let url = await store.export(name: name, processed: processed) {
+        activeSheet = .shareFile(FileShareItem(url: url))
+      }
+    }
+  }
+
+  private func preview(_ name: String) {
+    previewTask?.cancel()
+    previewError = nil
+    previewTask = Task {
+      do {
+        let (draft, result) = try await store.beginPreview(name: name)
+        try Task.checkCancellation()
+        previewPresentation = FileListPreviewPresentation(
+          name: name,
+          result: result,
+          language: draft.kind == .mihomo ? .yaml : draft.editorLanguage
+        )
+      } catch NetworkError.canceled {
+        return
+      } catch is CancellationError {
+        return
+      } catch {
+        previewError = error.localizedDescription
+      }
+      previewTask = nil
+    }
+  }
+
+  private func refreshBackendCache() {
+    notifications.show(
+      title: "正在清理后端缓存…",
+      kind: .progress,
+      channel: "backend.cache"
+    )
+    Task { @MainActor in
+      do {
+        try await appState.refreshBackendCache()
+        syncBus.notifyAllChanged()
+        notifications.show(
+          title: "后端缓存已刷新",
+          kind: .success,
+          channel: "backend.cache"
+        )
+      } catch {
+        notifications.show(
+          title: "清理缓存失败：\(error.localizedDescription)",
+          kind: .error,
+          channel: "backend.cache"
+        )
+      }
+    }
+  }
+
+  private func importFile(_ result: Result<[URL], Error>) async {
+    do {
+      guard let url = try result.get().first else { return }
+      let access = url.startAccessingSecurityScopedResource()
+      defer {
+        if access { url.stopAccessingSecurityScopedResource() }
+      }
+      let count = await store.importDefinitions(try Data(contentsOf: url))
+      if count > 0 {
+        syncBus.notifyFilesChanged(source: .files)
+      }
+    } catch {
+      store.report(error)
+    }
+  }
+
+  private func handleNavigationTarget() {
+    guard let target = coordinator.target else { return }
+    switch target {
+    case .file(let name):
+      activeSheet = .editor(.edit(name))
+    case .importedFile(let url, .files):
+      Task {
+        await importFile(.success([url]))
+        coordinator.consumeTarget {
+          if case .importedFile = $0 { return true }
+          return false
+        }
+      }
+      return
+    default:
+      return
+    }
+    coordinator.consumeTarget { $0 == target }
+  }
+
+  private func handleCommand(_ command: NavigationCommand?) {
+    guard coordinator.isActive(logicalSection: .files), let command else { return }
+    switch command.kind {
+    case .create:
+      activeSheet = .createType
+    case .refresh:
+      Task { await store.load(force: true) }
+    }
+    coordinator.consumeCommand(command.id)
+  }
+
+  private func encoded(_ value: String) -> String {
+    value.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? value
+  }
+}
+
+private enum ActiveSheet: Identifiable {
+  case createType
+  case editor(FilesRoute)
+  case shareFile(FileShareItem)
+  case logs
+
+  var id: String {
+    switch self {
+    case .createType: "createType"
+    case .editor(let route): "editor-\(route)"
+    case .shareFile(let item): "share-\(item.id.uuidString)"
+    case .logs: "logs"
+    }
+  }
+}
+
+private struct FileDeletion: Identifiable {
+  let id = UUID()
+  let name: String
+  let displayTitle: String
+  let meta: String
+  let systemImage: String
+
+  init(file: FileDefinition) {
+    self.name = file.name
+    self.displayTitle = file.displayTitle
+    let kindTitle = file.normalizedType.title
+    let sourceLabel = file.source == "remote" ? "远程" : "本地"
+    self.meta =
+      file.displayTitle == file.name
+      ? "\(kindTitle) · \(sourceLabel)"
+      : "\(kindTitle) · \(file.name)"
+    self.systemImage = file.normalizedType.systemImage
+  }
+}
+
+private struct FileShareItem: Identifiable {
+  let id = UUID()
+  let url: URL
+}
+
+private struct FileListPreviewPresentation: Identifiable {
+  let id = UUID()
+  let name: String
+  let result: FilePreviewResult
+  let language: EditorLanguage
+}
+
+private struct FileShareResourcePresentation: Identifiable {
+  let id = UUID()
+  let name: String
+}
