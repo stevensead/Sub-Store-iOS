@@ -47,6 +47,8 @@ final class FilesStore {
 
   var searchText = ""
   var listFilter: ListFilter = .all
+  var isSelectionMode = false
+  var selectedNames = Set<String>()
 
   /// 兼容按标签筛选的便捷读写属性。
   var selectedTag: String? {
@@ -130,9 +132,45 @@ final class FilesStore {
     !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || listFilter != .all
   }
 
+  var selectedCount: Int {
+    selectedNames.count
+  }
+
+  var visibleSelectionNames: Set<String> {
+    Set(filteredFiles.map(\.name))
+  }
+
+  var isAllFilteredSelected: Bool {
+    let visible = visibleSelectionNames
+    return !visible.isEmpty && visible.isSubset(of: selectedNames)
+  }
+
   func clearFilters() {
     searchText = ""
     listFilter = .all
+  }
+
+  func toggleSelection(_ file: FileDefinition) {
+    if selectedNames.contains(file.name) {
+      selectedNames.remove(file.name)
+    } else {
+      selectedNames.insert(file.name)
+    }
+  }
+
+  func toggleSelectAll() {
+    let visible = visibleSelectionNames
+    guard !visible.isEmpty else { return }
+    if visible.isSubset(of: selectedNames) {
+      selectedNames.subtract(visible)
+    } else {
+      selectedNames.formUnion(visible)
+    }
+  }
+
+  func exitSelectionMode() {
+    selectedNames.removeAll()
+    isSelectionMode = false
   }
 
   func configure(client: any APIClient, baseURL: URL?) {
@@ -140,6 +178,8 @@ final class FilesStore {
     subscriptions = []
     collections = []
     previewingFileName = nil
+    isSelectionMode = false
+    selectedNames.removeAll()
     loadState = .idle
     writeState = .ready
     loadedContextID = nil
@@ -207,6 +247,7 @@ final class FilesStore {
       self.collections = (try? await collections) ?? []
       loadedContextID = currentContextID
       needsReload = false
+      pruneSelection()
       loadState = self.files.isEmpty ? .empty : .loaded
     } catch is CancellationError {
       if hadLoadedBefore {
@@ -391,6 +432,54 @@ final class FilesStore {
       writeState = .failed(error.localizedDescription)
       return nil
     }
+  }
+
+  /// 批量删除当前选中的文件，结束后自动退出多选模式。
+  @discardableResult
+  func deleteSelected(mode: DeleteMode) async -> Int {
+    let selected = files.filter { selectedNames.contains($0.name) }
+    guard !selected.isEmpty else { return 0 }
+
+    writeState = .submitting
+    guard let baseURL, let fileService else {
+      writeState = .failed("尚未连接后端")
+      return 0
+    }
+
+    var deletedNames = Set<String>()
+    for file in selected {
+      do {
+        try await fileService.delete(name: file.name, mode: mode, baseURL: baseURL)
+        deletedNames.insert(file.name)
+      } catch {
+        continue
+      }
+    }
+
+    if !deletedNames.isEmpty {
+      withAnimation(.snappy(duration: 0.22)) {
+        files.removeAll { deletedNames.contains($0.name) }
+      }
+    }
+
+    selectedNames.removeAll()
+    isSelectionMode = false
+    updateEmptyState()
+
+    let succeeded = deletedNames.count
+    let actionLabel = mode == .archive ? "已归档" : "已永久删除"
+    if succeeded == selected.count {
+      writeState = .succeeded("\(actionLabel) \(succeeded) 个文件")
+    } else {
+      writeState = .failed("批量处理完成：成功 \(succeeded) 个，失败 \(selected.count - succeeded) 个")
+    }
+    return succeeded
+  }
+
+  private func pruneSelection() {
+    guard !selectedNames.isEmpty else { return }
+    let validNames = Set(files.map(\.name))
+    selectedNames.formIntersection(validNames)
   }
 
   @discardableResult

@@ -4,12 +4,39 @@ import SwiftUI
 struct FileRowView: View, Equatable {
   let file: FileDefinition
   let isPreviewing: Bool
+  let isSelectionMode: Bool
+  let isSelected: Bool
   let showsCustomIcon: Bool
   let defaultIconColor: Bool
   let defaultIconFit: ImageFitMode
 
+  init(
+    file: FileDefinition,
+    isPreviewing: Bool,
+    isSelectionMode: Bool = false,
+    isSelected: Bool = false,
+    showsCustomIcon: Bool,
+    defaultIconColor: Bool,
+    defaultIconFit: ImageFitMode
+  ) {
+    self.file = file
+    self.isPreviewing = isPreviewing
+    self.isSelectionMode = isSelectionMode
+    self.isSelected = isSelected
+    self.showsCustomIcon = showsCustomIcon
+    self.defaultIconColor = defaultIconColor
+    self.defaultIconFit = defaultIconFit
+  }
+
   var body: some View {
     HStack(spacing: 12) {
+      if isSelectionMode {
+        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+          .font(SubStoreTypography.icon(21, .medium))
+          .foregroundStyle(isSelected ? SubStorePalette.control : SubStorePalette.faint)
+          .frame(width: 24, height: 24)
+      }
+
       ResourceIconView(
         urlString: showsCustomIcon ? file.icon : nil,
         name: file.displayTitle,

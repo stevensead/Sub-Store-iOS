@@ -14,6 +14,8 @@ struct SubscriptionRowView: View, Equatable {
   let flowKey: String?
   let flowStates: ObservedByKey<String, FlowState>
   let isPreviewing: Bool
+  let isSelectionMode: Bool
+  let isSelected: Bool
   let showsQuotaRing: Bool
   let showsQuotaText: Bool
   let usesProgressBackground: Bool
@@ -29,6 +31,8 @@ struct SubscriptionRowView: View, Equatable {
       && lhs.fallbackCaption == rhs.fallbackCaption
       && lhs.flowKey == rhs.flowKey
       && lhs.isPreviewing == rhs.isPreviewing
+      && lhs.isSelectionMode == rhs.isSelectionMode
+      && lhs.isSelected == rhs.isSelected
       && lhs.showsQuotaRing == rhs.showsQuotaRing
       && lhs.showsQuotaText == rhs.showsQuotaText
       && lhs.usesProgressBackground == rhs.usesProgressBackground
@@ -38,6 +42,8 @@ struct SubscriptionRowView: View, Equatable {
     subscription: Subscription,
     flowStates: ObservedByKey<String, FlowState>,
     isPreviewing: Bool,
+    isSelectionMode: Bool = false,
+    isSelected: Bool = false,
     showsQuotaRing: Bool,
     showsQuotaText: Bool = true,
     usesProgressBackground: Bool = false,
@@ -64,6 +70,8 @@ struct SubscriptionRowView: View, Equatable {
     self.flowKey = subscription.source == .remote ? subscription.name : nil
     self.flowStates = flowStates
     self.isPreviewing = isPreviewing
+    self.isSelectionMode = isSelectionMode
+    self.isSelected = isSelected
     self.showsQuotaRing = showsQuotaRing
     self.showsQuotaText = showsQuotaText
     self.usesProgressBackground = usesProgressBackground
@@ -73,6 +81,8 @@ struct SubscriptionRowView: View, Equatable {
     collection: Collection,
     flowStates: ObservedByKey<String, FlowState>,
     isPreviewing: Bool,
+    isSelectionMode: Bool = false,
+    isSelected: Bool = false,
     showsQuotaRing: Bool,
     showsQuotaText: Bool = true,
     usesProgressBackground: Bool = false,
@@ -95,6 +105,8 @@ struct SubscriptionRowView: View, Equatable {
     self.flowKey = collection.firstSubFlow != false ? collection.subscriptions.first : nil
     self.flowStates = flowStates
     self.isPreviewing = isPreviewing
+    self.isSelectionMode = isSelectionMode
+    self.isSelected = isSelected
     self.showsQuotaRing = showsQuotaRing
     self.showsQuotaText = showsQuotaText
     self.usesProgressBackground = usesProgressBackground
@@ -113,6 +125,13 @@ struct SubscriptionRowView: View, Equatable {
 
   private var rowContent: some View {
     HStack(alignment: .center, spacing: SubStoreMetrics.Spacing.rowIconGap) {
+      if isSelectionMode {
+        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+          .font(SubStoreTypography.icon(21, .medium))
+          .foregroundStyle(isSelected ? SubStorePalette.control : SubStorePalette.faint)
+          .frame(width: 24, height: 24)
+      }
+
       ResourceIconView(
         urlString: iconURL,
         name: displayTitle,

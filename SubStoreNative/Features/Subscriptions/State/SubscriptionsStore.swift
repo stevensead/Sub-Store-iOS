@@ -36,6 +36,12 @@ final class SubscriptionsStore {
     let name: String
   }
 
+  /// 多选模式下的唯一资源键（区分同名但不同类型的单条订阅与组合订阅）。
+  enum SelectionKey: Hashable, Sendable {
+    case subscription(String)
+    case collection(String)
+  }
+
   private(set) var loadState: LoadState = .idle
   private(set) var writeState: WriteState = .ready
   private(set) var subscriptions: [Subscription] = []
@@ -52,6 +58,8 @@ final class SubscriptionsStore {
 
   var searchText = ""
   var listFilter: ListFilter = .all
+  var isSelectionMode = false
+  var selectedKeys = Set<SelectionKey>()
 
   /// 向后兼容旧标签筛选接口。
   var selectedTag: String? {
@@ -155,9 +163,52 @@ final class SubscriptionsStore {
     !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || listFilter != .all
   }
 
+  var selectedCount: Int {
+    selectedKeys.count
+  }
+
+  var visibleSelectionKeys: Set<SelectionKey> {
+    var keys = Set<SelectionKey>()
+    for subscription in filteredSubscriptions {
+      keys.insert(.subscription(subscription.name))
+    }
+    for collection in filteredCollections {
+      keys.insert(.collection(collection.name))
+    }
+    return keys
+  }
+
+  var isAllFilteredSelected: Bool {
+    let visible = visibleSelectionKeys
+    return !visible.isEmpty && visible.isSubset(of: selectedKeys)
+  }
+
   func clearFilters() {
     searchText = ""
     listFilter = .all
+  }
+
+  func toggleSelection(_ key: SelectionKey) {
+    if selectedKeys.contains(key) {
+      selectedKeys.remove(key)
+    } else {
+      selectedKeys.insert(key)
+    }
+  }
+
+  func toggleSelectAll() {
+    let visible = visibleSelectionKeys
+    guard !visible.isEmpty else { return }
+    if visible.isSubset(of: selectedKeys) {
+      selectedKeys.subtract(visible)
+    } else {
+      selectedKeys.formUnion(visible)
+    }
+  }
+
+  func exitSelectionMode() {
+    selectedKeys.removeAll()
+    isSelectionMode = false
   }
 
   static func previewKey(kind: SubscriptionResourceKind, name: String) -> String {
@@ -195,6 +246,8 @@ final class SubscriptionsStore {
     inFlightFlowKeys.removeAll()
     pendingFlowQueue.removeAll()
     previewingKey = nil
+    isSelectionMode = false
+    selectedKeys.removeAll()
     loadState = .idle
     writeState = .ready
     loadedContextID = nil
@@ -268,6 +321,7 @@ final class SubscriptionsStore {
       self.collections = collections
       loadedContextID = currentContextID
       needsReload = false
+      pruneSelection()
       loadState = subscriptions.isEmpty && collections.isEmpty ? .empty : .loaded
       pruneStaleFlowEntries()
       prefetchVisibleFlows(forceRefreshExpiredOnly: silent || hadLoadedBefore)
@@ -416,6 +470,79 @@ final class SubscriptionsStore {
       writeState = .failed(error.localizedDescription)
       return nil
     }
+  }
+
+  /// 批量删除当前选中的单条与组合订阅，结束后自动退出多选模式。
+  @discardableResult
+  func deleteSelected(mode: DeleteMode) async -> Int {
+    let selectedSubs = subscriptions.filter { selectedKeys.contains(.subscription($0.name)) }
+    let selectedCols = collections.filter { selectedKeys.contains(.collection($0.name)) }
+    let total = selectedSubs.count + selectedCols.count
+    guard total > 0 else { return 0 }
+
+    writeState = .submitting
+    guard let baseURL, let subscriptionService, let collectionService else {
+      writeState = .failed("尚未连接后端")
+      return 0
+    }
+
+    var deletedSubNames = Set<String>()
+    var deletedColNames = Set<String>()
+
+    for subscription in selectedSubs {
+      do {
+        try await subscriptionService.delete(name: subscription.name, mode: mode, baseURL: baseURL)
+        deletedSubNames.insert(subscription.name)
+      } catch {
+        continue
+      }
+    }
+
+    for collection in selectedCols {
+      do {
+        try await collectionService.delete(name: collection.name, mode: mode, baseURL: baseURL)
+        deletedColNames.insert(collection.name)
+      } catch {
+        continue
+      }
+    }
+
+    let succeeded = deletedSubNames.count + deletedColNames.count
+    if succeeded > 0 {
+      withAnimation(.snappy(duration: 0.22)) {
+        if !deletedSubNames.isEmpty {
+          subscriptions.removeAll { deletedSubNames.contains($0.name) }
+        }
+        if !deletedColNames.isEmpty {
+          collections.removeAll { deletedColNames.contains($0.name) }
+        }
+      }
+      for name in deletedSubNames {
+        flowStates.removeValue(forKey: name)
+        flowFetchedAt.removeValue(forKey: name)
+        pendingFlowQueue.removeAll { $0 == name }
+      }
+    }
+
+    selectedKeys.removeAll()
+    isSelectionMode = false
+    updateEmptyState()
+
+    let actionLabel = mode == .archive ? "已归档" : "已永久删除"
+    if succeeded == total {
+      writeState = .succeeded("\(actionLabel) \(succeeded) 项订阅")
+    } else {
+      writeState = .failed("批量处理完成：成功 \(succeeded) 项，失败 \(total - succeeded) 项")
+    }
+    return succeeded
+  }
+
+  private func pruneSelection() {
+    guard !selectedKeys.isEmpty else { return }
+    let validKeys =
+      Set(subscriptions.map { SelectionKey.subscription($0.name) })
+      .union(collections.map { SelectionKey.collection($0.name) })
+    selectedKeys.formIntersection(validKeys)
   }
 
   /// 撤销刚刚的归档操作：从归档回收站恢复对应单条/组合订阅。

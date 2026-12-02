@@ -121,22 +121,44 @@ struct FileListView: View {
     ) { result in
       Task { await importFile(result) }
     }
-    .sheet(item: $deletion) { item in
-      SubStoreConfirmSheet.resourceDelete(
-        title: "删除文件",
-        subject: SubStoreConfirmSheet.Subject(
-          icon: item.systemImage,
-          name: item.displayTitle,
-          meta: item.meta
-        ),
-        reason: "移到归档后可随时从归档回收站恢复；永久删除无法撤销。",
-        onArchive: {
-          archiveWithUndo(item.name)
-        },
-        onDelete: {
-          deletePermanently(item.name)
-        }
-      )
+    .sheet(item: $deletion) { target in
+      switch target {
+      case .single(let item):
+        SubStoreConfirmSheet.resourceDelete(
+          title: "删除文件",
+          subject: SubStoreConfirmSheet.Subject(
+            icon: item.systemImage,
+            name: item.displayTitle,
+            meta: item.meta
+          ),
+          reason: "移到归档后可随时从归档回收站恢复；永久删除无法撤销。",
+          onArchive: {
+            archiveWithUndo(item.name)
+          },
+          onDelete: {
+            deletePermanently(item.name)
+          }
+        )
+      case .batch(let count):
+        SubStoreConfirmSheet.resourceDelete(
+          title: "批量删除文件",
+          subject: SubStoreConfirmSheet.Subject(
+            icon: "doc.on.doc",
+            name: "已选 \(count) 个文件",
+            meta: "普通文件与 Mihomo 配置"
+          ),
+          reason: "移到归档后可随时从归档回收站恢复；永久删除这 \(count) 个文件无法撤销。",
+          onArchive: {
+            deleteSelected(mode: .archive)
+          },
+          onDelete: {
+            deleteSelected(mode: .permanent)
+          }
+        )
+      }
+    }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      selectionTray
     }
     .fullScreenCover(item: $previewPresentation) { presentation in
       FilePreviewView(
@@ -209,7 +231,15 @@ struct FileListView: View {
 
   @ViewBuilder
   private var topBarTrailing: some View {
-    if editMode.isEditing {
+    if store.isSelectionMode {
+      Button("完成") {
+        withAnimation(.snappy) {
+          store.exitSelectionMode()
+        }
+      }
+      .buttonStyle(.primary(.regular, pill: true))
+      .accessibilityIdentifier("完成文件多选")
+    } else if editMode.isEditing {
       Button("完成") {
         withAnimation(.snappy) {
           editMode = .inactive
@@ -219,9 +249,18 @@ struct FileListView: View {
       .accessibilityIdentifier("完成文件排序")
     } else {
       Menu {
+        if !store.files.isEmpty {
+          Button("进入多选清理", systemImage: "checkmark.circle") {
+            withAnimation(.snappy) {
+              editMode = .inactive
+              store.isSelectionMode = true
+            }
+          }
+        }
         if !store.isFiltering && !store.files.isEmpty {
           Button("调整排序", systemImage: "arrow.up.arrow.down") {
             withAnimation(.snappy) {
+              store.exitSelectionMode()
               editMode = .active
             }
           }
@@ -370,7 +409,9 @@ struct FileListView: View {
 
   private func fileCell(_ file: FileDefinition) -> some View {
     Button {
-      if editMode.isEditing {
+      if store.isSelectionMode {
+        store.toggleSelection(file)
+      } else if editMode.isEditing {
         activeSheet = .editor(.edit(file.name))
       } else {
         preview(file.name)
@@ -379,6 +420,8 @@ struct FileListView: View {
       FileRowView(
         file: file,
         isPreviewing: store.previewingFileName == file.name,
+        isSelectionMode: store.isSelectionMode,
+        isSelected: store.selectedNames.contains(file.name),
         showsCustomIcon: preferences.showResourceIcons,
         defaultIconColor: preferences.defaultResourceIconColor,
         defaultIconFit: preferences.defaultResourceIconFit
@@ -407,7 +450,7 @@ struct FileListView: View {
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       Button("删除", systemImage: "trash") {
-        deletion = FileDeletion(file: file)
+        deletion = .file(file)
       }
       .tint(SubStorePalette.dangerStrong)
 
@@ -464,7 +507,43 @@ struct FileListView: View {
       archiveWithUndo(file.name)
     }
     Button("永久删除", systemImage: "trash", role: .destructive) {
-      deletion = FileDeletion(file: file)
+      deletion = .file(file)
+    }
+  }
+
+  // MARK: - 多选底部玻璃托盘
+
+  @ViewBuilder
+  private var selectionTray: some View {
+    if store.isSelectionMode {
+      HStack(spacing: 8) {
+        Button(store.isAllFilteredSelected ? "取消全选" : "全选") {
+          store.toggleSelectAll()
+        }
+        .buttonStyle(.secondary(.regular))
+        .disabled(store.visibleSelectionNames.isEmpty)
+        .accessibilityIdentifier("文件多选全选")
+
+        Spacer(minLength: 4)
+
+        Button {
+          deletion = .batch(count: store.selectedCount)
+        } label: {
+          Label("删除 (\(store.selectedCount))", systemImage: "trash")
+        }
+        .buttonStyle(.danger(.regular))
+        .disabled(store.selectedCount == 0)
+        .accessibilityIdentifier("文件多选删除")
+      }
+      .padding(.horizontal, 12)
+      .padding(.vertical, 10)
+      .subStoreGlass(
+        .tray,
+        in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tray, style: .continuous)
+      )
+      .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+      .padding(.bottom, 8)
+      .transition(.move(edge: .bottom).combined(with: .opacity))
     }
   }
 
@@ -510,6 +589,15 @@ struct FileListView: View {
     Task {
       _ = await store.delete(name: name, mode: .permanent)
       syncBus.notifyFilesChanged(source: .files)
+    }
+  }
+
+  private func deleteSelected(mode: DeleteMode) {
+    Task {
+      let deletedCount = await store.deleteSelected(mode: mode)
+      if deletedCount > 0 {
+        syncBus.notifyFilesChanged(source: .files)
+      }
     }
   }
 
@@ -637,7 +725,23 @@ private enum ActiveSheet: Identifiable {
   }
 }
 
-private struct FileDeletion: Identifiable {
+private enum FileDeletion: Identifiable {
+  case single(SingleFileDeletion)
+  case batch(count: Int)
+
+  var id: String {
+    switch self {
+    case .single(let item): "single:\(item.id.uuidString)"
+    case .batch(let count): "batch:\(count)"
+    }
+  }
+
+  static func file(_ file: FileDefinition) -> FileDeletion {
+    .single(SingleFileDeletion(file: file))
+  }
+}
+
+private struct SingleFileDeletion: Identifiable {
   let id = UUID()
   let name: String
   let displayTitle: String

@@ -124,22 +124,44 @@ struct SubscriptionListView: View {
     ) { result in
       Task { await importFile(result) }
     }
-    .sheet(item: $pendingDeletion) { item in
-      SubStoreConfirmSheet.resourceDelete(
-        title: item.kind == .collection ? "删除组合订阅" : "删除单条订阅",
-        subject: SubStoreConfirmSheet.Subject(
-          icon: item.systemImage,
-          name: item.displayTitle,
-          meta: item.meta
-        ),
-        reason: "移到归档后可随时从归档回收站恢复；永久删除无法撤销。",
-        onArchive: {
-          delete(item, mode: .archive)
-        },
-        onDelete: {
-          delete(item, mode: .permanent)
-        }
-      )
+    .sheet(item: $pendingDeletion) { target in
+      switch target {
+      case .single(let item):
+        SubStoreConfirmSheet.resourceDelete(
+          title: item.kind == .collection ? "删除组合订阅" : "删除单条订阅",
+          subject: SubStoreConfirmSheet.Subject(
+            icon: item.systemImage,
+            name: item.displayTitle,
+            meta: item.meta
+          ),
+          reason: "移到归档后可随时从归档回收站恢复；永久删除无法撤销。",
+          onArchive: {
+            delete(item, mode: .archive)
+          },
+          onDelete: {
+            delete(item, mode: .permanent)
+          }
+        )
+      case .batch(let count):
+        SubStoreConfirmSheet.resourceDelete(
+          title: "批量删除订阅",
+          subject: SubStoreConfirmSheet.Subject(
+            icon: "square.stack.3d.up",
+            name: "已选 \(count) 项订阅",
+            meta: "单条与组合订阅"
+          ),
+          reason: "移到归档后可随时从归档回收站恢复；永久删除这 \(count) 项订阅无法撤销。",
+          onArchive: {
+            deleteSelected(mode: .archive)
+          },
+          onDelete: {
+            deleteSelected(mode: .permanent)
+          }
+        )
+      }
+    }
+    .safeAreaInset(edge: .bottom, spacing: 0) {
+      selectionTray
     }
     .fullScreenCover(item: $previewPresentation) { presentation in
       SubscriptionPreviewView(result: presentation.result, store: store) {
@@ -201,7 +223,15 @@ struct SubscriptionListView: View {
 
   @ViewBuilder
   private var topBarTrailing: some View {
-    if editMode.isEditing {
+    if store.isSelectionMode {
+      Button("完成") {
+        withAnimation(.snappy) {
+          store.exitSelectionMode()
+        }
+      }
+      .buttonStyle(.primary(.regular, pill: true))
+      .accessibilityIdentifier("完成订阅多选")
+    } else if editMode.isEditing {
       Button("完成") {
         withAnimation(.snappy) {
           editMode = .inactive
@@ -211,9 +241,18 @@ struct SubscriptionListView: View {
       .accessibilityIdentifier("完成排序")
     } else {
       Menu {
+        if !store.subscriptions.isEmpty || !store.collections.isEmpty {
+          Button("进入多选清理", systemImage: "checkmark.circle") {
+            withAnimation(.snappy) {
+              editMode = .inactive
+              store.isSelectionMode = true
+            }
+          }
+        }
         if !store.isFiltering && (!store.subscriptions.isEmpty || !store.collections.isEmpty) {
           Button("调整排序", systemImage: "arrow.up.arrow.down") {
             withAnimation(.snappy) {
+              store.exitSelectionMode()
               editMode = .active
             }
           }
@@ -447,13 +486,22 @@ struct SubscriptionListView: View {
     let showsText = preferences.quotaDisplayMode != .hidden
     let usesProgressBackground = preferences.quotaDisplayMode == .progressBackground
 
+    let selectionKey = SubscriptionsStore.SelectionKey.subscription(subscription.name)
+    let isSelected = store.selectedKeys.contains(selectionKey)
+
     return Button {
-      openExportSheet(for: subscription)
+      if store.isSelectionMode {
+        store.toggleSelection(selectionKey)
+      } else {
+        openExportSheet(for: subscription)
+      }
     } label: {
       SubscriptionRowView(
         subscription: subscription,
         flowStates: store.flowStates,
         isPreviewing: isPreviewing,
+        isSelectionMode: store.isSelectionMode,
+        isSelected: isSelected,
         showsQuotaRing: showsRing,
         showsQuotaText: showsText,
         usesProgressBackground: usesProgressBackground,
@@ -485,7 +533,7 @@ struct SubscriptionListView: View {
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       Button("删除", systemImage: "trash") {
-        pendingDeletion = PendingDeletion(subscription: subscription)
+        pendingDeletion = .subscription(subscription)
       }
       .tint(SubStorePalette.dangerStrong)
 
@@ -517,13 +565,22 @@ struct SubscriptionListView: View {
     let showsText = preferences.quotaDisplayMode != .hidden
     let usesProgressBackground = preferences.quotaDisplayMode == .progressBackground
 
+    let selectionKey = SubscriptionsStore.SelectionKey.collection(collection.name)
+    let isSelected = store.selectedKeys.contains(selectionKey)
+
     return Button {
-      openExportSheet(for: collection)
+      if store.isSelectionMode {
+        store.toggleSelection(selectionKey)
+      } else {
+        openExportSheet(for: collection)
+      }
     } label: {
       SubscriptionRowView(
         collection: collection,
         flowStates: store.flowStates,
         isPreviewing: isPreviewing,
+        isSelectionMode: store.isSelectionMode,
+        isSelected: isSelected,
         showsQuotaRing: showsRing,
         showsQuotaText: showsText,
         usesProgressBackground: usesProgressBackground,
@@ -555,7 +612,7 @@ struct SubscriptionListView: View {
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       Button("删除", systemImage: "trash") {
-        pendingDeletion = PendingDeletion(collection: collection)
+        pendingDeletion = .collection(collection)
       }
       .tint(SubStorePalette.dangerStrong)
 
@@ -618,7 +675,7 @@ struct SubscriptionListView: View {
       export(kind: .subscription, name: subscription.name, processed: false)
     }
     Button("归档 / 删除", systemImage: "trash", role: .destructive) {
-      pendingDeletion = PendingDeletion(subscription: subscription)
+      pendingDeletion = .subscription(subscription)
     }
   }
 
@@ -661,7 +718,43 @@ struct SubscriptionListView: View {
       export(kind: .collection, name: collection.name, processed: false)
     }
     Button("归档 / 删除", systemImage: "trash", role: .destructive) {
-      pendingDeletion = PendingDeletion(collection: collection)
+      pendingDeletion = .collection(collection)
+    }
+  }
+
+  // MARK: - 多选底部玻璃托盘
+
+  @ViewBuilder
+  private var selectionTray: some View {
+    if store.isSelectionMode {
+      HStack(spacing: 8) {
+        Button(store.isAllFilteredSelected ? "取消全选" : "全选") {
+          store.toggleSelectAll()
+        }
+        .buttonStyle(.secondary(.regular))
+        .disabled(store.visibleSelectionKeys.isEmpty)
+        .accessibilityIdentifier("订阅多选全选")
+
+        Spacer(minLength: 4)
+
+        Button {
+          pendingDeletion = .batch(count: store.selectedCount)
+        } label: {
+          Label("删除 (\(store.selectedCount))", systemImage: "trash")
+        }
+        .buttonStyle(.danger(.regular))
+        .disabled(store.selectedCount == 0)
+        .accessibilityIdentifier("订阅多选删除")
+      }
+      .padding(.horizontal, 12)
+      .padding(.vertical, 10)
+      .subStoreGlass(
+        .tray,
+        in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tray, style: .continuous)
+      )
+      .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+      .padding(.bottom, 8)
+      .transition(.move(edge: .bottom).combined(with: .opacity))
     }
   }
 
@@ -749,12 +842,21 @@ struct SubscriptionListView: View {
     }
   }
 
-  private func delete(_ value: PendingDeletion, mode: DeleteMode) {
+  private func delete(_ value: SingleSubscriptionDeletion, mode: DeleteMode) {
     if mode == .archive {
       archiveWithUndo(kind: value.kind, name: value.name)
     } else {
       Task {
         _ = await store.delete(kind: value.kind, name: value.name, mode: .permanent)
+        syncBus.notifySubscriptionsChanged(source: .subscriptions)
+      }
+    }
+  }
+
+  private func deleteSelected(mode: DeleteMode) {
+    Task {
+      let deletedCount = await store.deleteSelected(mode: mode)
+      if deletedCount > 0 {
         syncBus.notifySubscriptionsChanged(source: .subscriptions)
       }
     }
@@ -921,7 +1023,27 @@ private enum ActiveSheet: Identifiable {
   }
 }
 
-private struct PendingDeletion: Identifiable {
+private enum PendingDeletion: Identifiable {
+  case single(SingleSubscriptionDeletion)
+  case batch(count: Int)
+
+  var id: String {
+    switch self {
+    case .single(let item): "single:\(item.id.uuidString)"
+    case .batch(let count): "batch:\(count)"
+    }
+  }
+
+  static func subscription(_ subscription: Subscription) -> PendingDeletion {
+    .single(SingleSubscriptionDeletion(subscription: subscription))
+  }
+
+  static func collection(_ collection: Collection) -> PendingDeletion {
+    .single(SingleSubscriptionDeletion(collection: collection))
+  }
+}
+
+private struct SingleSubscriptionDeletion: Identifiable {
   let id = UUID()
   let kind: SubscriptionResourceKind
   let name: String

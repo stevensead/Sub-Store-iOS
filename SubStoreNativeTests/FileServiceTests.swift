@@ -202,6 +202,90 @@ struct FileServiceTests {
         == [URLQueryItem(name: "raw", value: "1")]
     )
   }
+
+  @Test
+  @MainActor
+  func 文件多选支持全选取消全选与批量删除并退出多选() async throws {
+    let client = InMemoryFilesAPIClient()
+    let baseURL = try #require(URL(string: "https://example.com"))
+    let store = FilesStore()
+    store.configure(client: client, baseURL: baseURL)
+    await store.load(force: true)
+
+    #expect(store.files.count == 2)
+    store.isSelectionMode = true
+    #expect(!store.isAllFilteredSelected)
+
+    store.toggleSelectAll()
+    #expect(store.isAllFilteredSelected)
+    #expect(store.selectedCount == 2)
+
+    store.toggleSelectAll()
+    #expect(!store.isAllFilteredSelected)
+    #expect(store.selectedCount == 0)
+
+    let first = try #require(store.files.first)
+    store.toggleSelection(first)
+    #expect(store.selectedCount == 1)
+
+    let deleted = await store.deleteSelected(mode: .permanent)
+    #expect(deleted == 1)
+    #expect(!store.isSelectionMode)
+    #expect(store.selectedCount == 0)
+    #expect(store.files.map(\.name) == ["mihomo.yaml"])
+    #expect(store.writeState == .succeeded("已永久删除 1 个文件"))
+  }
+}
+
+private actor InMemoryFilesAPIClient: APIClient {
+  private var files: [FileDefinition] = [
+    FileDefinition(
+      name: "rules.yaml",
+      displayName: "规则集",
+      type: "file",
+      source: "local"
+    ),
+    FileDefinition(
+      name: "mihomo.yaml",
+      displayName: "Mihomo 配置",
+      type: "mihomoProfile",
+      source: "local"
+    ),
+  ]
+
+  func send<Response: Sendable>(
+    _ endpoint: Endpoint<Response>,
+    baseURL: URL
+  ) async throws -> Response {
+    let response = HTTPURLResponse(
+      url: baseURL,
+      statusCode: 200,
+      httpVersion: "HTTP/1.1",
+      headerFields: nil
+    )!
+    let encoder = JSONEncoder()
+
+    switch (endpoint.method, endpoint.pathSegments) {
+    case (.get, ["api", "files"]):
+      let data = try encoder.encode(FileTestEnvelope(status: "success", data: files))
+      return try endpoint.decode(data, response)
+    case (.get, ["api", "subs"]):
+      return try endpoint.decode(Data(#"{"status":"success","data":[]}"#.utf8), response)
+    case (.get, ["api", "collections"]):
+      return try endpoint.decode(Data(#"{"status":"success","data":[]}"#.utf8), response)
+    case (.delete, let segments) where segments.count == 3 && segments[0] == "api" && segments[1] == "file":
+      let name = segments[2]
+      files.removeAll { $0.name == name }
+      return try endpoint.decode(Data(#"{"status":"success"}"#.utf8), response)
+    default:
+      return try endpoint.decode(Data(#"{"status":"success","data":{}}"#.utf8), response)
+    }
+  }
+}
+
+private struct FileTestEnvelope<T: Encodable>: Encodable {
+  let status: String
+  let data: T
 }
 
 private actor FileContractClient: APIClient {

@@ -123,12 +123,8 @@ struct RootView: View {
   }
 
   private var mainTransition: AnyTransition {
-    reduceMotion
-      ? .opacity
-      : .asymmetric(
-        insertion: .opacity.combined(with: .scale(scale: 0.975)),
-        removal: .opacity
-      )
+    // 严禁对承载原生 TabView 的主容器施加 scale 缩放，否则过渡期间底部 Liquid Glass TabBar 会向屏幕中心上移并露出黑边。
+    .opacity
   }
 
   @ViewBuilder

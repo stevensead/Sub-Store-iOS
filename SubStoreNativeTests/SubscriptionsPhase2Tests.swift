@@ -113,6 +113,42 @@ struct SubscriptionsPhase2Tests {
     current.action?()
     #expect(undoInvoked)
   }
+
+  @Test
+  func 订阅多选支持全选取消全选与批量删除并退出多选() async throws {
+    let client = InMemorySubscriptionsAPIClient()
+    let baseURL = try #require(URL(string: "https://example.com"))
+    let store = SubscriptionsStore()
+    store.configure(client: client, baseURL: baseURL)
+    await store.load(force: true)
+
+    store.isSelectionMode = true
+    #expect(store.selectedCount == 0)
+    #expect(!store.isAllFilteredSelected)
+
+    // 全选当前可见的单条与组合订阅
+    store.toggleSelectAll()
+    #expect(store.isAllFilteredSelected)
+    #expect(store.selectedCount == 3)
+
+    // 再次点击取消全选
+    store.toggleSelectAll()
+    #expect(!store.isAllFilteredSelected)
+    #expect(store.selectedCount == 0)
+
+    // 勾选 1 条单条订阅 + 1 条组合订阅后批量删除
+    store.toggleSelection(.subscription("Sub-A"))
+    store.toggleSelection(.collection("日常使用"))
+    #expect(store.selectedCount == 2)
+
+    let deleted = await store.deleteSelected(mode: .archive)
+    #expect(deleted == 2)
+    #expect(!store.isSelectionMode)
+    #expect(store.selectedCount == 0)
+    #expect(store.subscriptions.map(\.name) == ["Sub-B"])
+    #expect(store.collections.isEmpty)
+    #expect(store.writeState == .succeeded("已归档 2 项订阅"))
+  }
 }
 
 private actor InMemorySubscriptionsAPIClient: APIClient {
@@ -175,6 +211,11 @@ private actor InMemorySubscriptionsAPIClient: APIClient {
         let removed = subs.remove(at: idx)
         archivedSubs.append((id: "arc-\(name)", sub: removed))
       }
+      return try endpoint.decode(Data(#"{"status":"success"}"#.utf8), response)
+    case (.delete, let segments)
+      where segments.count == 3 && segments[0] == "api" && segments[1] == "collection":
+      let name = segments[2]
+      cols.removeAll { $0.name == name }
       return try endpoint.decode(Data(#"{"status":"success"}"#.utf8), response)
     case (.get, ["api", "archives"]):
       let entries = archivedSubs.map {
