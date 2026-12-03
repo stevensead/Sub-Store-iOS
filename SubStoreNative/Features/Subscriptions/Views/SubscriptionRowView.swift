@@ -118,7 +118,7 @@ struct SubscriptionRowView: View, Equatable {
         if usesProgressBackground {
           SubscriptionFlowProgressBackground(key: flowKey, flowStates: flowStates)
         } else {
-          SubStorePalette.progressCardBase
+          Color.clear
         }
       }
   }
@@ -201,7 +201,7 @@ struct SubscriptionFlowProgressBackground: View {
       }
 
     ZStack(alignment: .leading) {
-      SubStorePalette.progressCardBase
+      Color.clear
 
       if let remaining, remaining > 0 {
         GeometryReader { proxy in

@@ -51,7 +51,7 @@ struct ShareEditorView: View {
           Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(SubStorePalette.desk.ignoresSafeArea())
+        .deskGround()
       } else {
         editorBody
       }
@@ -179,7 +179,6 @@ struct ShareEditorView: View {
       }
     }
     .deskForm()
-    .subStorePageCrossFade(value: selectedTab)
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       bottomActionTray
@@ -496,7 +495,7 @@ struct ShareEditorView: View {
   // MARK: - 底部玻璃托盘
 
   private var bottomActionTray: some View {
-    HStack(spacing: 10) {
+    FormBottomActionBar {
       Button {
         Task { await submitSave() }
       } label: {
@@ -511,14 +510,6 @@ struct ShareEditorView: View {
       .disabled(store.writeState == .submitting || store.isTokenDuplicate(draft))
       .accessibilityIdentifier("保存分享")
     }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 10)
-    .subStoreGlass(
-      .tray,
-      in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tray, style: .continuous)
-    )
-    .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
-    .padding(.bottom, 8)
   }
 
   // MARK: - 辅助逻辑

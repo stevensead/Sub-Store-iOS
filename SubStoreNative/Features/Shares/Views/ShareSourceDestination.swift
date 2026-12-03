@@ -80,7 +80,7 @@ struct ShareSourceDestination: View {
         .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
         .padding(.top, 20)
       }
-      .background(SubStorePalette.desk.ignoresSafeArea())
+      .deskGround()
     }
   }
 }

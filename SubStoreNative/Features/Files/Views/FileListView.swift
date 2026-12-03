@@ -12,6 +12,7 @@ struct FileListView: View {
 
   private var store: FilesStore { tabStores.files }
   private var isTabActive: Bool { coordinator.isActive(logicalSection: .files) }
+  private var supportsArchive: Bool { appState.environment?.supportsArchive ?? true }
 
   @State private var activeSheet: ActiveSheet?
   @State private var pendingCreateRoute: FilesRoute?
@@ -132,6 +133,8 @@ struct FileListView: View {
             meta: item.meta
           ),
           reason: "移到归档后可随时从归档回收站恢复；永久删除无法撤销。",
+          legacyReason: "永久删除后无法撤销，请确认继续操作。",
+          supportsArchive: supportsArchive,
           onArchive: {
             archiveWithUndo(item.name)
           },
@@ -140,21 +143,18 @@ struct FileListView: View {
           }
         )
       case .batch(let count):
-        SubStoreConfirmSheet.resourceDelete(
-          title: "批量删除文件",
+        SubStoreConfirmSheet.destructive(
+          title: "永久删除文件",
           subject: SubStoreConfirmSheet.Subject(
             icon: "doc.on.doc",
             name: "已选 \(count) 个文件",
             meta: "普通文件与 Mihomo 配置"
           ),
-          reason: "移到归档后可随时从归档回收站恢复；永久删除这 \(count) 个文件无法撤销。",
-          onArchive: {
-            deleteSelected(mode: .archive)
-          },
-          onDelete: {
-            deleteSelected(mode: .permanent)
-          }
-        )
+          reason: "将永久删除所选的 \(count) 个文件，删除后无法恢复。",
+          confirmTitle: "永久删除"
+        ) {
+          deleteSelected(mode: .permanent)
+        }
       }
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -238,6 +238,7 @@ struct FileListView: View {
         }
       }
       .buttonStyle(.primary(.regular, pill: true))
+      .disabled(store.isRunningBatchOperation)
       .accessibilityIdentifier("完成文件多选")
     } else if editMode.isEditing {
       Button("完成") {
@@ -410,6 +411,7 @@ struct FileListView: View {
   private func fileCell(_ file: FileDefinition) -> some View {
     Button {
       if store.isSelectionMode {
+        guard !store.isRunningBatchOperation else { return }
         store.toggleSelection(file)
       } else if editMode.isEditing {
         activeSheet = .editor(.edit(file.name))
@@ -429,30 +431,31 @@ struct FileListView: View {
       .equatable()
     }
     .buttonStyle(.plain)
+    .subStoreVaporizeRemoval(store.vaporizingNames.contains(file.name))
     .accessibilityIdentifier("文件资源-\(file.name)")
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       Button("复制链接", systemImage: "doc.on.doc") {
         copyDirectLink(for: file)
       }
-      .tint(SubStorePalette.control)
+      .tint(SubStorePalette.swipeControl)
 
       if appState.environment?.supportsShare != false {
         Button("分享", systemImage: "square.and.arrow.up") {
           sharePresentation = FileShareResourcePresentation(name: file.name)
         }
-        .tint(SubStorePalette.ok)
+        .tint(SubStorePalette.swipeSuccess)
       }
 
       Button("预览", systemImage: "eye") {
         preview(file.name)
       }
-      .tint(SubStorePalette.violet)
+      .tint(SubStorePalette.swipeViolet)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       Button("删除", systemImage: "trash") {
         deletion = .file(file)
       }
-      .tint(SubStorePalette.dangerStrong)
+      .tint(SubStorePalette.swipeDanger)
 
       Button("复制", systemImage: "plus.square.on.square") {
         Task {
@@ -461,12 +464,12 @@ struct FileListView: View {
           }
         }
       }
-      .tint(SubStorePalette.attention)
+      .tint(SubStorePalette.swipeAttention)
 
       Button("编辑", systemImage: "pencil") {
         activeSheet = .editor(.edit(file.name))
       }
-      .tint(SubStorePalette.control)
+      .tint(SubStorePalette.swipeControl)
     }
     .contextMenu {
       fileContextMenu(for: file)
@@ -503,8 +506,10 @@ struct FileListView: View {
       export(file.name, processed: false)
     }
     Divider()
-    Button("移到归档", systemImage: "archivebox") {
-      archiveWithUndo(file.name)
+    if supportsArchive {
+      Button("移到归档", systemImage: "archivebox") {
+        archiveWithUndo(file.name)
+      }
     }
     Button("永久删除", systemImage: "trash", role: .destructive) {
       deletion = .file(file)
@@ -515,7 +520,10 @@ struct FileListView: View {
 
   @ViewBuilder
   private var selectionTray: some View {
-    if store.isSelectionMode {
+    if let progress = store.batchProgress {
+      SubStoreBatchProgressTray(progress: progress)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    } else if store.isSelectionMode {
       HStack(spacing: 8) {
         Button(store.isAllFilteredSelected ? "取消全选" : "全选") {
           store.toggleSelectAll()
@@ -525,6 +533,17 @@ struct FileListView: View {
         .accessibilityIdentifier("文件多选全选")
 
         Spacer(minLength: 4)
+
+        if supportsArchive {
+          Button {
+            deleteSelected(mode: .archive)
+          } label: {
+            Label("归档", systemImage: "archivebox")
+          }
+          .buttonStyle(.primary(.regular))
+          .disabled(store.selectedCount == 0)
+          .accessibilityIdentifier("文件多选归档")
+        }
 
         Button {
           deletion = .batch(count: store.selectedCount)

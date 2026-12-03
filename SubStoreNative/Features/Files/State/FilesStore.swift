@@ -38,6 +38,8 @@ final class FilesStore {
 
   private(set) var loadState: LoadState = .idle
   private(set) var writeState: WriteState = .ready
+  private(set) var batchProgress: BatchOperationProgress?
+  private(set) var vaporizingNames = Set<String>()
   private(set) var files: [FileDefinition] = []
   private(set) var subscriptions: [Subscription] = []
   private(set) var collections: [Collection] = []
@@ -136,6 +138,10 @@ final class FilesStore {
     selectedNames.count
   }
 
+  var isRunningBatchOperation: Bool {
+    batchProgress != nil
+  }
+
   var visibleSelectionNames: Set<String> {
     Set(filteredFiles.map(\.name))
   }
@@ -180,6 +186,8 @@ final class FilesStore {
     previewingFileName = nil
     isSelectionMode = false
     selectedNames.removeAll()
+    vaporizingNames.removeAll()
+    batchProgress = nil
     loadState = .idle
     writeState = .ready
     loadedContextID = nil
@@ -413,9 +421,12 @@ final class FilesStore {
     }
     do {
       try await fileService.delete(name: name, mode: mode, baseURL: baseURL)
-      withAnimation(.snappy(duration: 0.22)) {
+      vaporizingNames.insert(name)
+      try? await Task.sleep(for: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+      withAnimation(SubStoreRemovalMotion.collapseAnimation) {
         files.removeAll { $0.name == name }
       }
+      vaporizingNames.remove(name)
       updateEmptyState()
       writeState = .succeeded(mode == .archive ? "已移到归档" : "已永久删除")
       guard mode == .archive else { return nil }
@@ -434,9 +445,10 @@ final class FilesStore {
     }
   }
 
-  /// 批量删除当前选中的文件，结束后自动退出多选模式。
+  /// 批量删除当前选中的文件，逐条回报进度并在结束后自动退出多选模式。
   @discardableResult
   func deleteSelected(mode: DeleteMode) async -> Int {
+    guard !isRunningBatchOperation else { return 0 }
     let selected = files.filter { selectedNames.contains($0.name) }
     guard !selected.isEmpty else { return 0 }
 
@@ -446,27 +458,74 @@ final class FilesStore {
       return 0
     }
 
-    var deletedNames = Set<String>()
-    for file in selected {
-      do {
-        try await fileService.delete(name: file.name, mode: mode, baseURL: baseURL)
-        deletedNames.insert(file.name)
-      } catch {
-        continue
+    let progressTitle = mode == .archive ? "正在归档文件…" : "正在永久删除文件…"
+    let progressStyle: BatchOperationProgress.Style = mode == .archive ? .primary : .danger
+    let clock = ContinuousClock()
+    var pendingCollapse: [(name: String, readyAt: ContinuousClock.Instant)] = []
+    let total = selected.count
+    var completed = 0
+    var succeeded = 0
+
+    func flushReadyRemovals(forceAll: Bool) {
+      let now = clock.now
+      let readyNames = pendingCollapse.filter { forceAll || $0.readyAt <= now }.map(\.name)
+      guard !readyNames.isEmpty else { return }
+      let readySet = Set(readyNames)
+      pendingCollapse.removeAll { readySet.contains($0.name) }
+      withAnimation(SubStoreRemovalMotion.collapseAnimation) {
+        files.removeAll { readySet.contains($0.name) }
       }
+      vaporizingNames.subtract(readySet)
     }
 
-    if !deletedNames.isEmpty {
-      withAnimation(.snappy(duration: 0.22)) {
-        files.removeAll { deletedNames.contains($0.name) }
+    defer {
+      batchProgress = nil
+      vaporizingNames.removeAll()
+    }
+
+    for file in selected {
+      batchProgress = BatchOperationProgress(
+        actionTitle: progressTitle,
+        completed: completed,
+        total: total,
+        currentItemName: file.displayTitle,
+        style: progressStyle
+      )
+      do {
+        try await fileService.delete(name: file.name, mode: mode, baseURL: baseURL)
+        succeeded += 1
+        vaporizingNames.insert(file.name)
+        selectedNames.remove(file.name)
+        pendingCollapse.append((
+          name: file.name,
+          readyAt: clock.now.advanced(by: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+        ))
+      } catch {
+        // 单条失败不中断剩余批量操作
       }
+      flushReadyRemovals(forceAll: false)
+      completed += 1
+      batchProgress = BatchOperationProgress(
+        actionTitle: progressTitle,
+        completed: completed,
+        total: total,
+        currentItemName: file.displayTitle,
+        style: progressStyle
+      )
+    }
+
+    if let latestReady = pendingCollapse.map(\.readyAt).max() {
+      let remaining = clock.now.duration(to: latestReady)
+      if remaining > .zero {
+        try? await Task.sleep(for: remaining)
+      }
+      flushReadyRemovals(forceAll: true)
     }
 
     selectedNames.removeAll()
     isSelectionMode = false
     updateEmptyState()
 
-    let succeeded = deletedNames.count
     let actionLabel = mode == .archive ? "已归档" : "已永久删除"
     if succeeded == selected.count {
       writeState = .succeeded("\(actionLabel) \(succeeded) 个文件")

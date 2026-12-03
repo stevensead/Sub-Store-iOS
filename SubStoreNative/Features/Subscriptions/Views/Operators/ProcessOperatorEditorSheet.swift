@@ -47,15 +47,6 @@ struct ProcessOperatorEditorSheet: View {
     ProcessDefinition.definition(for: process.type)
   }
 
-  private var supportsReorderInVisualForm: Bool {
-    switch visualDraft {
-    case .regexFilter, .regexSort, .regexDelete, .regexRename, .handleDuplicate:
-      true
-    default:
-      false
-    }
-  }
-
   var body: some View {
     NavigationStack {
       VStack(spacing: 0) {
@@ -72,7 +63,6 @@ struct ProcessOperatorEditorSheet: View {
           .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
           .padding(.top, 8)
           .padding(.bottom, 10)
-          .background(SubStorePalette.desk)
           .accessibilityIdentifier("处理器编辑模式分段")
         }
 
@@ -82,7 +72,6 @@ struct ProcessOperatorEditorSheet: View {
           }
           .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
           .padding(.bottom, 8)
-          .background(SubStorePalette.desk)
         }
 
         if mode == .visual, visualDraft.supportsVisualForm {
@@ -91,26 +80,11 @@ struct ProcessOperatorEditorSheet: View {
           rawJSONBody
         }
       }
-      .background(SubStorePalette.desk.ignoresSafeArea())
+      .deskGround()
       .navigationTitle(definition?.title ?? process.type)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
-        ToolbarItem(placement: .cancellationAction) {
-          Button("取消") { dismiss() }
-            .accessibilityIdentifier("取消处理器编辑")
-        }
-        ToolbarItemGroup(placement: .topBarTrailing) {
-          if mode == .visual, supportsReorderInVisualForm {
-            Button {
-              withAnimation(.snappy(duration: 0.2)) {
-                editMode = editMode == .active ? .inactive : .active
-              }
-            } label: {
-              Image(systemName: editMode == .active ? "checkmark.circle.fill" : "arrow.up.arrow.down")
-            }
-            .accessibilityLabel(editMode == .active ? "完成排序" : "调整规则顺序")
-          }
-
+        ToolbarItem(placement: .topBarTrailing) {
           Button {
             showsHelpSheet = true
           } label: {
@@ -119,28 +93,16 @@ struct ProcessOperatorEditorSheet: View {
           .accessibilityLabel("处理器说明")
           .accessibilityIdentifier("编辑器内处理器说明")
         }
-
-        SubStoreToolbarSpacer(placement: .topBarTrailing)
-
-        ToolbarItem(placement: .confirmationAction) {
-          Button("保存") {
-            saveAndDismiss()
-          }
-          .subStoreToolbarConfirmAction()
-          .accessibilityIdentifier("保存处理器编辑")
-        }
         ToolbarItemGroup(placement: .keyboard) {
           Spacer()
           Button("完成") {
-            UIApplication.shared.sendAction(
-              #selector(UIResponder.resignFirstResponder),
-              to: nil,
-              from: nil,
-              for: nil
-            )
+            dismissKeyboard()
           }
           .fontWeight(.medium)
         }
+      }
+      .safeAreaInset(edge: .bottom, spacing: 0) {
+        bottomActions
       }
       .sheet(isPresented: $showsHelpSheet) {
         ProcessChainHelpSheet(content: .process(process))
@@ -152,6 +114,37 @@ struct ProcessOperatorEditorSheet: View {
     .subStoreSheet(desk: true)
   }
 
+  private var bottomActions: some View {
+    FormBottomActionBar(spacing: 10) {
+      Button {
+        dismissKeyboard()
+        dismiss()
+      } label: {
+        Label("取消", systemImage: "xmark")
+      }
+      .buttonStyle(.secondary(.large, fill: true))
+      .accessibilityIdentifier("取消处理器编辑")
+
+      Button {
+        dismissKeyboard()
+        saveAndDismiss()
+      } label: {
+        Label("保存", systemImage: "checkmark")
+      }
+      .buttonStyle(.primary(.large, fill: true))
+      .accessibilityIdentifier("保存处理器编辑")
+    }
+  }
+
+  private func dismissKeyboard() {
+    UIApplication.shared.sendAction(
+      #selector(UIResponder.resignFirstResponder),
+      to: nil,
+      from: nil,
+      for: nil
+    )
+  }
+
   // MARK: - 可视化表单体
 
   private var visualFormBody: some View {
@@ -160,7 +153,7 @@ struct ProcessOperatorEditorSheet: View {
 
       operatorSpecificForm
     }
-    .deskForm()
+    .deskForm(showsBackdrop: false)
     .scrollDismissesKeyboard(.interactively)
     .environment(\.editMode, $editMode)
   }

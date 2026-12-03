@@ -85,7 +85,7 @@ struct SubStoreCodeView: View {
             .defaultScrollAnchor(.topLeading)
           }
         }
-        .background(SubStorePalette.codeBlock)
+        .subStoreCodeSurface(in: Rectangle(), showsBorder: false)
         .onGeometryChange(for: CGFloat.self) { proxy in
           proxy.size.width
         } action: { _, width in
@@ -204,7 +204,7 @@ struct SubStoreCodePreviewCard: View {
           }
           .padding(.horizontal, 12)
           .padding(.vertical, 18)
-          .background(SubStorePalette.codeBlock)
+          .subStoreCodeSurface(in: Rectangle(), showsBorder: false)
         } else {
           let lines = content.replacingOccurrences(of: "\r\n", with: "\n")
             .split(separator: "\n", omittingEmptySubsequences: false)
@@ -234,7 +234,7 @@ struct SubStoreCodePreviewCard: View {
           }
           .padding(.horizontal, 10)
           .padding(.vertical, 10)
-          .background(SubStorePalette.codeBlock)
+          .subStoreCodeSurface(in: Rectangle(), showsBorder: false)
         }
 
         HStack(spacing: 8) {
@@ -250,7 +250,7 @@ struct SubStoreCodePreviewCard: View {
         }
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .background(SubStorePalette.card)
+        .subStoreCardMaterial(in: Rectangle(), solidFill: SubStorePalette.card, allowsNativeGlass: false)
         .overlay(alignment: .top) {
           Rectangle()
             .fill(SubStorePalette.line)

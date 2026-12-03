@@ -1,5 +1,10 @@
 import SwiftUI
 
+extension EnvironmentValues {
+  /// 标记当前处于无外框悬浮底栏内，液态玻璃模式下按钮直接采用纯净无掺色的原生 Liquid Glass。
+  @Entry var subStoreGlassButtons = false
+}
+
 // MARK: - 统一 6 语义 × 3 尺寸按钮样式
 
 /// Sub-Store 统一按钮体系（6 种语义 × 3 档尺寸）。
@@ -37,41 +42,147 @@ struct SubStoreButtonStyle: ButtonStyle {
   /// 底部托盘操作按钮变体（50pt 高、圆角 17pt）。
   var dock = false
 
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.colorScheme) private var colorScheme
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.subStoreGlassButtons) private var usesGlassButtons
+
+  private var currentPalette: SubStoreThemePalette {
+    preferences?.themePalette ?? SubStoreThemeRuntime.snapshot.palette
+  }
+
+  private var isLiquidGlassMaterial: Bool {
+    guard !reduceTransparency else { return false }
+    return (preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material) == .liquidGlass
+  }
+
+  /// 默认外观（曜石纯黑白）下的非悬浮主按钮采用炭黑反色实底白字，与次按钮形成清晰克制的主次层级。
+  private var usesMonoSolidPrimary: Bool {
+    kind == .primary && currentPalette == .system && !(usesGlassButtons && isLiquidGlassMaterial)
+  }
 
   func makeBody(configuration: Configuration) -> some View {
+    let _ = preferences?.themeRevision
     let shape = RoundedRectangle(cornerRadius: pill ? height / 2 : radius, style: .continuous)
     let hitExpandY = max(0, (SubStoreMetrics.Size.minHitTarget - height) / 2)
 
-    configuration.label
+    let baseButton = configuration.label
       .font(font)
       .lineLimit(1)
       .labelStyle(SubStoreButtonLabelStyle(gap: size == .small ? 5 : 6))
       .foregroundStyle(ink)
       .padding(.horizontal, horizontalPadding)
       .frame(maxWidth: fill ? .infinity : nil, minHeight: height)
-      .background { ground(shape) }
-      // 视觉保持 30/36pt 精致高度，同时通过外扩点击区保障 >= 44pt 触控热区。
-      .contentShape(Rectangle().inset(by: -hitExpandY))
-      .opacity(configuration.isPressed ? 0.72 : isEnabled ? 1 : 0.45)
-      .animation(
-        reduceMotion ? nil : SubStoreMetrics.Motion.pressEaseOut,
-        value: configuration.isPressed
-      )
+
+    Group {
+      if usesGlassButtons && isLiquidGlassMaterial && (kind == .primary || kind == .secondary || kind == .danger) {
+        let dark = colorScheme == .dark
+        let isDanger = kind == .danger
+        let strokeColor: Color =
+          if isDanger {
+            SubStorePalette.danger.opacity(dark ? 0.36 : 0.26)
+          } else {
+            dark ? Color.white.opacity(0.22) : Color.white.opacity(0.82)
+          }
+
+        if #available(iOS 26.0, *) {
+          baseButton
+            .background {
+              if isDanger {
+                shape.fill(SubStorePalette.danger.opacity(dark ? 0.16 : 0.10))
+              }
+            }
+            .glassEffect(Glass.regular.interactive(), in: shape)
+            .overlay {
+              shape.strokeBorder(strokeColor, lineWidth: 0.75)
+                .allowsHitTesting(false)
+            }
+            .overlay {
+              if !dark && !isDanger {
+                shape.strokeBorder(Color.black.opacity(0.06), lineWidth: SubStoreMetrics.Size.hairline)
+                  .allowsHitTesting(false)
+              }
+            }
+        } else {
+          baseButton
+            .background {
+              ZStack {
+                shape.fill(.ultraThinMaterial)
+                if isDanger {
+                  shape.fill(SubStorePalette.danger.opacity(dark ? 0.18 : 0.10))
+                }
+              }
+              .overlay {
+                shape.strokeBorder(strokeColor, lineWidth: 0.75)
+              }
+              .overlay {
+                if !dark && !isDanger {
+                  shape.strokeBorder(Color.black.opacity(0.06), lineWidth: SubStoreMetrics.Size.hairline)
+                }
+              }
+            }
+        }
+      } else {
+        baseButton
+          .background { ground(shape) }
+      }
+    }
+    // 视觉保持 30/36pt 精致高度，同时通过外扩点击区保障 >= 44pt 触控热区。
+    .contentShape(Rectangle().inset(by: -hitExpandY))
+    .opacity(configuration.isPressed ? 0.72 : isEnabled ? 1 : 0.45)
+    .animation(
+      reduceMotion ? nil : SubStoreMetrics.Motion.pressEaseOut,
+      value: configuration.isPressed
+    )
   }
 
   @ViewBuilder
   private func ground(_ shape: RoundedRectangle) -> some View {
     switch kind {
     case .primary:
-      shape
-        .fill(SubStorePalette.primaryBg)
-        .overlay {
-          shape.strokeBorder(SubStorePalette.primaryBorder, lineWidth: SubStoreMetrics.Size.hairline)
-        }
+      if usesMonoSolidPrimary {
+        shape.fill(SubStorePalette.inkFill)
+      } else if isLiquidGlassMaterial {
+        shape
+          .fill(colorScheme == .dark ? Color.white.opacity(0.11) : Color.white.opacity(0.48))
+          .overlay {
+            shape.strokeBorder(
+              colorScheme == .dark ? Color.white.opacity(0.20) : Color.white.opacity(0.78),
+              lineWidth: SubStoreMetrics.Size.hairline
+            )
+          }
+          .overlay {
+            if colorScheme != .dark {
+              shape.strokeBorder(Color.black.opacity(0.07), lineWidth: SubStoreMetrics.Size.hairline)
+            }
+          }
+      } else {
+        shape
+          .fill(SubStorePalette.primaryBg)
+          .overlay {
+            shape.strokeBorder(SubStorePalette.primaryBorder, lineWidth: SubStoreMetrics.Size.hairline)
+          }
+      }
     case .secondary:
-      Color.clear.raised(.control, in: shape)
+      if isLiquidGlassMaterial {
+        shape
+          .fill(colorScheme == .dark ? Color.white.opacity(0.08) : Color.white.opacity(0.38))
+          .overlay {
+            shape.strokeBorder(
+              colorScheme == .dark ? Color.white.opacity(0.16) : Color.white.opacity(0.70),
+              lineWidth: SubStoreMetrics.Size.hairline
+            )
+          }
+          .overlay {
+            if colorScheme != .dark {
+              shape.strokeBorder(Color.black.opacity(0.07), lineWidth: SubStoreMetrics.Size.hairline)
+            }
+          }
+      } else {
+        Color.clear.raised(.control, in: shape)
+      }
     case .danger:
       shape
         .fill(SubStorePalette.dangerTint)
@@ -89,7 +200,7 @@ struct SubStoreButtonStyle: ButtonStyle {
 
   private var ink: Color {
     switch kind {
-    case .primary: SubStorePalette.primaryInk
+    case .primary: usesMonoSolidPrimary ? SubStorePalette.onFill : SubStorePalette.primaryInk
     case .secondary, .quiet: SubStorePalette.ink
     case .danger: SubStorePalette.danger
     case .ghost: SubStorePalette.ink2

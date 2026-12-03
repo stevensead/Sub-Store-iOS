@@ -298,9 +298,9 @@ struct SubscriptionExportSheet: View {
             .textSelection(.enabled)
             .padding(10)
             .frame(maxWidth: .infinity)
-            .background(
-              SubStorePalette.codeBlock,
-              in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.regularTile, style: .continuous)
+            .subStoreCodeSurface(
+              in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.regularTile, style: .continuous),
+              showsBorder: false
             )
 
           HStack(spacing: 10) {
@@ -442,14 +442,18 @@ private struct ExportRawOutputSheet: View {
               .font(SubStoreTypography.icon(15, .medium))
               .foregroundStyle(SubStorePalette.ink2)
               .frame(width: 38, height: 38)
-              .background(SubStorePalette.selected, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
+              .subStoreCardMaterial(
+                in: RoundedRectangle(cornerRadius: 10, style: .continuous),
+                solidFill: SubStorePalette.selected,
+                allowsNativeGlass: true,
+                interactive: true
+              )
           }
           .buttonStyle(.plain)
           .accessibilityLabel(wrapsLines ? "切换为横向滚动" : "切换为自动换行")
         }
         .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
         .padding(.vertical, 10)
-        .background(SubStorePalette.desk)
 
         SubStoreCodeView(
           text: preview.content,
@@ -458,7 +462,7 @@ private struct ExportRawOutputSheet: View {
           wrapsLines: wrapsLines
         )
       }
-      .background(SubStorePalette.codeBlock)
+      .deskGround()
       .navigationTitle(preview.title)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

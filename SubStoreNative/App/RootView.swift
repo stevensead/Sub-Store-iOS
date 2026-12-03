@@ -3,7 +3,9 @@ import SwiftUI
 struct RootView: View {
   @Environment(\.horizontalSizeClass) private var horizontalSizeClass
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.colorScheme) private var colorScheme
   @Environment(AppState.self) private var appState
+  @Environment(AppPreferences.self) private var preferences
   @Environment(NavigationCoordinator.self) private var coordinator
   @Environment(AppNotificationCenter.self) private var notifications
   @Environment(ResourceSyncBus.self) private var syncBus
@@ -28,7 +30,12 @@ struct RootView: View {
       }
     }
     .environment(tabStores)
-    .tint(SubStorePalette.control)
+    .tint(
+      SubStorePalette.tabBarSelectionTint(
+        for: colorScheme,
+        palette: preferences.themePalette
+      )
+    )
     .onChange(of: syncBus.subscriptionsRevision) { _, _ in
       tabStores.handleSubscriptionsChanged(source: syncBus.lastSubscriptionsSource)
     }

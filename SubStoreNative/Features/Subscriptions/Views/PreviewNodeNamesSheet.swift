@@ -37,20 +37,15 @@ struct PreviewNodeNamesSheet: View {
               .textSelection(.enabled)
               .frame(maxWidth: .infinity, alignment: .leading)
               .padding(14)
-              .background(
-                SubStorePalette.codeBlock,
+              .subStoreCodeSurface(
                 in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.card, style: .continuous)
               )
-              .overlay {
-                RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.card, style: .continuous)
-                  .strokeBorder(SubStorePalette.line, lineWidth: SubStoreMetrics.Size.hairline)
-              }
               .accessibilityIdentifier("节点名称文本")
           }
         }
         .padding(SubStoreMetrics.Spacing.formHorizontalMargin)
       }
-      .background(SubStorePalette.desk.ignoresSafeArea())
+      .deskGround()
       .navigationTitle("\(mode.title)全部节点名")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -59,7 +54,7 @@ struct PreviewNodeNamesSheet: View {
         }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        HStack(spacing: 10) {
+        FormBottomActionBar(spacing: 10) {
           Button {
             copy(
               PreviewNodeNamesContract.formattedNames(infos),
@@ -81,14 +76,6 @@ struct PreviewNodeNamesSheet: View {
           .buttonStyle(.primary(.large, fill: true))
         }
         .disabled(infos.isEmpty)
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .subStoreGlass(
-          .tray,
-          in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tray, style: .continuous)
-        )
-        .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
-        .padding(.bottom, 8)
       }
       .overlay(alignment: .bottom) {
         SubStoreToastHost(bottomPadding: 84)

@@ -31,7 +31,7 @@ struct ProcessChainHelpSheet: View {
         }
         .padding(DesignToken.Spacing.large)
       }
-      .background(DesignToken.ColorToken.groupedBackground)
+      .deskGround()
       .navigationTitle(navigationTitle)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -42,6 +42,7 @@ struct ProcessChainHelpSheet: View {
       }
     }
     .accessibilityIdentifier("节点操作帮助")
+    .subStoreSheet(desk: true)
   }
 
   private var navigationTitle: LocalizedStringResource {

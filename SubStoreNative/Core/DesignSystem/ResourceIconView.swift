@@ -143,8 +143,29 @@ struct ResourceIconView: View {
   var size: CGFloat = SubStoreMetrics.Size.resourceIconRegular
   var cornerRadius: CGFloat?
 
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
   @State private var loadedImage: UIImage?
   @State private var loadedURL: URL?
+
+  private var usesTranslucentTile: Bool {
+    guard !reduceTransparency else { return false }
+    let material = preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+    let isThemed = (preferences?.backdropMode ?? SubStoreThemeRuntime.snapshot.backdrop).isThemed
+    return isThemed || material != .solid
+  }
+
+  private var tileFill: Color {
+    guard usesTranslucentTile else { return SubStorePalette.subtle }
+    return colorScheme == .dark ? Color.white.opacity(0.13) : Color.white.opacity(0.50)
+  }
+
+  private var tileBorder: Color {
+    guard usesTranslucentTile else { return SubStorePalette.lineSubtle }
+    return colorScheme == .dark ? Color.white.opacity(0.18) : Color.white.opacity(0.78)
+  }
 
   private var normalizedURL: URL? {
     ResourceIconURLNormalizer.normalize(urlString)
@@ -173,7 +194,7 @@ struct ResourceIconView: View {
 
     ZStack {
       if let uiImage = effectiveImage {
-        shape.fill(SubStorePalette.subtle)
+        shape.fill(tileFill)
         renderedImage(uiImage)
           .frame(width: size, height: size)
           .clipped()
@@ -184,7 +205,7 @@ struct ResourceIconView: View {
     .frame(width: size, height: size)
     .clipShape(shape)
     .overlay {
-      shape.strokeBorder(SubStorePalette.lineSubtle, lineWidth: SubStoreMetrics.Size.hairline)
+      shape.strokeBorder(tileBorder, lineWidth: SubStoreMetrics.Size.hairline)
     }
     .accessibilityHidden(true)
     .task(id: normalizedURL) {
@@ -228,7 +249,7 @@ struct ResourceIconView: View {
     let palette = tints[index]
 
     if let fallbackSystemImage {
-      shape.fill(SubStorePalette.subtle)
+      shape.fill(tileFill)
       Image(systemName: fallbackSystemImage)
         .font(SubStoreTypography.icon(size * 0.44, .medium))
         .foregroundStyle(SubStorePalette.ink2)
@@ -238,7 +259,7 @@ struct ResourceIconView: View {
         .font(SubStoreTypography.icon(size * 0.44, .semibold))
         .foregroundStyle(palette.fg)
     } else {
-      shape.fill(SubStorePalette.subtle)
+      shape.fill(tileFill)
       Image(systemName: "square.stack.3d.up")
         .font(SubStoreTypography.icon(size * 0.44, .medium))
         .foregroundStyle(SubStorePalette.ink2)

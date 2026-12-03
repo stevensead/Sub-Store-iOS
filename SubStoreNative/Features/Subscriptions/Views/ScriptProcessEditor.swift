@@ -206,6 +206,8 @@ struct ScriptProcessEditor: View {
         )
       }
     }
+    .tint(SubStorePalette.control)
+    .subStoreSheet(desk: true)
     .interactiveDismissDisabled()
   }
 
@@ -241,7 +243,7 @@ struct ScriptProcessEditor: View {
   }
 
   private var bottomActions: some View {
-    HStack(spacing: 10) {
+    FormBottomActionBar(spacing: 10) {
       Button {
         dismissKeyboard()
         dismiss()
@@ -260,14 +262,6 @@ struct ScriptProcessEditor: View {
       .buttonStyle(.primary(.large, fill: true))
       .accessibilityIdentifier("保存脚本编辑")
     }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 10)
-    .subStoreGlass(
-      .tray,
-      in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tray, style: .continuous)
-    )
-    .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
-    .padding(.bottom, 8)
   }
 
   private var documentationURL: URL? {

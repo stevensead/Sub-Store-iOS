@@ -25,6 +25,10 @@ struct ArtifactListView: View {
     appState.environment?.supportsShare ?? true
   }
 
+  private var supportsArchive: Bool {
+    appState.environment?.supportsArchive ?? true
+  }
+
   var body: some View {
     @Bindable var store = store
 
@@ -101,6 +105,8 @@ struct ArtifactListView: View {
             meta: item.meta
           ),
           reason: "移到归档后可随时恢复；本地条目删除后，远程 Gist 清理状态会单独反馈。",
+          legacyReason: "永久删除后无法撤销；若此前上传过，将尝试清理对应远程 Gist 文件。",
+          supportsArchive: supportsArchive,
           onArchive: {
             archiveWithUndo(item.name)
           },
@@ -108,6 +114,19 @@ struct ArtifactListView: View {
             deletePermanently(item.name)
           }
         )
+      case .batchDelete(let count):
+        SubStoreConfirmSheet.destructive(
+          title: "永久删除同步产物",
+          subject: SubStoreConfirmSheet.Subject(
+            icon: "arrow.triangle.2.circlepath",
+            name: "已选 \(count) 项同步产物",
+            meta: "云端同步配置"
+          ),
+          reason: "将永久删除所选的 \(count) 项同步产物且无法恢复；若此前上传过，将尝试清理对应远程 Gist 文件。",
+          confirmTitle: "永久删除"
+        ) {
+          deleteSelected(mode: .permanent)
+        }
       case .restoreGist:
         SubStoreConfirmSheet.attentionConfirm(
           title: "从云端 Gist 恢复",
@@ -126,7 +145,10 @@ struct ArtifactListView: View {
       }
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
-      syncStatusBanner
+      VStack(spacing: 0) {
+        syncStatusBanner
+        selectionTray
+      }
     }
     .onChange(of: store.writeState) { _, state in
       if case .succeeded(let message) = state, message.hasPrefix("已移到归档") {
@@ -171,7 +193,16 @@ struct ArtifactListView: View {
 
   @ViewBuilder
   private var topBarTrailing: some View {
-    if editMode.isEditing {
+    if store.isSelectionMode {
+      Button("完成") {
+        withAnimation(.snappy) {
+          store.exitSelectionMode()
+        }
+      }
+      .buttonStyle(.primary(.regular, pill: true))
+      .disabled(store.isRunningBatchOperation)
+      .accessibilityIdentifier("完成同步多选")
+    } else if editMode.isEditing {
       Button("完成") {
         withAnimation(.snappy) {
           editMode = .inactive
@@ -181,6 +212,15 @@ struct ArtifactListView: View {
       .accessibilityIdentifier("完成Artifact排序")
     } else {
       Menu {
+        if !store.artifacts.isEmpty {
+          Button("进入多选清理", systemImage: "checkmark.circle") {
+            withAnimation(.snappy) {
+              editMode = .inactive
+              store.isSelectionMode = true
+            }
+          }
+        }
+
         Button("全部立即同步", systemImage: "icloud.and.arrow.up") {
           startSyncAll()
         }
@@ -194,6 +234,7 @@ struct ArtifactListView: View {
         if !store.isFiltering && !store.artifacts.isEmpty {
           Button("调整排序", systemImage: "arrow.up.arrow.down") {
             withAnimation(.snappy) {
+              store.exitSelectionMode()
               editMode = .active
             }
           }
@@ -361,11 +402,18 @@ struct ArtifactListView: View {
   private func artifactCell(_ artifact: Artifact) -> some View {
     ArtifactRowView(
       artifact: artifact,
+      isSelectionMode: store.isSelectionMode,
+      isSelected: store.selectedNames.contains(artifact.name),
       showsCustomIcon: preferences.showResourceIcons,
       defaultIconColor: preferences.defaultResourceIconColor,
       defaultIconFit: preferences.defaultResourceIconFit,
       onOpen: {
-        activeSheet = .editor(.edit(artifact.name))
+        if store.isSelectionMode {
+          guard !store.isRunningBatchOperation else { return }
+          store.toggleSelection(artifact)
+        } else {
+          activeSheet = .editor(.edit(artifact.name))
+        }
       },
       onToggleSync: { enabled in
         Task {
@@ -373,30 +421,31 @@ struct ArtifactListView: View {
         }
       }
     )
+    .subStoreVaporizeRemoval(store.vaporizingNames.contains(artifact.name))
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       Button("立即同步", systemImage: "icloud.and.arrow.up") {
         startSyncOne(artifact.name)
       }
-      .tint(SubStorePalette.control)
+      .tint(SubStorePalette.swipeControl)
       .disabled(store.isSyncing)
 
       if let remoteURL = remoteURL(for: artifact) {
         Button("复制链接", systemImage: "doc.on.doc") {
           copyRemoteURL(remoteURL, title: artifact.displayTitle)
         }
-        .tint(SubStorePalette.violet)
+        .tint(SubStorePalette.swipeViolet)
       }
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       Button("删除", systemImage: "trash") {
         confirmSheet = .delete(ArtifactDeletion(artifact: artifact))
       }
-      .tint(SubStorePalette.dangerStrong)
+      .tint(SubStorePalette.swipeDanger)
 
       Button("编辑", systemImage: "pencil") {
         activeSheet = .editor(.edit(artifact.name))
       }
-      .tint(SubStorePalette.control)
+      .tint(SubStorePalette.swipeControl)
     }
     .contextMenu {
       Button("立即同步", systemImage: "icloud.and.arrow.up") {
@@ -428,8 +477,10 @@ struct ArtifactListView: View {
 
       Divider()
 
-      Button("移到归档", systemImage: "archivebox") {
-        archiveWithUndo(artifact.name)
+      if supportsArchive {
+        Button("移到归档", systemImage: "archivebox") {
+          archiveWithUndo(artifact.name)
+        }
       }
 
       Button("永久删除", systemImage: "trash", role: .destructive) {
@@ -437,6 +488,56 @@ struct ArtifactListView: View {
       }
     }
     .draggable("substore://artifacts/\(encoded(artifact.name))")
+  }
+
+  // MARK: - 多选底部玻璃托盘
+
+  @ViewBuilder
+  private var selectionTray: some View {
+    if let progress = store.batchProgress {
+      SubStoreBatchProgressTray(progress: progress)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    } else if store.isSelectionMode {
+      HStack(spacing: 8) {
+        Button(store.isAllFilteredSelected ? "取消全选" : "全选") {
+          store.toggleSelectAll()
+        }
+        .buttonStyle(.secondary(.regular))
+        .disabled(store.visibleSelectionNames.isEmpty)
+        .accessibilityIdentifier("同步多选全选")
+
+        Spacer(minLength: 4)
+
+        if supportsArchive {
+          Button {
+            deleteSelected(mode: .archive)
+          } label: {
+            Label("归档", systemImage: "archivebox")
+          }
+          .buttonStyle(.primary(.regular))
+          .disabled(store.selectedCount == 0)
+          .accessibilityIdentifier("同步多选归档")
+        }
+
+        Button {
+          confirmSheet = .batchDelete(count: store.selectedCount)
+        } label: {
+          Label("删除 (\(store.selectedCount))", systemImage: "trash")
+        }
+        .buttonStyle(.danger(.regular))
+        .disabled(store.selectedCount == 0)
+        .accessibilityIdentifier("同步多选删除")
+      }
+      .padding(.horizontal, 12)
+      .padding(.vertical, 10)
+      .subStoreGlass(
+        .tray,
+        in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tray, style: .continuous)
+      )
+      .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+      .padding(.bottom, 8)
+      .transition(.move(edge: .bottom).combined(with: .opacity))
+    }
   }
 
   // MARK: - SubStoreBanner 同步进度条
@@ -557,6 +658,15 @@ struct ArtifactListView: View {
     }
   }
 
+  private func deleteSelected(mode: DeleteMode) {
+    Task {
+      let deletedCount = await store.deleteSelected(mode: mode)
+      if deletedCount > 0 {
+        syncBus.notifyArtifactsChanged(source: .artifacts)
+      }
+    }
+  }
+
   private func handleNavigationTarget() {
     guard case .artifact(let name) = coordinator.target else { return }
     activeSheet = .editor(.edit(name))
@@ -596,11 +706,13 @@ private enum ActiveSheet: Identifiable {
 
 private enum ArtifactConfirmSheet: Identifiable {
   case delete(ArtifactDeletion)
+  case batchDelete(count: Int)
   case restoreGist
 
   var id: String {
     switch self {
     case .delete(let deletion): "delete-\(deletion.id.uuidString)"
+    case .batchDelete(let count): "batch-delete-\(count)"
     case .restoreGist: "restore-gist"
     }
   }

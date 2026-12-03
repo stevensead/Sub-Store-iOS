@@ -81,8 +81,20 @@ struct SubStoreConfirmSheet: View {
   let onCancel: (@MainActor () -> Void)?
 
   @Environment(\.dismiss) private var dismiss
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
   @State private var measuredHeight: CGFloat = 260
   @State private var hasTriggeredAction = false
+
+  private var effectiveMaterial: SubStoreCardMaterial {
+    if reduceTransparency { return .solid }
+    return preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+  }
+
+  private var isLiquidGlass: Bool {
+    effectiveMaterial == .liquidGlass
+  }
 
   private static let minimumHeight: CGFloat = 200
   private static let postDismissActionDelay: Duration = .milliseconds(80)
@@ -132,15 +144,14 @@ struct SubStoreConfirmSheet: View {
       measuredHeight = newHeight
     }
     .presentationDetents([.height(max(measuredHeight, Self.minimumHeight))])
-    .presentationDragIndicator(.visible)
-    .presentationBackground(SubStorePalette.card)
-    .presentationCornerRadius(SubStoreMetrics.Radius.adaptiveSheet)
+    .subStoreSheet(desk: false)
   }
 
   // MARK: - 1. Heading 标题行
 
   private var headingRow: some View {
-    HStack(spacing: 11) {
+    let dark = colorScheme == .dark
+    return HStack(spacing: 11) {
       Image(systemName: headingIcon)
         .font(SubStoreTypography.icon(15, .semibold))
         .foregroundStyle(tone.badgeForeground)
@@ -149,6 +160,15 @@ struct SubStoreConfirmSheet: View {
           height: SubStoreTypography.iconSpace(32)
         )
         .background(tone.badgeBackground, in: Circle())
+        .overlay {
+          if isLiquidGlass {
+            Circle()
+              .strokeBorder(
+                tone.badgeForeground.opacity(dark ? 0.28 : 0.22),
+                lineWidth: SubStoreMetrics.Size.hairline
+              )
+          }
+        }
         .accessibilityHidden(true)
 
       Text(title)
@@ -162,7 +182,42 @@ struct SubStoreConfirmSheet: View {
   // MARK: - 2. Subject 目标对象卡
 
   private func subjectCard(_ subject: Subject) -> some View {
+    let dark = colorScheme == .dark
     let shape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+    let iconShape = RoundedRectangle(cornerRadius: 8, style: .continuous)
+    let iconFill: Color =
+      switch effectiveMaterial {
+      case .liquidGlass:
+        dark ? Color.white.opacity(0.12) : Color.white.opacity(0.58)
+      case .acrylic:
+        dark ? Color.white.opacity(0.10) : Color.white.opacity(0.46)
+      case .solid:
+        SubStorePalette.card
+      }
+    let iconBorder: Color =
+      switch effectiveMaterial {
+      case .liquidGlass:
+        dark ? Color.white.opacity(0.20) : Color.white.opacity(0.78)
+      case .acrylic, .solid:
+        SubStorePalette.lineSubtle
+      }
+    let cardFill: Color =
+      switch effectiveMaterial {
+      case .liquidGlass:
+        dark ? Color.white.opacity(0.08) : Color.white.opacity(0.42)
+      case .acrylic:
+        dark ? Color.white.opacity(0.07) : Color.white.opacity(0.32)
+      case .solid:
+        SubStorePalette.codeBlock
+      }
+    let cardBorder: Color =
+      switch effectiveMaterial {
+      case .liquidGlass:
+        dark ? Color.white.opacity(0.18) : Color.white.opacity(0.72)
+      case .acrylic, .solid:
+        SubStorePalette.lineSubtle
+      }
+
     return HStack(spacing: 11) {
       Image(systemName: subject.icon)
         .font(SubStoreTypography.icon(15, .medium))
@@ -171,10 +226,9 @@ struct SubStoreConfirmSheet: View {
           width: SubStoreTypography.iconSpace(30),
           height: SubStoreTypography.iconSpace(30)
         )
-        .background(SubStorePalette.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .background(iconFill, in: iconShape)
         .overlay {
-          RoundedRectangle(cornerRadius: 8, style: .continuous)
-            .strokeBorder(SubStorePalette.lineSubtle, lineWidth: SubStoreMetrics.Size.hairline)
+          iconShape.strokeBorder(iconBorder, lineWidth: SubStoreMetrics.Size.hairline)
         }
         .accessibilityHidden(true)
 
@@ -198,9 +252,9 @@ struct SubStoreConfirmSheet: View {
     }
     .padding(.horizontal, 12)
     .padding(.vertical, 10)
-    .background(SubStorePalette.codeBlock, in: shape)
+    .background(cardFill, in: shape)
     .overlay {
-      shape.strokeBorder(SubStorePalette.lineSubtle, lineWidth: SubStoreMetrics.Size.hairline)
+      shape.strokeBorder(cardBorder, lineWidth: SubStoreMetrics.Size.hairline)
     }
   }
 
@@ -225,33 +279,38 @@ struct SubStoreConfirmSheet: View {
 
   @ViewBuilder
   private var answerButtons: some View {
-    switch layout {
-    case .binary(let confirm, let cancelTitle):
-      ViewThatFits(in: .horizontal) {
-        HStack(spacing: 10) {
-          cancelButton(title: cancelTitle, singleLineIdeal: true)
-          actionButton(confirm, singleLineIdeal: true)
-        }
-        VStack(spacing: 10) {
-          actionButton(confirm, singleLineIdeal: false)
-          cancelButton(title: cancelTitle, singleLineIdeal: false)
-        }
-      }
+    SubStoreGlassContainer(spacing: 10) {
+      Group {
+        switch layout {
+        case .binary(let confirm, let cancelTitle):
+          ViewThatFits(in: .horizontal) {
+            HStack(spacing: 10) {
+              cancelButton(title: cancelTitle, singleLineIdeal: true)
+              actionButton(confirm, singleLineIdeal: true)
+            }
+            VStack(spacing: 10) {
+              actionButton(confirm, singleLineIdeal: false)
+              cancelButton(title: cancelTitle, singleLineIdeal: false)
+            }
+          }
 
-    case .ternary(let primary, let destructive, let cancelTitle):
-      VStack(spacing: 10) {
-        ViewThatFits(in: .horizontal) {
-          HStack(spacing: 10) {
-            actionButton(primary, singleLineIdeal: true)
-            actionButton(destructive, singleLineIdeal: true)
-          }
+        case .ternary(let primary, let destructive, let cancelTitle):
           VStack(spacing: 10) {
-            actionButton(primary, singleLineIdeal: false)
-            actionButton(destructive, singleLineIdeal: false)
+            ViewThatFits(in: .horizontal) {
+              HStack(spacing: 10) {
+                actionButton(primary, singleLineIdeal: true)
+                actionButton(destructive, singleLineIdeal: true)
+              }
+              VStack(spacing: 10) {
+                actionButton(primary, singleLineIdeal: false)
+                actionButton(destructive, singleLineIdeal: false)
+              }
+            }
+            cancelButton(title: cancelTitle, singleLineIdeal: false)
           }
         }
-        cancelButton(title: cancelTitle, singleLineIdeal: false)
       }
+      .environment(\.subStoreGlassButtons, true)
     }
   }
 
@@ -308,10 +367,13 @@ struct SubStoreConfirmSheet: View {
 
 extension SubStoreConfirmSheet {
   /// 三态资源删除弹窗（移到归档 / 永久删除 / 取消），适用于订阅、组合、文件、分享、同步产物。
+  /// 当后端未启用归档能力（`supportsArchive == false`）时，自动降级为二元永久删除确认弹窗。
   static func resourceDelete(
     title: LocalizedStringKey,
     subject: Subject,
     reason: LocalizedStringKey = "移到归档后可在归档回收站中随时恢复；永久删除无法撤销。",
+    legacyReason: LocalizedStringKey = "永久删除后无法恢复，请确认继续操作。",
+    supportsArchive: Bool = true,
     archiveTitle: LocalizedStringKey = "移到归档",
     deleteTitle: LocalizedStringKey = "永久删除",
     cancelTitle: LocalizedStringKey = "取消",
@@ -319,7 +381,19 @@ extension SubStoreConfirmSheet {
     onDelete: @MainActor @escaping () -> Void,
     onCancel: (@MainActor () -> Void)? = nil
   ) -> SubStoreConfirmSheet {
-    SubStoreConfirmSheet(
+    guard supportsArchive else {
+      return SubStoreConfirmSheet.destructive(
+        title: title,
+        subject: subject,
+        reason: legacyReason,
+        confirmTitle: deleteTitle,
+        confirmIcon: "trash",
+        cancelTitle: cancelTitle,
+        onConfirm: onDelete,
+        onCancel: onCancel
+      )
+    }
+    return SubStoreConfirmSheet(
       tone: .danger,
       headingIcon: "trash.fill",
       title: title,

@@ -17,6 +17,7 @@ struct SettingsHomeView: View {
   @Environment(AppNotificationCenter.self) private var notifications
   @Environment(ResourceSyncBus.self) private var syncBus
   @Environment(AppTabStores.self) private var tabStores
+  @Environment(\.colorScheme) private var colorScheme
 
   private var store: SettingsStore { tabStores.settings }
   private var isTabActive: Bool { coordinator.isActive(logicalSection: .settings) }
@@ -32,6 +33,7 @@ struct SettingsHomeView: View {
 
   var body: some View {
     @Bindable var store = store
+    let _ = preferences.themeRevision
 
     ZStack {
       switch store.loadState {
@@ -56,7 +58,7 @@ struct SettingsHomeView: View {
           }
           .padding(.bottom, 24)
         }
-        .background(SubStorePalette.desk.ignoresSafeArea())
+        .deskGround()
         .subStoreScrollEdgeSoftBottom()
         .transition(.opacity)
       case .loaded, .refreshing:
@@ -184,6 +186,7 @@ struct SettingsHomeView: View {
     }
     .onAppear {
       applyPendingSettingsRoute()
+      PhoneRootView.syncActiveTabBarTint(for: colorScheme, palette: preferences.themePalette)
     }
   }
 
@@ -381,19 +384,21 @@ struct SettingsHomeView: View {
 
   private var toolboxSection: some View {
     Section {
-      NavigationLink {
-        ArchiveListView()
-          .toolbarVisibility(.hidden, for: .tabBar)
-      } label: {
-        HStack {
-          Label("归档回收站", systemImage: "archivebox")
-          Spacer()
-          if let count = store.archiveCount, count > 0 {
-            KindTag(verbatim: "\(count)")
+      if appState.environment?.supportsArchive ?? true {
+        NavigationLink {
+          ArchiveListView()
+            .toolbarVisibility(.hidden, for: .tabBar)
+        } label: {
+          HStack {
+            Label("归档回收站", systemImage: "archivebox")
+            Spacer()
+            if let count = store.archiveCount, count > 0 {
+              KindTag(verbatim: "\(count)")
+            }
           }
         }
+        .accessibilityIdentifier("归档管理")
       }
-      .accessibilityIdentifier("归档管理")
 
       NavigationLink {
         LogsView()
@@ -466,9 +471,30 @@ struct SettingsHomeView: View {
         AppearanceSettingsView(store: store)
           .toolbarVisibility(.hidden, for: .tabBar)
       } label: {
-        Label("外观与语言", systemImage: "paintbrush")
+        Label("外观与主题", systemImage: "paintbrush")
       }
       .accessibilityIdentifier("外观与语言")
+
+      NavigationLink {
+        AppIconPickerView()
+          .toolbarVisibility(.hidden, for: .tabBar)
+      } label: {
+        HStack(spacing: 10) {
+          Label("应用图标", systemImage: "app.badge")
+          Spacer(minLength: 8)
+          Image(preferences.selectedAppIcon.previewAssetName)
+            .renderingMode(.original)
+            .resizable()
+            .scaledToFit()
+            .frame(width: 24, height: 24)
+            .clipShape(RoundedRectangle(cornerRadius: 6, style: .continuous))
+            .overlay {
+              RoundedRectangle(cornerRadius: 6, style: .continuous)
+                .strokeBorder(SubStorePalette.line, lineWidth: SubStoreMetrics.Size.hairline)
+            }
+        }
+      }
+      .accessibilityIdentifier("设置应用图标")
 
       NavigationLink {
         AboutView()

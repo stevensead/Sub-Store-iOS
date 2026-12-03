@@ -44,9 +44,34 @@ struct AppearanceSettingsView: View {
         .accessibilityIdentifier("外观模式分段")
         .formBareRow(bottom: 12)
 
+        AppIconSettingsEntryRow()
         LanguagePickerButton(style: .settingsRow)
       } header: {
         Text("外观与语言")
+      }
+
+      // 区块 1B：主题配色（ClashSurf 同源 15 套双色体系；卡片与脚注同属一个 VStack，避免玻璃阴影被裁切）
+      Section {
+        AppearanceGlassSectionCard(
+          footnote: "主题配色联动全局强调色与流光色系；切换配色时将保持当前的画布背景与卡片材质不变。"
+        ) {
+          ThemePalettePickerBlock()
+        }
+        .formBareRow(top: 0, bottom: 0)
+      } header: {
+        Text("主题配色")
+      }
+
+      // 区块 1C：画布背景与卡片材质（卡片与脚注同属一个 VStack，彻底根治流动速度滑条显隐导致与下方脚注偶发重叠）
+      Section {
+        AppearanceGlassSectionCard(
+          footnote: "缓流渐变采用原生 GPU 4×4 曲面网格渲染，在后台、低电量或开启“减弱动态效果”时自动暂停；开启“降低透明度”时卡片自动退回纯色。"
+        ) {
+          BackdropAndMaterialBlock()
+        }
+        .formBareRow(top: 0, bottom: 0)
+      } header: {
+        Text("流光背景与卡片材质")
       }
 
       // 区块 2：本机显示与图标（统一无图标列对齐，说明文案作为标准 FormFootnote 置于卡片外下方）
@@ -176,6 +201,9 @@ struct AppearanceSettingsView: View {
         ) {
           WindowCrossFade.perform {
             preferences.resetInterfacePreferences()
+          }
+          Task {
+            _ = await preferences.applyAppIcon(.original)
           }
           notifications.show(
             title: "本地界面偏好已重置",

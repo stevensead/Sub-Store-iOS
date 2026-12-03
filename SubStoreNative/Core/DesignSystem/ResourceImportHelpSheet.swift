@@ -53,7 +53,7 @@ struct ResourceImportHelpSheet: View {
         }
         .padding(DesignToken.Spacing.large)
       }
-      .background(DesignToken.ColorToken.groupedBackground)
+      .deskGround()
       .navigationTitle(kind.navigationTitle)
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -64,6 +64,7 @@ struct ResourceImportHelpSheet: View {
       }
     }
     .accessibilityIdentifier("导入说明")
+    .subStoreSheet(desk: true)
   }
 
   private var introduction: some View {

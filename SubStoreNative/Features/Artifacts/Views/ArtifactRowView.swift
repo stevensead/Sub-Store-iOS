@@ -3,16 +3,45 @@ import SwiftUI
 /// 同步产物列表行视图（Flat App 风格，左侧图标、中部名称与平台/副文/Cron，右侧直控 `SoftSwitch`）。
 struct ArtifactRowView: View {
   let artifact: Artifact
+  let isSelectionMode: Bool
+  let isSelected: Bool
   let showsCustomIcon: Bool
   let defaultIconColor: Bool
   let defaultIconFit: ImageFitMode
   let onOpen: () -> Void
   let onToggleSync: (Bool) -> Void
 
+  init(
+    artifact: Artifact,
+    isSelectionMode: Bool = false,
+    isSelected: Bool = false,
+    showsCustomIcon: Bool,
+    defaultIconColor: Bool,
+    defaultIconFit: ImageFitMode,
+    onOpen: @escaping () -> Void,
+    onToggleSync: @escaping (Bool) -> Void
+  ) {
+    self.artifact = artifact
+    self.isSelectionMode = isSelectionMode
+    self.isSelected = isSelected
+    self.showsCustomIcon = showsCustomIcon
+    self.defaultIconColor = defaultIconColor
+    self.defaultIconFit = defaultIconFit
+    self.onOpen = onOpen
+    self.onToggleSync = onToggleSync
+  }
+
   var body: some View {
     HStack(spacing: 12) {
       Button(action: onOpen) {
         HStack(spacing: 12) {
+          if isSelectionMode {
+            Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+              .font(SubStoreTypography.icon(21, .medium))
+              .foregroundStyle(isSelected ? SubStorePalette.control : SubStorePalette.faint)
+              .frame(width: 24, height: 24)
+          }
+
           ResourceIconView(
             urlString: showsCustomIcon ? artifact.icon : nil,
             name: artifact.displayTitle,
@@ -67,14 +96,16 @@ struct ArtifactRowView: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier("Artifact-\(artifact.name)")
 
-      SoftSwitch(
-        on: Binding(
-          get: { artifact.sync == true },
-          set: { onToggleSync($0) }
+      if !isSelectionMode {
+        SoftSwitch(
+          on: Binding(
+            get: { artifact.sync == true },
+            set: { onToggleSync($0) }
+          )
         )
-      )
-      .accessibilityLabel("加入全部同步")
-      .accessibilityIdentifier("Artifact同步开关-\(artifact.name)")
+        .accessibilityLabel("加入全部同步")
+        .accessibilityIdentifier("Artifact同步开关-\(artifact.name)")
+      }
     }
     .resourceListCard()
   }

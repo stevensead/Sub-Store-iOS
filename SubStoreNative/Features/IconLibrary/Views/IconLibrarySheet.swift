@@ -21,7 +21,7 @@ struct IconLibrarySheet: View {
         headerControls
         content
       }
-      .background(SubStorePalette.desk.ignoresSafeArea())
+      .deskGround()
       .navigationTitle("图标仓库")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
@@ -132,14 +132,11 @@ struct IconLibrarySheet: View {
             .font(SubStoreTypography.code)
             .padding(.horizontal, 12)
             .frame(height: 38)
-            .background(
-              SubStorePalette.card,
-              in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .subStoreCardMaterial(
+              in: RoundedRectangle(cornerRadius: 10, style: .continuous),
+              solidFill: SubStorePalette.card,
+              allowsNativeGlass: false
             )
-            .overlay {
-              RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .strokeBorder(SubStorePalette.line, lineWidth: SubStoreMetrics.Size.hairline)
-            }
             .accessibilityIdentifier("自定义图标仓库 URL")
 
           Button {

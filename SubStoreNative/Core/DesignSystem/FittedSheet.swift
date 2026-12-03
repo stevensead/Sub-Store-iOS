@@ -1,6 +1,11 @@
 import SwiftUI
 import UIKit
 
+extension EnvironmentValues {
+  /// 标记当前视图位于模态弹窗（Sheet）内；液态玻璃/磨砂模式下跳过绘制底层主题流光或实色工作台画布，保留弹窗原始无色透明液态玻璃背景。
+  @Entry var subStoreInModalSheet = false
+}
+
 /// 按 Header 与 Content 实测高度自适应 Detent 的底部弹窗，短内容紧贴、超屏或接近 75% 屏高直接起于 `.large`。
 struct FittedSheet<Header: View, Content: View>: View {
   var desk = false
@@ -154,33 +159,98 @@ struct SheetCloseButton: View {
   }
 }
 
-/// 圆形浅灰底小图标徽章。
+/// 圆形浅灰底小图标徽章（液态玻璃下升级为纯净无掺色玻璃圆钮）。
 struct SubStoreRoundIcon: View {
   let systemImage: String
   var size: CGFloat = SubStoreMetrics.Size.sheetCloseVisual
 
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+  private var effectiveMaterial: SubStoreCardMaterial {
+    if reduceTransparency { return .solid }
+    return preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+  }
+
   var body: some View {
-    Image(systemName: systemImage)
+    let icon = Image(systemName: systemImage)
       .font(SubStoreTypography.icon(size * 0.44, .semibold))
       .foregroundStyle(SubStorePalette.ink2)
       .frame(width: size, height: size)
-      .background(SubStorePalette.subtle, in: Circle())
+
+    switch effectiveMaterial {
+    case .liquidGlass:
+      if #available(iOS 26.0, *) {
+        icon
+          .glassEffect(Glass.regular.interactive(), in: Circle())
+          .overlay {
+            Circle()
+              .strokeBorder(
+                colorScheme == .dark ? Color.white.opacity(0.22) : Color.white.opacity(0.76),
+                lineWidth: 0.75
+              )
+              .allowsHitTesting(false)
+          }
+      } else {
+        icon
+          .background(.ultraThinMaterial, in: Circle())
+          .overlay {
+            Circle()
+              .strokeBorder(
+                colorScheme == .dark ? Color.white.opacity(0.20) : Color.white.opacity(0.70),
+                lineWidth: 0.75
+              )
+              .allowsHitTesting(false)
+          }
+      }
+    case .acrylic:
+      icon
+        .background(.regularMaterial, in: Circle())
+        .overlay {
+          Circle()
+            .strokeBorder(SubStorePalette.line, lineWidth: SubStoreMetrics.Size.hairline)
+            .allowsHitTesting(false)
+        }
+    case .solid:
+      icon
+        .background(SubStorePalette.subtle, in: Circle())
+    }
   }
 }
 
-/// 弹窗底部操作区：可选顶部 0.5pt 发丝分割线，承载主次操作按钮。
+/// 弹窗底部操作区：可选顶部 0.5pt 发丝分割线，承载主次操作按钮；液态玻璃模式下启用纯净悬浮玻璃按钮。
 struct SheetFooter<Content: View>: View {
   var showsTopDivider = false
   @ViewBuilder var content: Content
+
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
   init(showsTopDivider: Bool = false, @ViewBuilder content: () -> Content) {
     self.showsTopDivider = showsTopDivider
     self.content = content()
   }
 
+  private var isLiquidGlass: Bool {
+    guard !reduceTransparency else { return false }
+    return (preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material) == .liquidGlass
+  }
+
   var body: some View {
-    HStack(spacing: 8) {
-      content
+    Group {
+      if isLiquidGlass {
+        SubStoreGlassContainer(spacing: 8) {
+          HStack(spacing: 8) {
+            content
+          }
+          .environment(\.subStoreGlassButtons, true)
+        }
+      } else {
+        HStack(spacing: 8) {
+          content
+        }
+      }
     }
     .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
     .padding(.top, 10)
@@ -196,11 +266,47 @@ struct SheetFooter<Content: View>: View {
   }
 }
 
-extension View {
-  /// Sub-Store 统一弹窗容器外观：底色 + 系统拖拽指示条 + 自适应圆角（iOS 18: 24pt / iOS 26: 40pt）。
-  func subStoreSheet(desk: Bool = false) -> some View {
-    presentationBackground(desk ? SubStorePalette.desk : SubStorePalette.card)
+/// 弹窗容器材质修饰符：
+/// - 液态玻璃模式：使用原始无色透明液态玻璃背景（iOS 26 原生系统 Liquid Glass Sheet，iOS 18–25 为 `.ultraThinMaterial`），绝不混入主题色或流光；
+/// - 轻度磨砂模式：使用中性 `.regularMaterial`；
+/// - 纯色实底 / 降低透明度模式：使用中性实底（`SubStorePalette.desk` / `SubStorePalette.card`），同样不掺入主题流光。
+private struct SubStoreSheetPresentationModifier: ViewModifier {
+  let desk: Bool
+
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+  private var effectiveMaterial: SubStoreCardMaterial {
+    if reduceTransparency { return .solid }
+    return preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+  }
+
+  @ViewBuilder
+  func body(content: Content) -> some View {
+    let base = content
+      .environment(\.subStoreInModalSheet, true)
       .presentationDragIndicator(.visible)
       .presentationCornerRadius(SubStoreMetrics.Radius.adaptiveSheet)
+
+    switch effectiveMaterial {
+    case .liquidGlass:
+      if #available(iOS 26.0, *) {
+        // 不覆盖 iOS 26 原生 Sheet 材质，保留系统原始无色透明 Liquid Glass 玻璃外壳。
+        base
+      } else {
+        base.presentationBackground(.ultraThinMaterial)
+      }
+    case .acrylic:
+      base.presentationBackground(.regularMaterial)
+    case .solid:
+      base.presentationBackground(desk ? SubStorePalette.desk : SubStorePalette.card)
+    }
+  }
+}
+
+extension View {
+  /// Sub-Store 统一弹窗容器外观：液态玻璃下采用原始无色透明玻璃背景（不加主题色），并标记弹窗环境以阻止内部表单重复绘制流光底板。
+  func subStoreSheet(desk: Bool = false) -> some View {
+    modifier(SubStoreSheetPresentationModifier(desk: desk))
   }
 }

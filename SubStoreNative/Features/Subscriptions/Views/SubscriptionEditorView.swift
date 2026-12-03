@@ -61,7 +61,7 @@ struct SubscriptionEditorView: View {
           Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(SubStorePalette.desk.ignoresSafeArea())
+        .deskGround()
         .transition(.opacity)
       } else {
         editorBody
@@ -69,7 +69,7 @@ struct SubscriptionEditorView: View {
       }
     }
     .subStoreContentReveal(value: isLoading ? 0 : (loadError == nil ? 2 : 1))
-    .navigationTitle(draft.originalName == nil ? "新建\(draft.kind.title)" : "订阅编辑")
+    .navigationTitle(navigationTitleKey)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       if presentedInSheet {
@@ -158,6 +158,15 @@ struct SubscriptionEditorView: View {
     }
   }
 
+  private var navigationTitleKey: LocalizedStringKey {
+    switch route {
+    case .create(let kind):
+      "新建\(kind.title)"
+    case .editSubscription, .editCollection:
+      "订阅编辑"
+    }
+  }
+
   // MARK: - 主表单（DeskFormStyle + SubStoreSegmented）
 
   private var editorBody: some View {
@@ -193,7 +202,6 @@ struct SubscriptionEditorView: View {
       }
     }
     .deskForm()
-    .subStorePageCrossFade(value: selectedTab)
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       bottomActionTray

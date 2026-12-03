@@ -251,7 +251,7 @@ struct SubStoreCodeEditorView: View {
     }
     .padding(.horizontal, 12)
     .padding(.vertical, 8)
-    .background(SubStorePalette.card)
+    .subStoreCardMaterial(in: Rectangle(), solidFill: SubStorePalette.card, allowsNativeGlass: false)
     .overlay(alignment: .bottom) {
       Rectangle()
         .fill(SubStorePalette.line)
@@ -375,7 +375,11 @@ struct SubStoreCodeEditorView: View {
           .autocorrectionDisabled()
           .padding(.horizontal, 9)
           .frame(height: 32)
-          .background(SubStorePalette.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+          .subStoreCardMaterial(
+            in: RoundedRectangle(cornerRadius: 8, style: .continuous),
+            solidFill: SubStorePalette.card,
+            allowsNativeGlass: false
+          )
           .accessibilityIdentifier("代码查找输入框")
 
         Button {
@@ -447,7 +451,11 @@ struct SubStoreCodeEditorView: View {
             .autocorrectionDisabled()
             .padding(.horizontal, 9)
             .frame(height: 32)
-            .background(SubStorePalette.card, in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+            .subStoreCardMaterial(
+              in: RoundedRectangle(cornerRadius: 8, style: .continuous),
+              solidFill: SubStorePalette.card,
+              allowsNativeGlass: false
+            )
             .accessibilityIdentifier("代码替换输入框")
 
           Button("替换") {

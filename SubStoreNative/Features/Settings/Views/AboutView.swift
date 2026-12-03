@@ -5,6 +5,7 @@ import UIKit
 struct AboutView: View {
   @Environment(\.openURL) private var openURL
   @Environment(AppState.self) private var appState
+  @Environment(AppPreferences.self) private var preferences
   @Environment(AppNotificationCenter.self) private var notifications
 
   @State private var downloader = AppUpdateDownloader()
@@ -16,7 +17,7 @@ struct AboutView: View {
     Form {
       Section {
         VStack(spacing: 10) {
-          Image("BrandAppIcon")
+          Image(preferences.brandFollowsIcon ? preferences.selectedAppIcon.previewAssetName : "BrandAppIcon")
             .renderingMode(.original)
             .resizable()
             .scaledToFit()

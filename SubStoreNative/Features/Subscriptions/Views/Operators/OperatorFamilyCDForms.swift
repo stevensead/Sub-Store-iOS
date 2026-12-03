@@ -255,6 +255,36 @@ struct RegexDeleteOperatorForm: View {
   }
 }
 
+/// 就近置于规则列表分组标题右侧的排序切换按钮（避免与弹窗顶栏帮助按钮拥挤混排）。
+private struct OperatorSectionReorderButton: View {
+  let itemCount: Int
+  @Environment(\.editMode) private var editMode
+
+  private var isReordering: Bool {
+    editMode?.wrappedValue == .active
+  }
+
+  var body: some View {
+    if itemCount > 1 || isReordering {
+      Button {
+        withAnimation(.snappy(duration: 0.2)) {
+          editMode?.wrappedValue = isReordering ? .inactive : .active
+        }
+      } label: {
+        if isReordering {
+          Text("完成")
+        } else {
+          Label("排序", systemImage: "arrow.up.arrow.down")
+        }
+      }
+      .font(SubStoreTypography.buttonSmall)
+      .foregroundStyle(SubStorePalette.primaryInk)
+      .buttonStyle(.plain)
+      .accessibilityLabel(isReordering ? "完成排序" : "调整规则顺序")
+    }
+  }
+}
+
 /// 复用的单表达式正则规则列表（支持行内直改、新增、拖拽排序、左滑删除与实时语法提示）。
 private struct RegexPatternListSection: View {
   let title: String
@@ -368,7 +398,11 @@ private struct RegexPatternListSection: View {
         }
       }
     } header: {
-      FormCountedHeader(title: Text(verbatim: title), count: rules.count)
+      HStack(spacing: 8) {
+        FormCountedHeader(title: Text(verbatim: title), count: rules.count)
+        Spacer()
+        OperatorSectionReorderButton(itemCount: rules.count)
+      }
     } footer: {
       FormFootnoteMark {
         Text(verbatim: footnote)
@@ -517,7 +551,11 @@ struct RegexRenameOperatorForm: View {
         }
       }
     } header: {
-      FormCountedHeader(title: Text("重命名规则"), count: draft.rules.count)
+      HStack(spacing: 8) {
+        FormCountedHeader(title: Text("重命名规则"), count: draft.rules.count)
+        Spacer()
+        OperatorSectionReorderButton(itemCount: draft.rules.count)
+      }
     } footer: {
       FormFootnoteMark {
         Text("按从上到下顺序依次执行替换；支持 $1 / $2 捕获组引用，单击任意行可直接编辑。")
@@ -611,7 +649,11 @@ struct HandleDuplicateOperatorForm: View {
         }
       }
     } header: {
-      FormCountedHeader(title: Text("去重依据字段"), count: draft.fields.count)
+      HStack(spacing: 8) {
+        FormCountedHeader(title: Text("去重依据字段"), count: draft.fields.count)
+        Spacer()
+        OperatorSectionReorderButton(itemCount: draft.fields.count)
+      }
     } footer: {
       FormFootnoteMark {
         Text("按所选字段组合判定节点是否重复；默认按 name（节点名称）去重。")

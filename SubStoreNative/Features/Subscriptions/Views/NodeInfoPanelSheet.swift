@@ -151,9 +151,9 @@ struct NodeInfoPanelSheet: View {
         .lineLimit(3)
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(10)
-        .background(
-          SubStorePalette.codeBlock,
-          in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.regularTile, style: .continuous)
+        .subStoreCodeSurface(
+          in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.regularTile, style: .continuous),
+          showsBorder: false
         )
 
       HStack(spacing: 10) {

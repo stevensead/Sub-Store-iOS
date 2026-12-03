@@ -21,42 +21,217 @@ final class ArchivesStore {
     case failed(String)
   }
 
+  /// 归档页顶部分类 Tab（对齐分发页顶部 `SubStoreSegmented` 切换体验）。
+  enum CategoryTab: String, CaseIterable, Identifiable, Hashable, Sendable {
+    case all
+    case subscriptions
+    case files
+    case artifacts
+    case shares
+
+    var id: Self { self }
+
+    var title: String {
+      switch self {
+      case .all: "全部"
+      case .subscriptions: "订阅"
+      case .files: "文件"
+      case .artifacts: "同步"
+      case .shares: "分享"
+      }
+    }
+
+    var searchPlaceholder: String {
+      switch self {
+      case .all: "搜索归档名称、备注或标签"
+      case .subscriptions: "搜索已归档订阅名称、备注或标签"
+      case .files: "搜索已归档文件名称、备注或标签"
+      case .artifacts: "搜索已归档同步产物名称或备注"
+      case .shares: "搜索已归档分享名称、备注或标签"
+      }
+    }
+
+    var emptyTitle: String {
+      switch self {
+      case .all: "归档回收站为空"
+      case .subscriptions: "暂无已归档订阅"
+      case .files: "暂无已归档文件"
+      case .artifacts: "暂无已归档同步产物"
+      case .shares: "暂无已归档分享"
+      }
+    }
+
+    func matches(_ entry: ArchiveEntry) -> Bool {
+      switch self {
+      case .all:
+        true
+      case .subscriptions:
+        entry.itemType == .subscription || entry.itemType == .collection
+      case .files:
+        entry.itemType == .file
+      case .artifacts:
+        entry.itemType == .artifact
+      case .shares:
+        entry.itemType == .share
+      }
+    }
+  }
+
+  /// 当前分类下的细分筛选（支持类型子筛选、未分组与标签）。
+  enum ListFilter: Equatable, Hashable, Sendable {
+    case all
+    case singleSubscription
+    case collectionSubscription
+    case regularFile
+    case mihomoFile
+    case shareResource(ShareResourceType)
+    case untagged
+    case tag(String)
+  }
+
   private(set) var loadState: LoadState = .idle
   private(set) var writeState: WriteState = .ready
+  private(set) var batchProgress: BatchOperationProgress?
+  private(set) var vaporizingIDs = Set<String>()
   private(set) var entries: [ArchiveEntry] = []
   var searchText = ""
-  var selectedTag: String?
+  var selectedCategory: CategoryTab = .all {
+    didSet {
+      if oldValue != selectedCategory {
+        listFilter = .all
+      }
+    }
+  }
+  var listFilter: ListFilter = .all
   var selectedIDs = Set<String>()
   var isSelectionMode = false
+
+  /// 兼容旧标签筛选便捷读写属性。
+  var selectedTag: String? {
+    get {
+      if case .tag(let tag) = listFilter { return tag }
+      return nil
+    }
+    set {
+      listFilter = newValue.map(ListFilter.tag) ?? .all
+    }
+  }
 
   @ObservationIgnored private var service: ArchiveService?
   @ObservationIgnored private var baseURL: URL?
 
+  var isRunningBatchOperation: Bool {
+    batchProgress != nil
+  }
+
+  /// 当前顶部 Tab 分类下的全部归档条目。
+  var categoryEntries: [ArchiveEntry] {
+    entries.filter { selectedCategory.matches($0) }
+  }
+
   var filteredEntries: [ArchiveEntry] {
-    entries.filter { entry in
+    let keyword = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+    return categoryEntries.filter { entry in
       let matchesSearch =
-        searchText.isEmpty
-        || entry.displayTitle.localizedCaseInsensitiveContains(searchText)
-        || (entry.name?.localizedCaseInsensitiveContains(searchText) == true)
-        || (entry.remark?.localizedCaseInsensitiveContains(searchText) == true)
-      let matchesTag =
-        selectedTag == nil
-        || (entry.tag ?? []).contains(selectedTag ?? "")
-      return matchesSearch && matchesTag
+        keyword.isEmpty
+        || entry.displayTitle.localizedCaseInsensitiveContains(keyword)
+        || (entry.name?.localizedCaseInsensitiveContains(keyword) == true)
+        || (entry.remark?.localizedCaseInsensitiveContains(keyword) == true)
+        || (entry.tag ?? []).contains { $0.localizedCaseInsensitiveContains(keyword) }
+      guard matchesSearch else { return false }
+      return matchesListFilter(entry)
     }
   }
 
+  /// 当前分类下的去重标签（随顶部分类 Tab 实时切换）。
   var tags: [String] {
-    orderedUniqueTags(entries.map { $0.tag ?? [] })
+    orderedUniqueTags(categoryEntries.map { $0.tag ?? [] })
+  }
+
+  var hasSingleSubscriptionsInCategory: Bool {
+    categoryEntries.contains { $0.itemType == .subscription }
+  }
+
+  var hasCollectionSubscriptionsInCategory: Bool {
+    categoryEntries.contains { $0.itemType == .collection }
+  }
+
+  var hasRegularFilesInCategory: Bool {
+    categoryEntries.contains { $0.itemType == .file && !isMihomoSnapshot($0) }
+  }
+
+  var hasMihomoFilesInCategory: Bool {
+    categoryEntries.contains { $0.itemType == .file && isMihomoSnapshot($0) }
+  }
+
+  var shareResourceTypesInCategory: [ShareResourceType] {
+    let preferredOrder: [ShareResourceType] = [.subscription, .collection, .file]
+    return preferredOrder.filter { type in
+      categoryEntries.contains { $0.itemType == .share && $0.shareType == type }
+    }
+  }
+
+  var hasUntaggedEntriesInCategory: Bool {
+    categoryEntries.contains { ($0.tag ?? []).isEmpty }
+  }
+
+  var hasCategoryFilterChips: Bool {
+    if !tags.isEmpty { return true }
+    switch selectedCategory {
+    case .all, .artifacts:
+      return false
+    case .subscriptions:
+      return hasSingleSubscriptionsInCategory && hasCollectionSubscriptionsInCategory
+    case .files:
+      return hasRegularFilesInCategory && hasMihomoFilesInCategory
+    case .shares:
+      return shareResourceTypesInCategory.count > 1
+    }
   }
 
   var isFiltering: Bool {
-    !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || selectedTag != nil
+    !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      || listFilter != .all
+      || selectedCategory != .all
+  }
+
+  var hasActiveSubFilters: Bool {
+    !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || listFilter != .all
+  }
+
+  var visibleSelectionIDs: Set<String> {
+    Set(filteredEntries.map(\.id))
+  }
+
+  var isAllFilteredSelected: Bool {
+    let visible = visibleSelectionIDs
+    return !visible.isEmpty && visible.isSubset(of: selectedIDs)
+  }
+
+  func isAllSelected(for type: ArchiveItemType) -> Bool {
+    let ids = Set(filteredEntries.filter { $0.itemType == type }.map(\.id))
+    return !ids.isEmpty && ids.isSubset(of: selectedIDs)
+  }
+
+  func toggleSelectAll(for type: ArchiveItemType) {
+    let ids = Set(filteredEntries.filter { $0.itemType == type }.map(\.id))
+    guard !ids.isEmpty else { return }
+    if ids.isSubset(of: selectedIDs) {
+      selectedIDs.subtract(ids)
+    } else {
+      selectedIDs.formUnion(ids)
+    }
   }
 
   func clearFilters() {
     searchText = ""
-    selectedTag = nil
+    listFilter = .all
+  }
+
+  func resetAllFilters() {
+    searchText = ""
+    selectedCategory = .all
+    listFilter = .all
   }
 
   /// 获取归档条目的完整详情（含完整 `snapshot` JSON）。
@@ -105,6 +280,8 @@ final class ArchivesStore {
     entries = []
     selectedIDs = []
     isSelectionMode = false
+    vaporizingIDs.removeAll()
+    batchProgress = nil
     loadState = .idle
     writeState = .ready
     self.baseURL = baseURL
@@ -136,9 +313,12 @@ final class ArchivesStore {
     }
     do {
       _ = try await service.restore(id: entry.id, baseURL: baseURL)
-      withAnimation(.snappy(duration: 0.22)) {
+      vaporizingIDs.insert(entry.id)
+      try? await Task.sleep(for: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+      withAnimation(SubStoreRemovalMotion.collapseAnimation) {
         entries.removeAll { $0.id == entry.id }
       }
+      vaporizingIDs.remove(entry.id)
       selectedIDs.remove(entry.id)
       updateEmptyState()
       writeState = .succeeded("已恢复“\(entry.displayTitle)”")
@@ -157,9 +337,12 @@ final class ArchivesStore {
     }
     do {
       _ = try await service.delete(id: entry.id, baseURL: baseURL)
-      withAnimation(.snappy(duration: 0.22)) {
+      vaporizingIDs.insert(entry.id)
+      try? await Task.sleep(for: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+      withAnimation(SubStoreRemovalMotion.collapseAnimation) {
         entries.removeAll { $0.id == entry.id }
       }
+      vaporizingIDs.remove(entry.id)
       selectedIDs.remove(entry.id)
       updateEmptyState()
       writeState = .succeeded("已永久删除“\(entry.displayTitle)”")
@@ -172,26 +355,158 @@ final class ArchivesStore {
 
   @discardableResult
   func restoreSelected() async -> [ArchiveItemType] {
+    guard !isRunningBatchOperation else { return [] }
     let selected = entries.filter { selectedIDs.contains($0.id) }
-    var restoredTypes: [ArchiveItemType] = []
-    for entry in selected {
-      if await restore(entry) {
-        restoredTypes.append(entry.itemType)
-      }
+    guard !selected.isEmpty else { return [] }
+
+    writeState = .submitting
+    guard let baseURL, let service else {
+      writeState = .failed("尚未连接后端")
+      return []
     }
+
+    let clock = ContinuousClock()
+    var pendingCollapse: [(id: String, readyAt: ContinuousClock.Instant)] = []
+    let total = selected.count
+    var completed = 0
+    var restoredTypes: [ArchiveItemType] = []
+
+    func flushReadyRemovals(forceAll: Bool) {
+      let now = clock.now
+      let readyIDs = pendingCollapse.filter { forceAll || $0.readyAt <= now }.map(\.id)
+      guard !readyIDs.isEmpty else { return }
+      let readySet = Set(readyIDs)
+      pendingCollapse.removeAll { readySet.contains($0.id) }
+      withAnimation(SubStoreRemovalMotion.collapseAnimation) {
+        entries.removeAll { readySet.contains($0.id) }
+      }
+      vaporizingIDs.subtract(readySet)
+    }
+
+    defer {
+      batchProgress = nil
+      vaporizingIDs.removeAll()
+    }
+
+    for entry in selected {
+      batchProgress = BatchOperationProgress(
+        actionTitle: "正在恢复归档…",
+        completed: completed,
+        total: total,
+        currentItemName: entry.displayTitle,
+        style: .primary
+      )
+      do {
+        _ = try await service.restore(id: entry.id, baseURL: baseURL)
+        restoredTypes.append(entry.itemType)
+        vaporizingIDs.insert(entry.id)
+        selectedIDs.remove(entry.id)
+        pendingCollapse.append((
+          id: entry.id,
+          readyAt: clock.now.advanced(by: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+        ))
+      } catch {
+        // 单条恢复失败（如同名冲突）保留该条目并继续剩余项
+      }
+      flushReadyRemovals(forceAll: false)
+      completed += 1
+      batchProgress = BatchOperationProgress(
+        actionTitle: "正在恢复归档…",
+        completed: completed,
+        total: total,
+        currentItemName: entry.displayTitle,
+        style: .primary
+      )
+    }
+
+    if let latestReady = pendingCollapse.map(\.readyAt).max() {
+      let remaining = clock.now.duration(to: latestReady)
+      if remaining > .zero {
+        try? await Task.sleep(for: remaining)
+      }
+      flushReadyRemovals(forceAll: true)
+    }
+
+    updateEmptyState()
     finishBatch(action: "恢复", total: selected.count, succeeded: restoredTypes.count)
     return restoredTypes
   }
 
   func deleteSelected() async {
+    guard !isRunningBatchOperation else { return }
     let selected = entries.filter { selectedIDs.contains($0.id) }
-    var succeeded = 0
-    for entry in selected {
-      if await delete(entry) {
-        succeeded += 1
-      }
+    guard !selected.isEmpty else { return }
+
+    writeState = .submitting
+    guard let baseURL, let service else {
+      writeState = .failed("尚未连接后端")
+      return
     }
-    finishBatch(action: "删除", total: selected.count, succeeded: succeeded)
+
+    let clock = ContinuousClock()
+    var pendingCollapse: [(id: String, readyAt: ContinuousClock.Instant)] = []
+    let total = selected.count
+    var completed = 0
+    var succeeded = 0
+
+    func flushReadyRemovals(forceAll: Bool) {
+      let now = clock.now
+      let readyIDs = pendingCollapse.filter { forceAll || $0.readyAt <= now }.map(\.id)
+      guard !readyIDs.isEmpty else { return }
+      let readySet = Set(readyIDs)
+      pendingCollapse.removeAll { readySet.contains($0.id) }
+      withAnimation(SubStoreRemovalMotion.collapseAnimation) {
+        entries.removeAll { readySet.contains($0.id) }
+      }
+      vaporizingIDs.subtract(readySet)
+    }
+
+    defer {
+      batchProgress = nil
+      vaporizingIDs.removeAll()
+    }
+
+    for entry in selected {
+      batchProgress = BatchOperationProgress(
+        actionTitle: "正在永久删除归档…",
+        completed: completed,
+        total: total,
+        currentItemName: entry.displayTitle,
+        style: .danger
+      )
+      do {
+        _ = try await service.delete(id: entry.id, baseURL: baseURL)
+        succeeded += 1
+        vaporizingIDs.insert(entry.id)
+        selectedIDs.remove(entry.id)
+        pendingCollapse.append((
+          id: entry.id,
+          readyAt: clock.now.advanced(by: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+        ))
+      } catch {
+        // 单条失败不中断剩余清理
+      }
+      flushReadyRemovals(forceAll: false)
+      completed += 1
+      batchProgress = BatchOperationProgress(
+        actionTitle: "正在永久删除归档…",
+        completed: completed,
+        total: total,
+        currentItemName: entry.displayTitle,
+        style: .danger
+      )
+    }
+
+    if let latestReady = pendingCollapse.map(\.readyAt).max() {
+      let remaining = clock.now.duration(to: latestReady)
+      if remaining > .zero {
+        try? await Task.sleep(for: remaining)
+      }
+      flushReadyRemovals(forceAll: true)
+    }
+
+    updateEmptyState()
+    finishBatch(action: "永久删除", total: selected.count, succeeded: succeeded)
   }
 
   func move(
@@ -226,7 +541,8 @@ final class ArchivesStore {
   }
 
   func toggleSelectAll() {
-    let visibleIDs = Set(filteredEntries.map(\.id))
+    let visibleIDs = visibleSelectionIDs
+    guard !visibleIDs.isEmpty else { return }
     if visibleIDs.isSubset(of: selectedIDs) {
       selectedIDs.subtract(visibleIDs)
     } else {
@@ -259,5 +575,33 @@ final class ArchivesStore {
 
   private func updateEmptyState() {
     loadState = entries.isEmpty ? .empty : .loaded
+  }
+
+  private func matchesListFilter(_ entry: ArchiveEntry) -> Bool {
+    switch listFilter {
+    case .all:
+      true
+    case .singleSubscription:
+      entry.itemType == .subscription
+    case .collectionSubscription:
+      entry.itemType == .collection
+    case .regularFile:
+      entry.itemType == .file && !isMihomoSnapshot(entry)
+    case .mihomoFile:
+      entry.itemType == .file && isMihomoSnapshot(entry)
+    case .shareResource(let shareType):
+      entry.itemType == .share && entry.shareType == shareType
+    case .untagged:
+      (entry.tag ?? []).isEmpty
+    case .tag(let tag):
+      (entry.tag ?? []).contains(tag)
+    }
+  }
+
+  private func isMihomoSnapshot(_ entry: ArchiveEntry) -> Bool {
+    guard case .object(let dict) = entry.snapshot,
+      case .string(let type) = dict["type"]
+    else { return false }
+    return type == "mihomoProfile"
   }
 }

@@ -54,7 +54,7 @@ struct ArtifactEditorView: View {
           Spacer()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(SubStorePalette.desk.ignoresSafeArea())
+        .deskGround()
         .transition(.opacity)
       } else {
         editorBody
@@ -62,7 +62,7 @@ struct ArtifactEditorView: View {
       }
     }
     .subStoreContentReveal(value: isLoading ? 0 : (loadError == nil ? 2 : 1))
-    .navigationTitle(draft.originalName == nil ? "新建 Artifact" : "Artifact 编辑")
+    .navigationTitle(navigationTitleKey)
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
@@ -172,7 +172,6 @@ struct ArtifactEditorView: View {
       }
     }
     .deskForm()
-    .subStorePageCrossFade(value: selectedTab)
     .scrollDismissesKeyboard(.interactively)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       bottomActionTray
@@ -378,7 +377,7 @@ struct ArtifactEditorView: View {
   // MARK: - 底部玻璃托盘
 
   private var bottomActionTray: some View {
-    HStack(spacing: 10) {
+    FormBottomActionBar {
       Button {
         submitSave()
       } label: {
@@ -393,14 +392,6 @@ struct ArtifactEditorView: View {
       .disabled(store.writeState == .submitting)
       .accessibilityIdentifier("保存 Artifact")
     }
-    .padding(.horizontal, 14)
-    .padding(.vertical, 10)
-    .subStoreGlass(
-      .tray,
-      in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tray, style: .continuous)
-    )
-    .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
-    .padding(.bottom, 8)
   }
 
   // MARK: - 辅助计算与动作
@@ -531,6 +522,15 @@ struct ArtifactEditorView: View {
     } catch {
       loadError = error.localizedDescription
       isLoading = false
+    }
+  }
+
+  private var navigationTitleKey: LocalizedStringKey {
+    switch route {
+    case .create:
+      "新建 Artifact"
+    case .edit:
+      "Artifact 编辑"
     }
   }
 

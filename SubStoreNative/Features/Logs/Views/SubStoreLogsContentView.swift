@@ -75,7 +75,7 @@ struct SubStoreLogsContentView: View {
       }
       .subStoreContentReveal(value: store.loadState.skeletonVisualStage)
     }
-    .background(SubStorePalette.desk.ignoresSafeArea())
+    .deskGround()
     .navigationTitle("实时日志")
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbarContent }
@@ -207,9 +207,11 @@ struct SubStoreLogsContentView: View {
             .font(SubStoreTypography.icon(15, .semibold))
             .foregroundStyle(SubStorePalette.primaryInk)
             .frame(width: 38, height: 38)
-            .background(
-              SubStorePalette.primaryBg,
-              in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+            .subStoreCardMaterial(
+              in: RoundedRectangle(cornerRadius: 10, style: .continuous),
+              solidFill: SubStorePalette.primaryBg,
+              allowsNativeGlass: true,
+              interactive: true
             )
         }
         .buttonStyle(.plain)
@@ -259,14 +261,17 @@ struct SubStoreLogsContentView: View {
             )
             .padding(.horizontal, 11)
             .frame(height: 30)
-            .background(
-              store.autoRefreshInterval == .off ? SubStorePalette.card : SubStorePalette.primaryBg,
-              in: Capsule()
+            .subStoreCardMaterial(
+              in: Capsule(),
+              solidFill: store.autoRefreshInterval == .off ? SubStorePalette.card : SubStorePalette.primaryBg,
+              allowsNativeGlass: true,
+              interactive: true
             )
             .overlay {
-              if store.autoRefreshInterval == .off {
+              if store.autoRefreshInterval != .off {
                 Capsule()
-                  .strokeBorder(SubStorePalette.line, lineWidth: SubStoreMetrics.Size.hairline)
+                  .strokeBorder(SubStorePalette.control.opacity(0.32), lineWidth: SubStoreMetrics.Size.hairline)
+                  .allowsHitTesting(false)
               }
             }
           }
@@ -394,16 +399,21 @@ struct SubStoreLogsContentView: View {
         .fixedSize(horizontal: false, vertical: true)
     }
     .padding(12)
-    .background {
-      RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.option, style: .continuous)
-        .fill(isSelected ? SubStorePalette.selected : SubStorePalette.card)
-    }
+    .subStoreCardMaterial(
+      in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.option, style: .continuous),
+      solidFill: isSelected ? SubStorePalette.selected : SubStorePalette.card,
+      allowsNativeGlass: true
+    )
     .overlay {
-      RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.option, style: .continuous)
-        .strokeBorder(
-          isSelected ? SubStorePalette.control : SubStorePalette.line,
-          lineWidth: isSelected ? 1 : SubStoreMetrics.Size.hairline
-        )
+      if isSelected {
+        RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.option, style: .continuous)
+          .fill(SubStorePalette.primaryBg.opacity(0.28))
+          .overlay {
+            RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.option, style: .continuous)
+              .strokeBorder(SubStorePalette.control, lineWidth: 1)
+          }
+          .allowsHitTesting(false)
+      }
     }
     .contentShape(Rectangle())
     .onTapGesture {

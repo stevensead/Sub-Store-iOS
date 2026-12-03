@@ -77,9 +77,11 @@ struct FilePreviewView: View {
               .foregroundStyle(SubStorePalette.ink2)
               .padding(.horizontal, 10)
               .frame(height: 38)
-              .background(
-                SubStorePalette.selected,
-                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+              .subStoreCardMaterial(
+                in: RoundedRectangle(cornerRadius: 10, style: .continuous),
+                solidFill: SubStorePalette.selected,
+                allowsNativeGlass: true,
+                interactive: true
               )
           }
           .accessibilityLabel("切换代码高亮语言")
@@ -92,9 +94,11 @@ struct FilePreviewView: View {
               .font(SubStoreTypography.icon(15, .medium))
               .foregroundStyle(SubStorePalette.ink2)
               .frame(width: 38, height: 38)
-              .background(
-                SubStorePalette.selected,
-                in: RoundedRectangle(cornerRadius: 10, style: .continuous)
+              .subStoreCardMaterial(
+                in: RoundedRectangle(cornerRadius: 10, style: .continuous),
+                solidFill: SubStorePalette.selected,
+                allowsNativeGlass: true,
+                interactive: true
               )
           }
           .buttonStyle(.plain)
@@ -129,7 +133,7 @@ struct FilePreviewView: View {
           )
         }
       }
-      .background(SubStorePalette.desk.ignoresSafeArea())
+      .deskGround()
       .navigationTitle("文件预览 · \(selectedLanguage.title)")
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {

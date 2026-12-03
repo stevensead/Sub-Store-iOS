@@ -13,6 +13,7 @@ struct SubscriptionListView: View {
 
   private var store: SubscriptionsStore { tabStores.subscriptions }
   private var isTabActive: Bool { coordinator.isActive(logicalSection: .subscriptions) }
+  private var supportsArchive: Bool { appState.environment?.supportsArchive ?? true }
 
   @State private var activeSheet: ActiveSheet?
   @State private var pendingCreateRoute: SubscriptionsRoute?
@@ -135,6 +136,8 @@ struct SubscriptionListView: View {
             meta: item.meta
           ),
           reason: "移到归档后可随时从归档回收站恢复；永久删除无法撤销。",
+          legacyReason: "永久删除后无法撤销，请确认继续操作。",
+          supportsArchive: supportsArchive,
           onArchive: {
             delete(item, mode: .archive)
           },
@@ -143,21 +146,18 @@ struct SubscriptionListView: View {
           }
         )
       case .batch(let count):
-        SubStoreConfirmSheet.resourceDelete(
-          title: "批量删除订阅",
+        SubStoreConfirmSheet.destructive(
+          title: "永久删除订阅",
           subject: SubStoreConfirmSheet.Subject(
             icon: "square.stack.3d.up",
             name: "已选 \(count) 项订阅",
             meta: "单条与组合订阅"
           ),
-          reason: "移到归档后可随时从归档回收站恢复；永久删除这 \(count) 项订阅无法撤销。",
-          onArchive: {
-            deleteSelected(mode: .archive)
-          },
-          onDelete: {
-            deleteSelected(mode: .permanent)
-          }
-        )
+          reason: "将永久删除所选的 \(count) 项订阅，删除后无法恢复。",
+          confirmTitle: "永久删除"
+        ) {
+          deleteSelected(mode: .permanent)
+        }
       }
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -230,6 +230,7 @@ struct SubscriptionListView: View {
         }
       }
       .buttonStyle(.primary(.regular, pill: true))
+      .disabled(store.isRunningBatchOperation)
       .accessibilityIdentifier("完成订阅多选")
     } else if editMode.isEditing {
       Button("完成") {
@@ -491,6 +492,7 @@ struct SubscriptionListView: View {
 
     return Button {
       if store.isSelectionMode {
+        guard !store.isRunningBatchOperation else { return }
         store.toggleSelection(selectionKey)
       } else {
         openExportSheet(for: subscription)
@@ -512,40 +514,41 @@ struct SubscriptionListView: View {
       .equatable()
     }
     .buttonStyle(.plain)
+    .subStoreVaporizeRemoval(store.vaporizingKeys.contains(selectionKey))
     .accessibilityIdentifier("订阅资源-\(subscription.name)")
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       Button("复制链接", systemImage: "doc.on.doc") {
         copyDownloadLink(kind: .subscription, name: subscription.name)
       }
-      .tint(SubStorePalette.control)
+      .tint(SubStorePalette.swipeControl)
 
       if appState.environment?.supportsShare != false {
         Button("分享", systemImage: "square.and.arrow.up") {
           createShare(kind: .subscription, name: subscription.name)
         }
-        .tint(SubStorePalette.ok)
+        .tint(SubStorePalette.swipeSuccess)
       }
 
       Button("预览节点", systemImage: "eye") {
         preview(kind: .subscription, name: subscription.name)
       }
-      .tint(SubStorePalette.violet)
+      .tint(SubStorePalette.swipeViolet)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       Button("删除", systemImage: "trash") {
         pendingDeletion = .subscription(subscription)
       }
-      .tint(SubStorePalette.dangerStrong)
+      .tint(SubStorePalette.swipeDanger)
 
       Button("复制", systemImage: "plus.square.on.square") {
         clone(kind: .subscription, name: subscription.name)
       }
-      .tint(SubStorePalette.attention)
+      .tint(SubStorePalette.swipeAttention)
 
       Button("编辑", systemImage: "pencil") {
         activeSheet = .editor(.editSubscription(subscription.name))
       }
-      .tint(SubStorePalette.control)
+      .tint(SubStorePalette.swipeControl)
     }
     .contextMenu {
       subscriptionContextMenu(subscription)
@@ -570,6 +573,7 @@ struct SubscriptionListView: View {
 
     return Button {
       if store.isSelectionMode {
+        guard !store.isRunningBatchOperation else { return }
         store.toggleSelection(selectionKey)
       } else {
         openExportSheet(for: collection)
@@ -591,40 +595,41 @@ struct SubscriptionListView: View {
       .equatable()
     }
     .buttonStyle(.plain)
+    .subStoreVaporizeRemoval(store.vaporizingKeys.contains(selectionKey))
     .accessibilityIdentifier("组合订阅资源-\(collection.name)")
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       Button("复制链接", systemImage: "doc.on.doc") {
         copyDownloadLink(kind: .collection, name: collection.name)
       }
-      .tint(SubStorePalette.control)
+      .tint(SubStorePalette.swipeControl)
 
       if appState.environment?.supportsShare != false {
         Button("分享", systemImage: "square.and.arrow.up") {
           createShare(kind: .collection, name: collection.name)
         }
-        .tint(SubStorePalette.ok)
+        .tint(SubStorePalette.swipeSuccess)
       }
 
       Button("预览节点", systemImage: "eye") {
         preview(kind: .collection, name: collection.name)
       }
-      .tint(SubStorePalette.violet)
+      .tint(SubStorePalette.swipeViolet)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       Button("删除", systemImage: "trash") {
         pendingDeletion = .collection(collection)
       }
-      .tint(SubStorePalette.dangerStrong)
+      .tint(SubStorePalette.swipeDanger)
 
       Button("复制", systemImage: "plus.square.on.square") {
         clone(kind: .collection, name: collection.name)
       }
-      .tint(SubStorePalette.attention)
+      .tint(SubStorePalette.swipeAttention)
 
       Button("编辑", systemImage: "pencil") {
         activeSheet = .editor(.editCollection(collection.name))
       }
-      .tint(SubStorePalette.control)
+      .tint(SubStorePalette.swipeControl)
     }
     .contextMenu {
       collectionContextMenu(collection)
@@ -674,7 +679,12 @@ struct SubscriptionListView: View {
     Button("导出原始 JSON", systemImage: "curlybraces") {
       export(kind: .subscription, name: subscription.name, processed: false)
     }
-    Button("归档 / 删除", systemImage: "trash", role: .destructive) {
+    if supportsArchive {
+      Button("移到归档", systemImage: "archivebox") {
+        archiveWithUndo(kind: .subscription, name: subscription.name)
+      }
+    }
+    Button("永久删除", systemImage: "trash", role: .destructive) {
       pendingDeletion = .subscription(subscription)
     }
   }
@@ -717,7 +727,12 @@ struct SubscriptionListView: View {
     Button("导出原始 JSON", systemImage: "curlybraces") {
       export(kind: .collection, name: collection.name, processed: false)
     }
-    Button("归档 / 删除", systemImage: "trash", role: .destructive) {
+    if supportsArchive {
+      Button("移到归档", systemImage: "archivebox") {
+        archiveWithUndo(kind: .collection, name: collection.name)
+      }
+    }
+    Button("永久删除", systemImage: "trash", role: .destructive) {
       pendingDeletion = .collection(collection)
     }
   }
@@ -726,7 +741,10 @@ struct SubscriptionListView: View {
 
   @ViewBuilder
   private var selectionTray: some View {
-    if store.isSelectionMode {
+    if let progress = store.batchProgress {
+      SubStoreBatchProgressTray(progress: progress)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    } else if store.isSelectionMode {
       HStack(spacing: 8) {
         Button(store.isAllFilteredSelected ? "取消全选" : "全选") {
           store.toggleSelectAll()
@@ -736,6 +754,17 @@ struct SubscriptionListView: View {
         .accessibilityIdentifier("订阅多选全选")
 
         Spacer(minLength: 4)
+
+        if supportsArchive {
+          Button {
+            deleteSelected(mode: .archive)
+          } label: {
+            Label("归档", systemImage: "archivebox")
+          }
+          .buttonStyle(.primary(.regular))
+          .disabled(store.selectedCount == 0)
+          .accessibilityIdentifier("订阅多选归档")
+        }
 
         Button {
           pendingDeletion = .batch(count: store.selectedCount)

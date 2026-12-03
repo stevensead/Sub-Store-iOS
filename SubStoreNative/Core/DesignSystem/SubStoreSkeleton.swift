@@ -77,16 +77,33 @@ private struct SubStoreSkeletonShimmerModifier: ViewModifier {
   }
 }
 
-/// 单个骨架占位块（自动应用圆角与扫光动画）。
+/// 单个骨架占位块（自动应用圆角与扫光动画；液态玻璃/流光下使用纯净中性透明占位，告别脏灰）。
 struct SubStoreSkeletonBlock: View {
   var width: CGFloat?
   var height: CGFloat
   var cornerRadius: CGFloat = 6
 
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+  private var usesVibrantFill: Bool {
+    guard !reduceTransparency else { return false }
+    let material = preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+    let backdrop = preferences?.backdropMode ?? SubStoreThemeRuntime.snapshot.backdrop
+    return material != .solid || backdrop.isThemed
+  }
+
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
+    let fill: Color =
+      if usesVibrantFill {
+        colorScheme == .dark ? Color.white.opacity(0.10) : Color.black.opacity(0.07)
+      } else {
+        SubStorePalette.skeletonBase
+      }
     shape
-      .fill(SubStorePalette.skeletonBase)
+      .fill(fill)
       .frame(width: width, height: height)
       .frame(maxWidth: width == nil ? .infinity : nil, alignment: .leading)
       .modifier(SubStoreSkeletonShimmerModifier())
@@ -263,7 +280,7 @@ struct SubStoreSettingsDeskSkeleton: View {
       .padding(.bottom, SubStoreMetrics.Spacing.tabBottomClearance)
     }
     .scrollDisabled(true)
-    .background(SubStorePalette.desk.ignoresSafeArea())
+    .deskGround()
     .subStoreScrollEdgeSoftBottom()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel("正在加载设置")
@@ -298,7 +315,7 @@ struct SubStoreFormDeskSkeleton: View {
       .padding(.bottom, 32)
     }
     .scrollDisabled(true)
-    .background(SubStorePalette.desk.ignoresSafeArea())
+    .deskGround()
     .accessibilityElement(children: .ignore)
     .accessibilityLabel(accessibilityLabelText)
   }

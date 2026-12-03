@@ -4,6 +4,8 @@ import SwiftUI
 /// 按下瞬间滑块拉宽膨胀，iOS 26 呈现液态玻璃透镜，支持跟手拖动与弹簧回弹，完整尊重无障碍与减弱动态效果。
 struct SoftSwitch: View {
   @Binding var on: Bool
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.colorScheme) private var colorScheme
   @Environment(\.isEnabled) private var isEnabled
   @Environment(\.controlSize) private var controlSize
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -32,6 +34,7 @@ struct SoftSwitch: View {
   private var progress: Double { travel > 0 ? offsetX / travel : (on ? 1 : 0) }
 
   var body: some View {
+    let _ = preferences?.themeRevision
     let trackRadius: CGFloat = small ? 7.5 : SubStoreMetrics.Radius.switchTrack
     let knobRadius: CGFloat =
       (pressed && !reduceMotion)
@@ -82,12 +85,22 @@ struct SoftSwitch: View {
       .sensoryFeedback(.selection, trigger: flips)
   }
 
+  private var knobFillColor: Color {
+    let palette = preferences?.themePalette ?? SubStoreThemeRuntime.snapshot.palette
+    // 深色曜石纯黑白开启态轨道为银白，滑块自动切为深曜石炭黑以保障高对比度。
+    if on && colorScheme == .dark && palette == .system {
+      return Color(hex: 0x18181B)
+    }
+    return SubStorePalette.switchKnob
+  }
+
   @ViewBuilder
   private func thumbView(knob: RoundedRectangle) -> some View {
     let expanding = pressed && !reduceMotion
+    let knobColor = knobFillColor
     if !reduceTransparency, #available(iOS 26.0, *) {
       knob
-        .fill(SubStorePalette.switchKnob.opacity(expanding ? 0.14 : 1))
+        .fill(knobColor.opacity(expanding ? 0.14 : 1))
         .frame(width: thumbWidth, height: expanding ? height + 4 : height - inset * 2)
         .glassEffect(expanding ? .clear : .identity, in: knob)
         .shadow(
@@ -96,9 +109,9 @@ struct SoftSwitch: View {
           y: expanding ? 2 : 1
         )
     } else {
-      // iOS 18–25 或降低透明度下保持高对比实体白块并轻微拉宽，避免滑块消失。
+      // iOS 18–25 或降低透明度下保持高对比实体滑块并轻微拉宽，避免滑块消失。
       knob
-        .fill(SubStorePalette.switchKnob)
+        .fill(knobColor)
         .frame(width: thumbWidth, height: expanding ? height + 2 : height - inset * 2)
         .shadow(
           color: expanding ? SubStorePalette.switchPressedShadow : SubStorePalette.switchShadow,

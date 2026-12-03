@@ -203,6 +203,95 @@ struct ArtifactServiceTests {
     #expect(summary.outcome == .canceled)
     #expect(summary.message == "同步已取消")
   }
+
+  @Test @MainActor
+  func 同步多选支持全选与批量归档并退出多选() async throws {
+    let baseURL = try #require(URL(string: "https://example.com"))
+    let client = InMemoryArtifactsAPIClient()
+    let store = ArtifactsStore()
+    store.configure(client: client, baseURL: baseURL)
+    await store.load(force: true)
+
+    #expect(store.artifacts.count == 2)
+    store.isSelectionMode = true
+    store.toggleSelectAll()
+    #expect(store.isAllFilteredSelected)
+    #expect(store.selectedCount == 2)
+
+    store.toggleSelectAll()
+    #expect(!store.isAllFilteredSelected)
+    #expect(store.selectedCount == 0)
+
+    let first = try #require(store.artifacts.first)
+    store.toggleSelection(first)
+    let archived = await store.deleteSelected(mode: .archive)
+
+    #expect(archived == 1)
+    #expect(!store.isSelectionMode)
+    #expect(store.selectedCount == 0)
+    #expect(store.artifacts.map(\.name) == ["clash.yaml"])
+    #expect(store.writeState == .succeeded("已归档 1 项同步产物"))
+  }
+}
+
+private actor InMemoryArtifactsAPIClient: APIClient {
+  private var artifacts: [Artifact] = [
+    Artifact(name: "stash.yaml", type: .collection, source: "A", platform: .stash, sync: true),
+    Artifact(name: "clash.yaml", type: .subscription, source: "B", platform: .clash, sync: false),
+  ]
+
+  func send<Response: Sendable>(
+    _ endpoint: Endpoint<Response>,
+    baseURL: URL
+  ) async throws -> Response {
+    let response = HTTPURLResponse(
+      url: baseURL,
+      statusCode: 200,
+      httpVersion: "HTTP/1.1",
+      headerFields: nil
+    )!
+    let encoder = JSONEncoder()
+    switch (endpoint.method, endpoint.pathSegments) {
+    case (.get, ["api", "artifacts"]):
+      let data = try encoder.encode(ArtifactTestEnvelope(status: "success", data: artifacts))
+      return try endpoint.decode(data, response)
+    case (.delete, let segments)
+      where segments.count == 3 && segments[0] == "api" && segments[1] == "artifact":
+      let name = segments[2]
+      let removed = artifacts.first { $0.name == name } ?? Artifact(name: name)
+      artifacts.removeAll { $0.name == name }
+      let payload = ArtifactDeleteEnvelope(
+        status: "success",
+        data: ArtifactDeletePayload(
+          artifact: removed,
+          remote: ArtifactRemotePayload(attempted: false, status: "not_attempted")
+        )
+      )
+      return try endpoint.decode(try encoder.encode(payload), response)
+    default:
+      return try endpoint.decode(Data(#"{"status":"success","data":[]}"#.utf8), response)
+    }
+  }
+}
+
+private struct ArtifactTestEnvelope<T: Encodable>: Encodable {
+  let status: String
+  let data: T
+}
+
+private struct ArtifactDeleteEnvelope: Encodable {
+  let status: String
+  let data: ArtifactDeletePayload
+}
+
+private struct ArtifactDeletePayload: Encodable {
+  let artifact: Artifact
+  let remote: ArtifactRemotePayload
+}
+
+private struct ArtifactRemotePayload: Encodable {
+  let attempted: Bool
+  let status: String
 }
 
 private actor CancellableArtifactSyncClient: APIClient {

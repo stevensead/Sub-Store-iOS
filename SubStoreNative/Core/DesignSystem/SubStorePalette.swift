@@ -1,9 +1,42 @@
 import SwiftUI
 import UIKit
+import os
 
 /// Sub-Store 语义色彩系统（Light / Dark 双模式动态解析）。
 /// 业务与组件视图严禁硬编码 `.black` / `.white` / `.blue` / `.gray`，所有颜色均由此处统一导出。
 nonisolated enum SubStorePalette {
+  /// 主题/通透态颜色实例缓存：同一快照复用同一 `Color`，切换主题或材质后立即返回全新实例，彻底避免 SwiftUI diff 判等跳过 GPU 图层重绘导致新旧强调色混杂。
+  private struct DynamicColorCacheKey: Hashable, Sendable {
+    let slot: String
+    let palette: SubStoreThemePalette
+    let translucent: Bool
+  }
+
+  private static let dynamicColorCache = OSAllocatedUnfairLock(initialState: [DynamicColorCacheKey: Color]())
+
+  private static func cachedThemeColor(
+    _ slot: String,
+    tracksTranslucent: Bool = false,
+    builder: @escaping @Sendable (SubStoreThemePalette, Bool, Bool) -> UIColor
+  ) -> Color {
+    let snapshot = SubStoreThemeRuntime.snapshot
+    let palette = snapshot.palette
+    let translucent = tracksTranslucent ? (snapshot.backdrop.isThemed || snapshot.material != .solid) : false
+    let key = DynamicColorCacheKey(slot: slot, palette: palette, translucent: translucent)
+    return dynamicColorCache.withLock { cache in
+      if let existing = cache[key] {
+        return existing
+      }
+      let color = Color(
+        uiColor: UIColor { @Sendable traits in
+          builder(palette, translucent, traits.userInterfaceStyle == .dark)
+        }
+      )
+      cache[key] = color
+      return color
+    }
+  }
+
   // MARK: - 表面 (Surfaces)
 
   /// 列表与工作台平铺底色。
@@ -12,10 +45,25 @@ nonisolated enum SubStorePalette {
   static let desk = Color(light: 0xF6F6F7, dark: 0x0E0E10)
   /// 表单分组卡片、弹窗卡、输入卡底色。
   static let card = Color(light: 0xFFFFFF, dark: 0x212124)
-  /// Chip、Segmented 轨道、SearchField、Quiet 按钮下沉底色。
-  static let subtle = Color(light: 0xF4F4F5, dark: 0x2A2A2D)
-  /// Segmented 选中滑块、悬浮 MenuCard 抬升底色。
-  static let raised = Color(light: 0xFFFFFF, dark: 0x333336)
+  /// Chip、Segmented 轨道、SearchField、Quiet 按钮下沉底色（液态玻璃/流光下自动切为通透 Alpha 槽，避免实心死灰）。
+  static var subtle: Color {
+    adaptiveTone(
+      "subtle",
+      lightSolid: 0xF4F4F5,
+      darkSolid: 0x2A2A2D,
+      lightBlackAlpha: 0.06,
+      darkWhiteAlpha: 0.11
+    )
+  }
+  /// Segmented 选中滑块、悬浮 MenuCard 抬升底色（液态玻璃/流光下自动切为轻透亮白滑块）。
+  static var raised: Color {
+    cachedThemeColor("raised", tracksTranslucent: true) { _, translucent, dark in
+      if translucent {
+        return UIColor.white.withAlphaComponent(dark ? 0.22 : 0.84)
+      }
+      return UIColor(hex: dark ? 0x333336 : 0xFFFFFF)
+    }
+  }
   /// 按压态底色。
   static let hover = Color(light: 0x000000, 0.04, dark: 0xFFFFFF, 0.06)
   /// 选中态底色。
@@ -29,20 +77,85 @@ nonisolated enum SubStorePalette {
   /// 浮层与菜单背景遮罩。
   static let scrim = Color(light: 0x10161E, 0.32, dark: 0x000000, 0.52)
 
-  // MARK: - 文字 (Typography)
+  // MARK: - 文字 (Typography · 液态玻璃/流光画布自动切为纯净 Alpha 透明层级，消除脏灰感)
 
-  /// 主文字（柔和炭黑，拒绝纯黑 `#000000`）。
-  static let ink = Color(light: 0x1F1F1F, dark: 0xE9E9EA)
+  /// 主文字（纯色模式柔和炭黑，液态玻璃/流光模式纯黑白高对比透明层级）。
+  static var ink: Color {
+    adaptiveTone(
+      "ink",
+      lightSolid: 0x1F1F1F,
+      darkSolid: 0xE9E9EA,
+      lightBlackAlpha: 0.90,
+      darkWhiteAlpha: 0.96
+    )
+  }
   /// 次文字、表单右侧值、次按钮文字。
-  static let ink2 = Color(light: 0x5C5C5C, dark: 0xABABAD)
+  static var ink2: Color {
+    adaptiveTone(
+      "ink2",
+      lightSolid: 0x5C5C5C,
+      darkSolid: 0xABABAD,
+      lightBlackAlpha: 0.68,
+      darkWhiteAlpha: 0.78
+    )
+  }
   /// 分组标题、脚注、时间戳、元信息。
-  static let ink3 = Color(light: 0x6E6E6E, dark: 0x98989B)
+  static var ink3: Color {
+    adaptiveTone(
+      "ink3",
+      lightSolid: 0x6E6E6E,
+      darkSolid: 0x98989B,
+      lightBlackAlpha: 0.52,
+      darkWhiteAlpha: 0.62
+    )
+  }
   /// 占位符、右箭头、最弱辅助文字。
-  static let faint = Color(light: 0x9A9A9A, dark: 0x77777A)
+  static var faint: Color {
+    adaptiveTone(
+      "faint",
+      lightSolid: 0x9A9A9A,
+      darkSolid: 0x77777A,
+      lightBlackAlpha: 0.34,
+      darkWhiteAlpha: 0.42
+    )
+  }
   /// 禁用态文字。
-  static let disabled = Color(light: 0xB0B0B0, dark: 0x5E5E62)
+  static var disabled: Color {
+    adaptiveTone(
+      "disabled",
+      lightSolid: 0xB0B0B0,
+      darkSolid: 0x5E5E62,
+      lightBlackAlpha: 0.28,
+      darkWhiteAlpha: 0.32
+    )
+  }
   /// 静止线框图标色。
-  static let iconInk = Color(light: 0x636363, dark: 0xA5A5A7)
+  static var iconInk: Color {
+    adaptiveTone(
+      "iconInk",
+      lightSolid: 0x636363,
+      darkSolid: 0xA5A5A7,
+      lightBlackAlpha: 0.64,
+      darkWhiteAlpha: 0.78
+    )
+  }
+
+  private static func adaptiveTone(
+    _ slot: String,
+    lightSolid: UInt32,
+    darkSolid: UInt32,
+    lightBlackAlpha: CGFloat,
+    darkWhiteAlpha: CGFloat
+  ) -> Color {
+    cachedThemeColor(slot, tracksTranslucent: true) { _, translucent, dark in
+      if translucent {
+        return dark
+          ? UIColor.white.withAlphaComponent(darkWhiteAlpha)
+          : UIColor.black.withAlphaComponent(lightBlackAlpha)
+      }
+      return UIColor(hex: dark ? darkSolid : lightSolid)
+    }
+  }
 
   // MARK: - 线框 (Hairlines)
 
@@ -66,24 +179,79 @@ nonisolated enum SubStorePalette {
   /// Toast 胶囊高亮操作文字与深色强调面上的纯白文字。
   static let onAccent = Color(hex: 0xFFFFFF)
 
-  // MARK: - 控制蓝 (Controls)
+  // MARK: - 控制强调色 (Controls · 随主题配色动态解析，切换配色立即产出新 Color 实例避免旧色残影)
 
-  /// 勾选、选中态、高亮强调蓝。
-  static let control = Color(light: 0x0060E2, dark: 0x5B9AFF)
-  /// 选中选项轻蓝底色。
-  static let controlTint = Color(light: 0x0060E2, 0.07, dark: 0x5B9AFF, 0.11)
-  /// `.primary` 轻盈淡蓝主按钮背景（深色模式提升填充饱满度，与次级按钮清晰拉开主次层级）。
-  static let primaryBg = Color(light: 0x0060E2, 0.09, dark: 0x3582FF, 0.32)
-  /// `.primary` 轻盈淡蓝主按钮文字（深色模式高明度蓝白字，保障 AAA 级可读性）。
-  static let primaryInk = Color(light: 0x0A59CC, dark: 0xD6E7FF)
+  /// 勾选、选中态、高亮强调色（默认外观采用曜石纯黑白，切换主题后自动联动）。
+  static var control: Color {
+    cachedThemeColor("control") { palette, _, dark in
+      palette.resolvedControlUIColor(dark: dark)
+    }
+  }
+  /// 选中选项轻强调底色。
+  static var controlTint: Color {
+    cachedThemeColor("controlTint") { palette, _, dark in
+      palette.resolvedControlUIColor(dark: dark).withAlphaComponent(dark ? 0.13 : 0.08)
+    }
+  }
+  /// `.primary` 轻盈主按钮与图标砖底色（默认外观为极简中性微灰，彩色主题为柔和主题淡底）。
+  static var primaryBg: Color {
+    cachedThemeColor("primaryBg") { palette, _, dark in
+      if palette == .system {
+        return dark
+          ? UIColor.white.withAlphaComponent(0.13)
+          : UIColor(hex: 0x18181B).withAlphaComponent(0.08)
+      }
+      return palette.resolvedControlUIColor(dark: dark).withAlphaComponent(dark ? 0.28 : 0.11)
+    }
+  }
+  /// `.primary` 轻盈主按钮与图标砖文字色。
+  static var primaryInk: Color {
+    cachedThemeColor("primaryInk") { palette, _, dark in
+      palette.resolvedPrimaryButtonInk(dark: dark)
+    }
+  }
   /// `.primary` 按钮深色模式发丝提亮边（浅色透明保持清透风格）。
-  static let primaryBorder = Color(light: 0x0060E2, 0.0, dark: 0x6AA5FF, 0.34)
-  /// `SoftSwitch` 开启轨道色。
-  static let switchOn = Color(light: 0x3C85E9, dark: 0x4D8DFF)
+  static var primaryBorder: Color {
+    cachedThemeColor("primaryBorder") { palette, _, dark in
+      guard dark else { return UIColor.clear }
+      if palette == .system {
+        return UIColor.white.withAlphaComponent(0.20)
+      }
+      return palette.resolvedControlUIColor(dark: true).withAlphaComponent(0.36)
+    }
+  }
+  /// `SoftSwitch` 开启轨道色（默认外观为曜石炭黑/银白极简开关）。
+  static var switchOn: Color {
+    cachedThemeColor("switchOn") { palette, _, dark in
+      if palette == .system {
+        return UIColor(hex: dark ? 0xE4E4E7 : 0x27272A)
+      }
+      return palette.resolvedControlUIColor(dark: dark)
+    }
+  }
   /// `SoftSwitch` 关闭轨道色。
   static let track = Color(light: 0xD5DAE1, dark: 0x3A424D)
   /// `SoftSwitch` 实体滑块色。
   static let switchKnob = Color(hex: 0xFFFFFF)
+
+  // MARK: - 滑动操作与纯白前景专用底色 (Swipe Actions · 永远衬托系统纯白图标)
+
+  /// 滑动操作主强调色（复制链接、编辑、恢复、立即同步、参与预览等，全 15 套主题浅/深色均保证纯白图标高对比度）。
+  static var swipeControl: Color {
+    cachedThemeColor("swipeControl") { palette, _, dark in
+      palette.resolvedSwipeActionUIColor(dark: dark)
+    }
+  }
+  /// 滑动操作中性色（复制 JSON 等，深浅色均保持沉稳石墨灰衬托纯白图标）。
+  static let swipeNeutral = Color(light: 0x525660, dark: 0x4E535D)
+  /// 滑动操作成功绿（分享等）。
+  static let swipeSuccess = Color(light: 0x1E8E5E, dark: 0x248A5E)
+  /// 滑动操作紫罗兰（预览、二维码、远程直链等）。
+  static let swipeViolet = Color(light: 0x6D4FB8, dark: 0x6F54B8)
+  /// 滑动操作暖橘（克隆复制等）。
+  static let swipeAttention = Color(light: 0xC85519, dark: 0xC96224)
+  /// 滑动操作高危红（删除等）。
+  static let swipeDanger = Color(light: 0xD63B36, dark: 0xCF443F)
 
   // MARK: - 注意 / 品牌橙 (Attention)
 
@@ -129,8 +297,15 @@ nonisolated enum SubStorePalette {
 
   // MARK: - 配额 / 延迟 (Limits & Rings)
 
-  /// 配额 `<70%` 蓝。
-  static let limitOk = Color(light: 0x2A78D6, dark: 0x3987E5)
+  /// 配额 `<70%` 正常强调色（随当前主题联动，默认外观为克制炭黑/银灰）。
+  static var limitOk: Color {
+    cachedThemeColor("limitOk") { palette, _, dark in
+      if palette == .system {
+        return UIColor(hex: dark ? 0xD4D4D8 : 0x27272A)
+      }
+      return palette.resolvedControlUIColor(dark: dark)
+    }
+  }
   /// 配额 `70–89%` 琥珀。
   static let limitWarn = Color(light: 0xE5A000, dark: 0xD4A017)
   /// 配额 `>=90%` 红。
@@ -142,8 +317,17 @@ nonisolated enum SubStorePalette {
 
   /// 卡片进度背景未填充底色：浅色 `subtle`（`#F4F4F5`），深色 `card`（`#212124`）。
   static let progressCardBase = Color(light: 0xF4F4F5, dark: 0x212124)
-  /// 卡片进度填充（剩余 > 30%）：浅色清透冰蓝，深色低饱和柔和雾霾蓝。
-  static let progressFillOk = Color(light: 0x0060E2, 0.12, dark: 0x5B9AFF, 0.26)
+  /// 卡片进度填充（剩余 > 30%）：随当前主题强调色动态联动，默认外观为柔和中性微灰。
+  static var progressFillOk: Color {
+    cachedThemeColor("progressFillOk") { palette, _, dark in
+      if palette == .system {
+        return dark
+          ? UIColor.white.withAlphaComponent(0.15)
+          : UIColor(hex: 0x18181B).withAlphaComponent(0.08)
+      }
+      return palette.resolvedControlUIColor(dark: dark).withAlphaComponent(dark ? 0.26 : 0.13)
+    }
+  }
   /// 卡片进度填充（剩余 15%–30%）：柔和琥珀浅底。
   static let progressFillWarn = Color(light: 0xE5A000, 0.16, dark: 0xD4A017, 0.24)
   /// 卡片进度填充（剩余 < 15%）：柔和警示红浅底。
@@ -195,18 +379,50 @@ nonisolated enum SubStorePalette {
   static let glassDarkOverlayShadow = Color(light: 0x000000, 0.35, dark: 0x000000, 0.45)
 
   /// 图标回退首字 Tile 的柔和暖灰/语义色序列。
-  static let fallbackTileTints: [(bg: Color, fg: Color)] = [
-    (primaryBg, primaryInk),
-    (successTint, success),
-    (attentionTint, attention),
-    (violetTint, violet),
-    (warningTint, warning),
-    (infoTint, info),
-  ]
+  static var fallbackTileTints: [(bg: Color, fg: Color)] {
+    [
+      (primaryBg, primaryInk),
+      (successTint, success),
+      (attentionTint, attention),
+      (violetTint, violet),
+      (warningTint, warning),
+      (infoTint, info),
+    ]
+  }
 
   /// 按 SwiftUI `ColorScheme` 显式解析的 TabBar 选中强调色（静态 RGB，规避 iOS 26 Liquid Glass TabBar 下 `UIColor` 动态回调深色 trait 反置）。
-  static func tabBarSelectionTint(for colorScheme: ColorScheme) -> Color {
-    colorScheme == .dark ? Color(hex: 0x5B9AFF) : Color(hex: 0x0060E2)
+  static func tabBarSelectionTint(
+    for colorScheme: ColorScheme,
+    palette: SubStoreThemePalette = SubStoreThemeRuntime.snapshot.palette
+  ) -> Color {
+    let dark = colorScheme == .dark
+    return Color(uiColor: palette.resolvedControlUIColor(dark: dark))
+  }
+
+  /// 实心强调色上的高对比前景文字色（深墨或纯白）。
+  static func onControlInk(
+    for colorScheme: ColorScheme,
+    palette: SubStoreThemePalette = SubStoreThemeRuntime.snapshot.palette
+  ) -> Color {
+    let bg = palette.resolvedControlUIColor(dark: colorScheme == .dark)
+    return Color(uiColor: SubStoreThemePalette.contrastInk(on: bg))
+  }
+
+  /// 实心筛选胶囊选中态底色（15 套主题均稳重饱满，兼顾浅/深色辨识度）。
+  static func solidChipBackground(
+    for colorScheme: ColorScheme,
+    palette: SubStoreThemePalette = SubStoreThemeRuntime.snapshot.palette
+  ) -> Color {
+    Color(uiColor: palette.resolvedSolidChipUIColor(dark: colorScheme == .dark))
+  }
+
+  /// 实心筛选胶囊选中态文字色（抹茶绿、青黛绿、樱花粉等均呈现清晰锐利纯白字）。
+  static func onSolidChipInk(
+    for colorScheme: ColorScheme,
+    palette: SubStoreThemePalette = SubStoreThemeRuntime.snapshot.palette
+  ) -> Color {
+    let bg = palette.resolvedSolidChipUIColor(dark: colorScheme == .dark)
+    return Color(uiColor: SubStoreThemePalette.contrastInk(on: bg))
   }
 
   // MARK: - UIKit 动态色（TabBar iOS 18–25 回退与 UIKit 控件对齐）
@@ -215,9 +431,10 @@ nonisolated enum SubStorePalette {
   static let uiInk = UIColor { @Sendable traits in
     traits.userInterfaceStyle == .dark ? UIColor(hex: 0xE9E9EA) : UIColor(hex: 0x1F1F1F)
   }
-  /// 动态解析的控制强调蓝（iOS 18–25 TabBar 选中态）。
+  /// 动态解析的控制强调色（iOS 18–25 TabBar 选中态）。
   static let uiControl = UIColor { @Sendable traits in
-    traits.userInterfaceStyle == .dark ? UIColor(hex: 0x5B9AFF) : UIColor(hex: 0x0060E2)
+    let dark = traits.userInterfaceStyle == .dark
+    return SubStoreThemeRuntime.snapshot.palette.resolvedControlUIColor(dark: dark)
   }
   /// 动态解析的次级辅助灰色（TabBar 未选中态标题与 UIKit 占位符）。
   static let uiInk3 = UIColor { @Sendable traits in

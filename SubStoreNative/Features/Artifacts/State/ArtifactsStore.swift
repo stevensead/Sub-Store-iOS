@@ -40,6 +40,8 @@ final class ArtifactsStore {
 
   private(set) var loadState: LoadState = .idle
   private(set) var writeState: WriteState = .ready
+  private(set) var batchProgress: BatchOperationProgress?
+  private(set) var vaporizingNames = Set<String>()
   private(set) var syncState: SyncState = .idle
   private(set) var artifacts: [Artifact] = []
   private(set) var subscriptions: [Subscription] = []
@@ -49,6 +51,8 @@ final class ArtifactsStore {
   private(set) var needsReload = false
   var searchText = ""
   var listFilter: ListFilter = .all
+  var isSelectionMode = false
+  var selectedNames = Set<String>()
 
   var selectedTag: String? {
     get {
@@ -102,9 +106,49 @@ final class ArtifactsStore {
     !searchText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || listFilter != .all
   }
 
+  var selectedCount: Int {
+    selectedNames.count
+  }
+
+  var isRunningBatchOperation: Bool {
+    batchProgress != nil
+  }
+
+  var visibleSelectionNames: Set<String> {
+    Set(filteredArtifacts.map(\.name))
+  }
+
+  var isAllFilteredSelected: Bool {
+    let visible = visibleSelectionNames
+    return !visible.isEmpty && visible.isSubset(of: selectedNames)
+  }
+
   func clearFilters() {
     searchText = ""
     listFilter = .all
+  }
+
+  func toggleSelection(_ artifact: Artifact) {
+    if selectedNames.contains(artifact.name) {
+      selectedNames.remove(artifact.name)
+    } else {
+      selectedNames.insert(artifact.name)
+    }
+  }
+
+  func toggleSelectAll() {
+    let visible = visibleSelectionNames
+    guard !visible.isEmpty else { return }
+    if visible.isSubset(of: selectedNames) {
+      selectedNames.subtract(visible)
+    } else {
+      selectedNames.formUnion(visible)
+    }
+  }
+
+  func exitSelectionMode() {
+    selectedNames.removeAll()
+    isSelectionMode = false
   }
 
   var cloudRepositoryURL: URL? {
@@ -133,6 +177,10 @@ final class ArtifactsStore {
     subscriptions = []
     collections = []
     files = []
+    isSelectionMode = false
+    selectedNames.removeAll()
+    vaporizingNames.removeAll()
+    batchProgress = nil
     loadState = .idle
     writeState = .ready
     syncState = .idle
@@ -211,6 +259,7 @@ final class ArtifactsStore {
       self.files = (try? await files) ?? []
       loadedContextID = currentContextID
       needsReload = false
+      pruneSelection()
       updateEmptyState()
     } catch is CancellationError {
       if hadLoadedBefore {
@@ -291,9 +340,12 @@ final class ArtifactsStore {
         mode: mode,
         baseURL: baseURL
       )
-      withAnimation(.snappy(duration: 0.22)) {
+      vaporizingNames.insert(name)
+      try? await Task.sleep(for: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+      withAnimation(SubStoreRemovalMotion.collapseAnimation) {
         artifacts.removeAll { $0.name == name }
       }
+      vaporizingNames.remove(name)
       updateEmptyState()
       writeState = remoteDeleteState(result.remote, mode: mode)
       guard mode == .archive else { return nil }
@@ -310,6 +362,114 @@ final class ArtifactsStore {
       writeState = .failed(error.localizedDescription)
       return nil
     }
+  }
+
+  /// 批量归档或永久删除当前选中的同步产物，逐条回报进度并在结束后自动退出多选模式。
+  @discardableResult
+  func deleteSelected(mode: DeleteMode) async -> Int {
+    guard !isRunningBatchOperation else { return 0 }
+    let selected = artifacts.filter { selectedNames.contains($0.name) }
+    guard !selected.isEmpty else { return 0 }
+
+    writeState = .submitting
+    guard let baseURL, let artifactService else {
+      writeState = .failed("尚未连接后端")
+      return 0
+    }
+
+    let progressTitle = mode == .archive ? "正在归档同步产物…" : "正在永久删除同步产物…"
+    let progressStyle: BatchOperationProgress.Style = mode == .archive ? .primary : .danger
+    let clock = ContinuousClock()
+    var pendingCollapse: [(name: String, readyAt: ContinuousClock.Instant)] = []
+    let total = selected.count
+    var completed = 0
+    var succeeded = 0
+    var remoteFailedCount = 0
+
+    func flushReadyRemovals(forceAll: Bool) {
+      let now = clock.now
+      let readyNames = pendingCollapse.filter { forceAll || $0.readyAt <= now }.map(\.name)
+      guard !readyNames.isEmpty else { return }
+      let readySet = Set(readyNames)
+      pendingCollapse.removeAll { readySet.contains($0.name) }
+      withAnimation(SubStoreRemovalMotion.collapseAnimation) {
+        artifacts.removeAll { readySet.contains($0.name) }
+      }
+      vaporizingNames.subtract(readySet)
+    }
+
+    defer {
+      batchProgress = nil
+      vaporizingNames.removeAll()
+    }
+
+    for artifact in selected {
+      batchProgress = BatchOperationProgress(
+        actionTitle: progressTitle,
+        completed: completed,
+        total: total,
+        currentItemName: artifact.displayTitle,
+        style: progressStyle
+      )
+      do {
+        let result = try await artifactService.delete(
+          name: artifact.name,
+          mode: mode,
+          baseURL: baseURL
+        )
+        succeeded += 1
+        if result.remote.status == .failed {
+          remoteFailedCount += 1
+        }
+        vaporizingNames.insert(artifact.name)
+        selectedNames.remove(artifact.name)
+        pendingCollapse.append((
+          name: artifact.name,
+          readyAt: clock.now.advanced(by: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+        ))
+      } catch {
+        // 单条失败不中断剩余批量操作
+      }
+      flushReadyRemovals(forceAll: false)
+      completed += 1
+      batchProgress = BatchOperationProgress(
+        actionTitle: progressTitle,
+        completed: completed,
+        total: total,
+        currentItemName: artifact.displayTitle,
+        style: progressStyle
+      )
+    }
+
+    if let latestReady = pendingCollapse.map(\.readyAt).max() {
+      let remaining = clock.now.duration(to: latestReady)
+      if remaining > .zero {
+        try? await Task.sleep(for: remaining)
+      }
+      flushReadyRemovals(forceAll: true)
+    }
+
+    selectedNames.removeAll()
+    isSelectionMode = false
+    updateEmptyState()
+
+    let actionLabel = mode == .archive ? "已归档" : "已永久删除"
+    if succeeded == selected.count {
+      if remoteFailedCount > 0 {
+        writeState = .succeeded("\(actionLabel) \(succeeded) 项同步产物（其中 \(remoteFailedCount) 项远端文件清理失败）")
+      } else {
+        writeState = .succeeded("\(actionLabel) \(succeeded) 项同步产物")
+      }
+    } else {
+      writeState = .failed("批量处理完成：成功 \(succeeded) 项，失败 \(selected.count - succeeded) 项")
+    }
+    return succeeded
+  }
+
+  private func pruneSelection() {
+    guard !selectedNames.isEmpty else { return }
+    let validNames = Set(artifacts.map(\.name))
+    selectedNames.formIntersection(validNames)
   }
 
   @discardableResult

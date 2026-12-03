@@ -11,6 +11,7 @@ struct ArchiveListView: View {
   @State private var snapshotEntry: ArchiveEntry?
   @State private var pendingAction: ArchiveAction?
   @State private var editMode = EditMode.inactive
+  @State private var collapsedTypes = Set<ArchiveItemType>()
 
   var body: some View {
     @Bindable var store = store
@@ -133,6 +134,7 @@ struct ArchiveListView: View {
           }
         }
         .fontWeight(.semibold)
+        .disabled(store.isRunningBatchOperation)
       } else if editMode.isEditing {
         Button("完成") {
           withAnimation(.snappy) {
@@ -167,26 +169,24 @@ struct ArchiveListView: View {
     @Bindable var store = store
     return List {
       VStack(alignment: .leading, spacing: 12) {
-        SubStoreSearchField("搜索归档名称或备注", text: $store.searchText)
+        SubStoreSegmented(
+          selection: $store.selectedCategory,
+          options: ArchivesStore.CategoryTab.allCases
+        ) { tab in
+          Text(verbatim: tab.title)
+        }
+        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+        .accessibilityIdentifier("归档分类分段切换")
+
+        SubStoreSearchField(
+          LocalizedStringKey(store.selectedCategory.searchPlaceholder),
+          text: $store.searchText
+        )
           .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
           .accessibilityIdentifier("搜索归档")
 
-        if !store.tags.isEmpty {
-          ScrollView(.horizontal) {
-            HStack(spacing: 8) {
-              SubStoreFilterChip("全部", selected: store.selectedTag == nil) {
-                store.selectedTag = nil
-              }
-              ForEach(store.tags, id: \.self) { tag in
-                SubStoreFilterChip(verbatim: tag, selected: store.selectedTag == tag) {
-                  store.selectedTag = tag
-                }
-              }
-            }
-            .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-            .padding(.vertical, 2)
-          }
-          .scrollIndicators(.hidden)
+        if store.hasCategoryFilterChips {
+          filterChipsRow
         }
       }
       .padding(.top, 8)
@@ -203,11 +203,25 @@ struct ArchiveListView: View {
         .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
         .padding(.top, 16)
         .plainRow()
+      } else if store.categoryEntries.isEmpty {
+        EmptyStateCard(
+          systemImage: "archivebox",
+          title: LocalizedStringKey(store.selectedCategory.emptyTitle),
+          message: "当前分类下还没有已归档内容，可切换其他分类查看。",
+          tone: .neutral,
+          actionTitle: "查看全部归档",
+          actionSystemImage: "square.grid.2x2"
+        ) {
+          store.selectedCategory = .all
+        }
+        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+        .padding(.top, 16)
+        .plainRow()
       } else if store.filteredEntries.isEmpty {
         EmptyStateCard(
           systemImage: "magnifyingglass",
           title: "没有匹配的归档",
-          message: "尝试更改搜索词或清除当前标签筛选。",
+          message: "尝试更改搜索词或清除当前分类筛选条件。",
           tone: .neutral,
           actionTitle: "清除筛选",
           actionSystemImage: "xmark.circle"
@@ -223,20 +237,24 @@ struct ArchiveListView: View {
         }
         ForEach(Array(visibleKnownTypes.enumerated()), id: \.element) { index, type in
           let entries = store.filteredEntries.filter { $0.itemType == type }
+          let isCollapsed = collapsedTypes.contains(type)
           Section {
-            ForEach(entries) { entry in
-              archiveRow(entry)
-                .plainRow()
-            }
-            .onMove { offsets, destination in
-              Task {
-                await store.move(type: type, from: offsets, to: destination)
+            if !isCollapsed {
+              ForEach(entries) { entry in
+                archiveRow(entry)
+                  .plainRow()
+              }
+              .onMove { offsets, destination in
+                Task {
+                  await store.move(type: type, from: offsets, to: destination)
+                }
               }
             }
           } header: {
-            SubStoreSectionTitle(
-              verbatim: type.title,
+            archiveSectionHeader(
+              type: type,
               count: entries.count,
+              collapsed: isCollapsed,
               topPadding: index == 0
                 ? SubStoreMetrics.Spacing.sectionTopFirst
                 : SubStoreMetrics.Spacing.sectionTopSubsequent
@@ -270,12 +288,120 @@ struct ArchiveListView: View {
     .scrollDismissesKeyboard(.interactively)
   }
 
+  /// 当前顶部分类 Tab 对应的专属筛选胶囊条（子类型 + 当前分类标签 + 未分组）。
+  private var filterChipsRow: some View {
+    ScrollView(.horizontal) {
+      HStack(spacing: 8) {
+        SubStoreFilterChip("全部", selected: store.listFilter == .all) {
+          store.listFilter = .all
+        }
+
+        switch store.selectedCategory {
+        case .subscriptions:
+          if store.hasSingleSubscriptionsInCategory && store.hasCollectionSubscriptionsInCategory {
+            SubStoreFilterChip(
+              "单条订阅",
+              selected: store.listFilter == .singleSubscription
+            ) {
+              store.listFilter = .singleSubscription
+            }
+            SubStoreFilterChip(
+              "组合订阅",
+              selected: store.listFilter == .collectionSubscription
+            ) {
+              store.listFilter = .collectionSubscription
+            }
+          }
+        case .files:
+          if store.hasRegularFilesInCategory && store.hasMihomoFilesInCategory {
+            SubStoreFilterChip("普通文件", selected: store.listFilter == .regularFile) {
+              store.listFilter = .regularFile
+            }
+            SubStoreFilterChip("Mihomo", selected: store.listFilter == .mihomoFile) {
+              store.listFilter = .mihomoFile
+            }
+          }
+        case .shares:
+          if store.shareResourceTypesInCategory.count > 1 {
+            ForEach(store.shareResourceTypesInCategory, id: \.self) { shareType in
+              SubStoreFilterChip(
+                verbatim: shareType.title,
+                selected: store.listFilter == .shareResource(shareType)
+              ) {
+                store.listFilter = .shareResource(shareType)
+              }
+            }
+          }
+        case .all, .artifacts:
+          EmptyView()
+        }
+
+        ForEach(store.tags, id: \.self) { tag in
+          SubStoreFilterChip(verbatim: tag, selected: store.listFilter == .tag(tag)) {
+            store.listFilter = .tag(tag)
+          }
+        }
+
+        if !store.tags.isEmpty && store.hasUntaggedEntriesInCategory {
+          SubStoreFilterChip("未分组", selected: store.listFilter == .untagged) {
+            store.listFilter = .untagged
+          }
+        }
+      }
+      .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+      .padding(.vertical, 2)
+    }
+    .scrollIndicators(.hidden)
+    .accessibilityIdentifier("归档分类筛选栏")
+  }
+
+  private func archiveSectionHeader(
+    type: ArchiveItemType,
+    count: Int,
+    collapsed: Bool,
+    topPadding: CGFloat
+  ) -> some View {
+    SubStoreSectionTitle(text: Text(verbatim: type.title), count: count, topPadding: topPadding) {
+      HStack(spacing: 6) {
+        if store.isSelectionMode {
+          let allSelected = store.isAllSelected(for: type)
+          Button(allSelected ? "取消全选" : "全选") {
+            store.toggleSelectAll(for: type)
+          }
+          .font(SubStoreTypography.pill)
+          .foregroundStyle(allSelected ? SubStorePalette.ink2 : SubStorePalette.control)
+          .buttonStyle(.plain)
+          .accessibilityIdentifier("归档分组全选-\(type.rawValue)")
+        }
+
+        Button {
+          withAnimation(.snappy(duration: 0.22)) {
+            if collapsed {
+              collapsedTypes.remove(type)
+            } else {
+              collapsedTypes.insert(type)
+            }
+          }
+        } label: {
+          Image(systemName: collapsed ? "chevron.right" : "chevron.down")
+            .font(SubStoreTypography.icon(12, .semibold))
+            .foregroundStyle(SubStorePalette.faint)
+            .frame(width: 28, height: 28)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(collapsed ? "展开\(type.title)分组" : "折叠\(type.title)分组")
+      }
+    }
+  }
+
   private func archiveRow(_ entry: ArchiveEntry) -> some View {
     let iconURL = snapshotString(entry, key: "icon")
     let isIconColor = snapshotBool(entry, key: "isIconColor") ?? preferences.defaultResourceIconColor
 
     return Button {
       if store.isSelectionMode {
+        guard !store.isRunningBatchOperation else { return }
         store.toggleSelection(entry)
       } else {
         snapshotEntry = entry
@@ -342,11 +468,10 @@ struct ArchiveListView: View {
             .foregroundStyle(SubStorePalette.faint)
         }
       }
-      .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-      .padding(.vertical, 11)
-      .contentShape(Rectangle())
+      .resourceListCard()
     }
     .buttonStyle(.plain)
+    .subStoreVaporizeRemoval(store.vaporizingIDs.contains(entry.id))
     .accessibilityIdentifier("归档-\(entry.displayTitle)")
     .swipeActions(edge: .leading, allowsFullSwipe: true) {
       Button {
@@ -354,7 +479,7 @@ struct ArchiveListView: View {
       } label: {
         Label("恢复", systemImage: "arrow.uturn.backward")
       }
-      .tint(SubStorePalette.control)
+      .tint(SubStorePalette.swipeControl)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
       Button {
@@ -362,7 +487,7 @@ struct ArchiveListView: View {
       } label: {
         Label("彻底删除", systemImage: "trash")
       }
-      .tint(SubStorePalette.dangerStrong)
+      .tint(SubStorePalette.swipeDanger)
     }
     .contextMenu {
       Button("查看快照详情", systemImage: "doc.text.magnifyingglass") {
@@ -406,12 +531,17 @@ struct ArchiveListView: View {
 
   @ViewBuilder
   private var selectionTray: some View {
-    if store.isSelectionMode {
+    if let progress = store.batchProgress {
+      SubStoreBatchProgressTray(progress: progress)
+        .transition(.move(edge: .bottom).combined(with: .opacity))
+    } else if store.isSelectionMode {
       HStack(spacing: 8) {
-        Button("全选") {
+        Button(store.isAllFilteredSelected ? "取消全选" : "全选") {
           store.toggleSelectAll()
         }
         .buttonStyle(.secondary(.regular))
+        .disabled(store.visibleSelectionIDs.isEmpty)
+        .accessibilityIdentifier("归档多选全选")
 
         Spacer(minLength: 4)
 
@@ -427,14 +557,16 @@ struct ArchiveListView: View {
         }
         .buttonStyle(.primary(.regular))
         .disabled(store.selectedIDs.isEmpty)
+        .accessibilityIdentifier("归档多选恢复")
 
         Button {
           pendingAction = .deleteSelected(count: store.selectedIDs.count)
         } label: {
-          Label("删除", systemImage: "trash")
+          Label("删除 (\(store.selectedIDs.count))", systemImage: "trash")
         }
         .buttonStyle(.danger(.regular))
         .disabled(store.selectedIDs.isEmpty)
+        .accessibilityIdentifier("归档多选删除")
       }
       .padding(.horizontal, 12)
       .padding(.vertical, 10)
@@ -444,6 +576,7 @@ struct ArchiveListView: View {
       )
       .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
       .padding(.bottom, 8)
+      .transition(.move(edge: .bottom).combined(with: .opacity))
     }
   }
 

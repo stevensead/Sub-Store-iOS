@@ -16,17 +16,14 @@ struct DistributionRootView: View {
   }
 
   var body: some View {
-    ZStack {
+    Group {
       switch activeSubTab {
       case .shares:
         ShareListView(inDistributionShell: true)
-          .transition(.opacity)
       case .sync:
         ArtifactListView(inDistributionShell: true)
-          .transition(.opacity)
       }
     }
-    .subStorePageCrossFade(value: activeSubTab)
     .onChange(of: supportsShare, initial: true) { _, supported in
       if !supported && coordinator.distributionSubTab == .shares {
         coordinator.distributionSubTab = .sync

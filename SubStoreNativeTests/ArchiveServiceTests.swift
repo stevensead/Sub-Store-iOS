@@ -83,6 +83,249 @@ struct ArchiveServiceTests {
     }
     #expect(message.contains("归档条目已保留"))
   }
+
+  @Test @MainActor
+  func 归档多选支持按分组全选与批量恢复删除() async throws {
+    let baseURL = try #require(URL(string: "https://example.com"))
+    let client = InMemoryArchiveStoreClient()
+    let store = ArchivesStore()
+    store.configure(client: client, baseURL: baseURL)
+    await store.load(force: true)
+
+    store.isSelectionMode = true
+    store.toggleSelectAll(for: .subscription)
+    #expect(store.isAllSelected(for: .subscription))
+    #expect(!store.isAllSelected(for: .file))
+    #expect(store.selectedIDs == ["sub-1", "sub-2"])
+
+    let restoredTypes = await store.restoreSelected()
+    #expect(restoredTypes == [.subscription, .subscription])
+    #expect(!store.isSelectionMode)
+    #expect(store.entries.map(\.id) == ["file-1"])
+    #expect(store.writeState == .succeeded("已恢复 2 项归档"))
+
+    store.isSelectionMode = true
+    store.toggleSelectAll()
+    #expect(store.isAllFilteredSelected)
+    await store.deleteSelected()
+    #expect(store.entries.isEmpty)
+    #expect(store.writeState == .succeeded("已永久删除 1 项归档"))
+    #expect(store.batchProgress == nil)
+  }
+
+  @Test @MainActor
+  func 归档顶部分类切换会联动下方类型与标签筛选并重置子筛选() async throws {
+    let baseURL = try #require(URL(string: "https://example.com"))
+    let client = InMemoryArchiveCategoryClient()
+    let store = ArchivesStore()
+    store.configure(client: client, baseURL: baseURL)
+    await store.load(force: true)
+
+    #expect(store.entries.count == 5)
+    #expect(store.selectedCategory == .all)
+
+    // 切到订阅分类：仅展示单条与组合订阅及订阅专属标签
+    store.selectedCategory = .subscriptions
+    #expect(store.categoryEntries.count == 2)
+    #expect(store.tags == ["机场"])
+    #expect(store.hasSingleSubscriptionsInCategory)
+    #expect(store.hasCollectionSubscriptionsInCategory)
+
+    store.listFilter = .collectionSubscription
+    #expect(store.filteredEntries.map(\.id) == ["col-1"])
+
+    // 切到文件分类：自动重置子筛选，并仅展示文件标签与 Mihomo/普通子筛选
+    store.selectedCategory = .files
+    #expect(store.listFilter == .all)
+    #expect(store.categoryEntries.count == 2)
+    #expect(store.tags == ["规则"])
+    #expect(store.hasRegularFilesInCategory)
+    #expect(store.hasMihomoFilesInCategory)
+
+    store.listFilter = .mihomoFile
+    #expect(store.filteredEntries.map(\.id) == ["file-mihomo"])
+
+    // 切到分享分类
+    store.selectedCategory = .shares
+    #expect(store.listFilter == .all)
+    #expect(store.filteredEntries.map(\.id) == ["share-1"])
+
+    // 验证批量进度比例边界
+    let half = BatchOperationProgress(
+      actionTitle: "正在归档…",
+      completed: 3,
+      total: 6,
+      currentItemName: "Sub-A",
+      style: .primary
+    )
+    #expect(half.fraction == 0.5)
+    let empty = BatchOperationProgress(
+      actionTitle: "正在归档…",
+      completed: 0,
+      total: 0,
+      currentItemName: nil,
+      style: .danger
+    )
+    #expect(empty.fraction == 0)
+  }
+}
+
+private actor InMemoryArchiveCategoryClient: APIClient {
+  private let entries: [ArchiveEntry] = [
+    ArchiveEntry(
+      id: "sub-1",
+      archivedAt: 1_710_000_000_000,
+      itemType: .subscription,
+      shareType: nil,
+      name: "Sub-A",
+      displayName: nil,
+      remark: nil,
+      tag: ["机场"],
+      snapshot: nil
+    ),
+    ArchiveEntry(
+      id: "col-1",
+      archivedAt: 1_710_000_001_000,
+      itemType: .collection,
+      shareType: nil,
+      name: "Col-A",
+      displayName: nil,
+      remark: nil,
+      tag: nil,
+      snapshot: nil
+    ),
+    ArchiveEntry(
+      id: "file-regular",
+      archivedAt: 1_710_000_002_000,
+      itemType: .file,
+      shareType: nil,
+      name: "rules.yaml",
+      displayName: nil,
+      remark: nil,
+      tag: ["规则"],
+      snapshot: .object(["type": .string("file")])
+    ),
+    ArchiveEntry(
+      id: "file-mihomo",
+      archivedAt: 1_710_000_003_000,
+      itemType: .file,
+      shareType: nil,
+      name: "mihomo.yaml",
+      displayName: nil,
+      remark: nil,
+      tag: nil,
+      snapshot: .object(["type": .string("mihomoProfile")])
+    ),
+    ArchiveEntry(
+      id: "share-1",
+      archivedAt: 1_710_000_004_000,
+      itemType: .share,
+      shareType: .subscription,
+      name: "Sub-A",
+      displayName: "公开分享",
+      remark: nil,
+      tag: ["分享标签"],
+      snapshot: nil
+    ),
+  ]
+
+  func send<Response: Sendable>(
+    _ endpoint: Endpoint<Response>,
+    baseURL: URL
+  ) async throws -> Response {
+    let response = HTTPURLResponse(
+      url: baseURL,
+      statusCode: 200,
+      httpVersion: "HTTP/1.1",
+      headerFields: nil
+    )!
+    let data = try JSONEncoder().encode(ArchiveListEnvelope(status: "success", data: entries))
+    return try endpoint.decode(data, response)
+  }
+}
+
+private actor InMemoryArchiveStoreClient: APIClient {
+  private var entries: [ArchiveEntry] = [
+    ArchiveEntry(
+      id: "sub-1",
+      archivedAt: 1_710_000_000_000,
+      itemType: .subscription,
+      shareType: nil,
+      name: "Sub-A",
+      displayName: nil,
+      remark: nil,
+      tag: nil,
+      snapshot: nil
+    ),
+    ArchiveEntry(
+      id: "sub-2",
+      archivedAt: 1_710_000_001_000,
+      itemType: .subscription,
+      shareType: nil,
+      name: "Sub-B",
+      displayName: nil,
+      remark: nil,
+      tag: nil,
+      snapshot: nil
+    ),
+    ArchiveEntry(
+      id: "file-1",
+      archivedAt: 1_710_000_002_000,
+      itemType: .file,
+      shareType: nil,
+      name: "rules.yaml",
+      displayName: nil,
+      remark: nil,
+      tag: nil,
+      snapshot: nil
+    ),
+  ]
+
+  func send<Response: Sendable>(
+    _ endpoint: Endpoint<Response>,
+    baseURL: URL
+  ) async throws -> Response {
+    let response = HTTPURLResponse(
+      url: baseURL,
+      statusCode: 200,
+      httpVersion: "HTTP/1.1",
+      headerFields: nil
+    )!
+    let encoder = JSONEncoder()
+    switch (endpoint.method, endpoint.pathSegments) {
+    case (.get, ["api", "archives"]):
+      let data = try encoder.encode(ArchiveListEnvelope(status: "success", data: entries))
+      return try endpoint.decode(data, response)
+    case (.post, let segments)
+      where segments.count == 4 && segments[0] == "api" && segments[1] == "archives"
+        && segments[3] == "restore":
+      let id = segments[2]
+      entries.removeAll { $0.id == id }
+      return try endpoint.decode(Data(#"{"status":"success","data":{}}"#.utf8), response)
+    case (.delete, let segments)
+      where segments.count == 3 && segments[0] == "api" && segments[1] == "archives":
+      let id = segments[2]
+      let removed = entries.first { $0.id == id }
+      entries.removeAll { $0.id == id }
+      if let removed {
+        let data = try encoder.encode(ArchiveSingleEnvelope(status: "success", data: removed))
+        return try endpoint.decode(data, response)
+      }
+      return try endpoint.decode(Data(#"{"status":"success","data":{}}"#.utf8), response)
+    default:
+      return try endpoint.decode(Data(#"{"status":"success","data":[]}"#.utf8), response)
+    }
+  }
+}
+
+private struct ArchiveListEnvelope: Encodable {
+  let status: String
+  let data: [ArchiveEntry]
+}
+
+private struct ArchiveSingleEnvelope: Encodable {
+  let status: String
+  let data: ArchiveEntry
 }
 
 private actor ArchiveContractClient: APIClient {

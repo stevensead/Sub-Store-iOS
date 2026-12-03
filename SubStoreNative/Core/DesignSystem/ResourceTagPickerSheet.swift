@@ -52,7 +52,7 @@ struct ResourceTagPickerSheet: View {
         }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
-        HStack {
+        FormBottomActionBar {
           Button {
             applySelection()
           } label: {
@@ -61,14 +61,6 @@ struct ResourceTagPickerSheet: View {
           .buttonStyle(.primary(.large, fill: true))
           .accessibilityIdentifier("应用标签")
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .subStoreGlass(
-          .tray,
-          in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tray, style: .continuous)
-        )
-        .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
-        .padding(.bottom, 8)
       }
     }
     .tint(SubStorePalette.control)

@@ -35,6 +35,8 @@ final class SharesStore {
 
   private(set) var loadState: LoadState = .idle
   private(set) var writeState: WriteState = .ready
+  private(set) var batchProgress: BatchOperationProgress?
+  private(set) var vaporizingIDs = Set<String>()
   private(set) var shares: [ShareRecord] = []
   private(set) var subscriptions: [Subscription] = []
   private(set) var collections: [Collection] = []
@@ -110,6 +112,19 @@ final class SharesStore {
 
   var selectedCount: Int { selectedIDs.count }
 
+  var isRunningBatchOperation: Bool {
+    batchProgress != nil
+  }
+
+  var visibleSelectionIDs: Set<String> {
+    Set(filteredShares.map(\.id))
+  }
+
+  var isAllFilteredSelected: Bool {
+    let visible = visibleSelectionIDs
+    return !visible.isEmpty && visible.isSubset(of: selectedIDs)
+  }
+
   func configure(
     client: any APIClient,
     baseURL: URL?,
@@ -121,6 +136,8 @@ final class SharesStore {
     files = []
     selectedIDs = []
     isSelectionMode = false
+    vaporizingIDs.removeAll()
+    batchProgress = nil
     loadState = .idle
     writeState = .ready
     loadedContextID = nil
@@ -303,9 +320,12 @@ final class SharesStore {
         mode: mode,
         baseURL: baseURL
       )
-      withAnimation(.snappy(duration: 0.22)) {
+      vaporizingIDs.insert(share.id)
+      try? await Task.sleep(for: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+      withAnimation(SubStoreRemovalMotion.collapseAnimation) {
         shares.removeAll { $0.id == share.id }
       }
+      vaporizingIDs.remove(share.id)
       selectedIDs.remove(share.id)
       updateEmptyState()
       writeState = .succeeded(mode == .archive ? "已移到归档" : "已永久删除")
@@ -347,21 +367,100 @@ final class SharesStore {
     }
   }
 
-  func deleteSelected(mode: DeleteMode) async {
+  @discardableResult
+  func deleteSelected(mode: DeleteMode) async -> Int {
+    guard !isRunningBatchOperation else { return 0 }
     let selected = shares.filter { selectedIDs.contains($0.id) }
-    guard !selected.isEmpty else { return }
-    var succeeded = 0
-    for share in selected {
-      let previousCount = shares.count
-      await delete(share, mode: mode)
-      if shares.count < previousCount { succeeded += 1 }
+    guard !selected.isEmpty else { return 0 }
+
+    writeState = .submitting
+    guard let baseURL, let shareService else {
+      writeState = .failed("尚未连接后端")
+      return 0
     }
+
+    let progressTitle = mode == .archive ? "正在归档分享…" : "正在永久删除分享…"
+    let progressStyle: BatchOperationProgress.Style = mode == .archive ? .primary : .danger
+    let clock = ContinuousClock()
+    var pendingCollapse: [(id: String, readyAt: ContinuousClock.Instant)] = []
+    let total = selected.count
+    var completed = 0
+    var succeeded = 0
+
+    func flushReadyRemovals(forceAll: Bool) {
+      let now = clock.now
+      let readyIDs = pendingCollapse.filter { forceAll || $0.readyAt <= now }.map(\.id)
+      guard !readyIDs.isEmpty else { return }
+      let readySet = Set(readyIDs)
+      pendingCollapse.removeAll { readySet.contains($0.id) }
+      withAnimation(SubStoreRemovalMotion.collapseAnimation) {
+        shares.removeAll { readySet.contains($0.id) }
+      }
+      vaporizingIDs.subtract(readySet)
+    }
+
+    defer {
+      batchProgress = nil
+      vaporizingIDs.removeAll()
+    }
+
+    for share in selected {
+      batchProgress = BatchOperationProgress(
+        actionTitle: progressTitle,
+        completed: completed,
+        total: total,
+        currentItemName: share.displayTitle,
+        style: progressStyle
+      )
+      if let token = share.token {
+        do {
+          try await shareService.delete(
+            token: token,
+            type: share.type,
+            name: share.name,
+            mode: mode,
+            baseURL: baseURL
+          )
+          succeeded += 1
+          vaporizingIDs.insert(share.id)
+          selectedIDs.remove(share.id)
+          pendingCollapse.append((
+            id: share.id,
+            readyAt: clock.now.advanced(by: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+          ))
+        } catch {
+          // 单条失败不中断剩余批量操作
+        }
+      }
+      flushReadyRemovals(forceAll: false)
+      completed += 1
+      batchProgress = BatchOperationProgress(
+        actionTitle: progressTitle,
+        completed: completed,
+        total: total,
+        currentItemName: share.displayTitle,
+        style: progressStyle
+      )
+    }
+
+    if let latestReady = pendingCollapse.map(\.readyAt).max() {
+      let remaining = clock.now.duration(to: latestReady)
+      if remaining > .zero {
+        try? await Task.sleep(for: remaining)
+      }
+      flushReadyRemovals(forceAll: true)
+    }
+
     selectedIDs.removeAll()
     isSelectionMode = false
+    updateEmptyState()
+
+    let actionLabel = mode == .archive ? "已归档" : "已永久删除"
     writeState =
       succeeded == selected.count
-      ? .succeeded("已处理 \(succeeded) 项分享")
-      : .failed("批量处理完成：成功 \(succeeded) 项，失败 \(selected.count - succeeded) 项")
+      ? .succeeded("\(actionLabel) \(succeeded) 条分享")
+      : .failed("批量处理完成：成功 \(succeeded) 条，失败 \(selected.count - succeeded) 条")
+    return succeeded
   }
 
   func move(

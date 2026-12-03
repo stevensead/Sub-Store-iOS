@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import UIKit
 
 @MainActor
 @Observable
@@ -84,6 +85,54 @@ final class AppPreferences {
   var appearance: Appearance {
     didSet { defaults.set(appearance.rawValue, forKey: Keys.appearance) }
   }
+  /// 15 套主题配色（默认外观极简黑白 + ClashSurf 同源 14 套标准双色）。
+  var themePalette: SubStoreThemePalette {
+    didSet {
+      defaults.set(themePalette.rawValue, forKey: Keys.themePalette)
+      syncThemeRuntime(bumpRevision: true)
+    }
+  }
+  /// 画布背景模式（纯色默认 / 静谧渐变 / 缓流渐变）。
+  var backdropMode: SubStoreBackdropMode {
+    didSet {
+      defaults.set(backdropMode.rawValue, forKey: Keys.backdropMode)
+      syncThemeRuntime(bumpRevision: true)
+    }
+  }
+  /// 缓流渐变流动速度倍率（0.5×–2.0×，修改时不重建视图树，实时丝滑变速）。
+  var flowSpeed: Double {
+    didSet {
+      let clamped = SubStoreThemeRuntime.clampedFlowSpeed(flowSpeed)
+      if abs(clamped - flowSpeed) > 1e-9 || !flowSpeed.isFinite {
+        flowSpeed = clamped
+        return
+      }
+      defaults.set(flowSpeed, forKey: Keys.flowSpeed)
+      syncThemeRuntime(bumpRevision: false)
+    }
+  }
+  /// 卡片材质（纯色实底 / 轻度磨砂 / 液态玻璃）。
+  var cardMaterial: SubStoreCardMaterial {
+    didSet {
+      defaults.set(cardMaterial.rawValue, forKey: Keys.cardMaterial)
+      syncThemeRuntime(bumpRevision: true)
+    }
+  }
+  /// 当前选中的应用图标（与系统 `UIApplication.shared.alternateIconName` 同步）。
+  var selectedAppIcon: SubStoreAppIcon {
+    didSet {
+      defaults.set(selectedAppIcon.rawValue, forKey: Keys.selectedAppIcon)
+    }
+  }
+  /// 应用内启动页与关于页标志是否跟随所选应用图标。
+  var brandFollowsIcon: Bool {
+    didSet {
+      defaults.set(brandFollowsIcon, forKey: Keys.brandFollowsIcon)
+    }
+  }
+  /// 主题色变更触发的版本号，用于驱动 `SubStorePalette` 动态强调色即时刷新。
+  private(set) var themeRevision = 0
+
   var language: Language {
     didSet { defaults.set(language.rawValue, forKey: Keys.language) }
   }
@@ -174,6 +223,24 @@ final class AppPreferences {
     self.defaults = defaults
     appearance =
       Appearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .system
+    themePalette =
+      SubStoreThemePalette(rawValue: defaults.string(forKey: Keys.themePalette) ?? "") ?? .system
+    backdropMode =
+      SubStoreBackdropMode(rawValue: defaults.string(forKey: Keys.backdropMode) ?? "") ?? .standard
+    let savedSpeed = (defaults.object(forKey: Keys.flowSpeed) as? NSNumber)?.doubleValue
+      ?? SubStoreThemeRuntime.defaultFlowSpeed
+    flowSpeed = SubStoreThemeRuntime.clampedFlowSpeed(savedSpeed)
+    cardMaterial =
+      SubStoreCardMaterial(rawValue: defaults.string(forKey: Keys.cardMaterial) ?? "") ?? .liquidGlass
+    let storedIcon =
+      SubStoreAppIcon(rawValue: defaults.string(forKey: Keys.selectedAppIcon) ?? "") ?? .original
+    if defaults === UserDefaults.standard, UIApplication.shared.supportsAlternateIcons {
+      selectedAppIcon = SubStoreAppIcon.from(alternateIconName: UIApplication.shared.alternateIconName)
+    } else {
+      selectedAppIcon = storedIcon
+    }
+    brandFollowsIcon =
+      defaults.object(forKey: Keys.brandFollowsIcon) as? Bool ?? true
     language =
       Language(rawValue: defaults.string(forKey: Keys.language) ?? "") ?? .system
     subscriptionListViewMode =
@@ -218,10 +285,48 @@ final class AppPreferences {
     } else {
       quotaDisplayMode = resolvedProgressStyle == .background ? .progressBackground : .ringAndText
     }
+    syncThemeRuntime(bumpRevision: false)
+  }
+
+  /// 点选主题配色预设：仅更新主题配色并刷新强调色/流光色系，完整保留用户上一次选定的画布背景与卡片材质。
+  func applyThemePalette(_ palette: SubStoreThemePalette) {
+    themePalette = palette
+  }
+
+  /// 切换 iOS 系统桌面图标并持久化偏好；返回 `nil` 表示成功，否则返回错误原因。
+  func applyAppIcon(_ icon: SubStoreAppIcon) async -> String? {
+    guard UIApplication.shared.supportsAlternateIcons else {
+      selectedAppIcon = icon
+      return "当前设备暂不支持切换桌面图标，已同步应用内预览图标"
+    }
+    do {
+      try await UIApplication.shared.setAlternateIconName(icon.alternateIconName)
+      selectedAppIcon = icon
+      return nil
+    } catch {
+      return "切换图标失败：\(error.localizedDescription)"
+    }
+  }
+
+  private func syncThemeRuntime(bumpRevision: Bool) {
+    SubStoreThemeRuntime.update(
+      palette: themePalette,
+      backdrop: backdropMode,
+      material: cardMaterial,
+      flowSpeed: flowSpeed
+    )
+    if bumpRevision {
+      themeRevision &+= 1
+    }
   }
 
   func resetInterfacePreferences() {
     appearance = .system
+    themePalette = .system
+    backdropMode = .standard
+    flowSpeed = SubStoreThemeRuntime.defaultFlowSpeed
+    cardMaterial = .liquidGlass
+    brandFollowsIcon = true
     language = .system
     subscriptionListViewMode = .singleColumn
     showFloatingRefreshButton = true
@@ -259,6 +364,12 @@ final class AppPreferences {
 
   private enum Keys {
     static let appearance = "app.appearance"
+    static let themePalette = "app.theme-palette"
+    static let backdropMode = "app.backdrop-mode"
+    static let flowSpeed = "app.flow-speed"
+    static let cardMaterial = "app.card-material"
+    static let selectedAppIcon = "app.selected-app-icon"
+    static let brandFollowsIcon = "app.brand-follows-icon"
     static let language = "app.language"
     static let subscriptionListViewMode = "app.subscription-list-view-mode"
     static let showFloatingRefreshButton = "app.show-floating-refresh-button"

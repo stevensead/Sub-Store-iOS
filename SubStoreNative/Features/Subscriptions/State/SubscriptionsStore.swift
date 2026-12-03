@@ -44,6 +44,8 @@ final class SubscriptionsStore {
 
   private(set) var loadState: LoadState = .idle
   private(set) var writeState: WriteState = .ready
+  private(set) var batchProgress: BatchOperationProgress?
+  private(set) var vaporizingKeys = Set<SelectionKey>()
   private(set) var subscriptions: [Subscription] = []
   private(set) var collections: [Collection] = []
   /// 当前正在拉取即时预览的条目键（如 `"sub:机场A"` / `"col:日常"`），用于行尾菊花与防重复点击。
@@ -167,6 +169,10 @@ final class SubscriptionsStore {
     selectedKeys.count
   }
 
+  var isRunningBatchOperation: Bool {
+    batchProgress != nil
+  }
+
   var visibleSelectionKeys: Set<SelectionKey> {
     var keys = Set<SelectionKey>()
     for subscription in filteredSubscriptions {
@@ -248,6 +254,8 @@ final class SubscriptionsStore {
     previewingKey = nil
     isSelectionMode = false
     selectedKeys.removeAll()
+    vaporizingKeys.removeAll()
+    batchProgress = nil
     loadState = .idle
     writeState = .ready
     loadedContextID = nil
@@ -447,20 +455,28 @@ final class SubscriptionsStore {
       return nil
     }
     do {
+      let removalKey: SelectionKey =
+        kind == .subscription ? .subscription(name) : .collection(name)
       switch kind {
       case .subscription:
         try await subscriptionService.delete(name: name, mode: mode, baseURL: baseURL)
-        withAnimation(.snappy(duration: 0.22)) {
+        vaporizingKeys.insert(removalKey)
+        try? await Task.sleep(for: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+        withAnimation(SubStoreRemovalMotion.collapseAnimation) {
           subscriptions.removeAll { $0.name == name }
         }
+        vaporizingKeys.remove(removalKey)
         flowStates.removeValue(forKey: name)
         flowFetchedAt.removeValue(forKey: name)
         pendingFlowQueue.removeAll { $0 == name }
       case .collection:
         try await collectionService.delete(name: name, mode: mode, baseURL: baseURL)
-        withAnimation(.snappy(duration: 0.22)) {
+        vaporizingKeys.insert(removalKey)
+        try? await Task.sleep(for: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+        withAnimation(SubStoreRemovalMotion.collapseAnimation) {
           collections.removeAll { $0.name == name }
         }
+        vaporizingKeys.remove(removalKey)
       }
       updateEmptyState()
       writeState = .succeeded(mode == .archive ? "已移到归档" : "已永久删除")
@@ -472,9 +488,10 @@ final class SubscriptionsStore {
     }
   }
 
-  /// 批量删除当前选中的单条与组合订阅，结束后自动退出多选模式。
+  /// 批量删除当前选中的单条与组合订阅，逐条回报进度并在结束后自动退出多选模式。
   @discardableResult
   func deleteSelected(mode: DeleteMode) async -> Int {
+    guard !isRunningBatchOperation else { return 0 }
     let selectedSubs = subscriptions.filter { selectedKeys.contains(.subscription($0.name)) }
     let selectedCols = collections.filter { selectedKeys.contains(.collection($0.name)) }
     let total = selectedSubs.count + selectedCols.count
@@ -486,42 +503,110 @@ final class SubscriptionsStore {
       return 0
     }
 
-    var deletedSubNames = Set<String>()
-    var deletedColNames = Set<String>()
+    let progressTitle = mode == .archive ? "正在归档订阅…" : "正在永久删除订阅…"
+    let progressStyle: BatchOperationProgress.Style = mode == .archive ? .primary : .danger
+    let clock = ContinuousClock()
+    var pendingCollapse: [(key: SelectionKey, readyAt: ContinuousClock.Instant)] = []
+    var completed = 0
+    var succeeded = 0
+
+    func flushReadyRemovals(forceAll: Bool) {
+      let now = clock.now
+      let readyKeys = pendingCollapse.filter { forceAll || $0.readyAt <= now }.map(\.key)
+      guard !readyKeys.isEmpty else { return }
+      let readySet = Set(readyKeys)
+      pendingCollapse.removeAll { readySet.contains($0.key) }
+      withAnimation(SubStoreRemovalMotion.collapseAnimation) {
+        subscriptions.removeAll { readySet.contains(.subscription($0.name)) }
+        collections.removeAll { readySet.contains(.collection($0.name)) }
+      }
+      for key in readyKeys {
+        vaporizingKeys.remove(key)
+        if case .subscription(let name) = key {
+          flowStates.removeValue(forKey: name)
+          flowFetchedAt.removeValue(forKey: name)
+          pendingFlowQueue.removeAll { $0 == name }
+        }
+      }
+    }
+
+    defer {
+      batchProgress = nil
+      vaporizingKeys.removeAll()
+    }
 
     for subscription in selectedSubs {
+      let itemTitle = subscription.displayName?.isEmpty == false ? subscription.displayName! : subscription.name
+      let key = SelectionKey.subscription(subscription.name)
+      batchProgress = BatchOperationProgress(
+        actionTitle: progressTitle,
+        completed: completed,
+        total: total,
+        currentItemName: itemTitle,
+        style: progressStyle
+      )
       do {
         try await subscriptionService.delete(name: subscription.name, mode: mode, baseURL: baseURL)
-        deletedSubNames.insert(subscription.name)
+        succeeded += 1
+        vaporizingKeys.insert(key)
+        selectedKeys.remove(key)
+        pendingCollapse.append((
+          key: key,
+          readyAt: clock.now.advanced(by: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+        ))
       } catch {
-        continue
+        // 单条失败不中断剩余批量操作
       }
+      flushReadyRemovals(forceAll: false)
+      completed += 1
+      batchProgress = BatchOperationProgress(
+        actionTitle: progressTitle,
+        completed: completed,
+        total: total,
+        currentItemName: itemTitle,
+        style: progressStyle
+      )
     }
 
     for collection in selectedCols {
+      let itemTitle = collection.displayName?.isEmpty == false ? collection.displayName! : collection.name
+      let key = SelectionKey.collection(collection.name)
+      batchProgress = BatchOperationProgress(
+        actionTitle: progressTitle,
+        completed: completed,
+        total: total,
+        currentItemName: itemTitle,
+        style: progressStyle
+      )
       do {
         try await collectionService.delete(name: collection.name, mode: mode, baseURL: baseURL)
-        deletedColNames.insert(collection.name)
+        succeeded += 1
+        vaporizingKeys.insert(key)
+        selectedKeys.remove(key)
+        pendingCollapse.append((
+          key: key,
+          readyAt: clock.now.advanced(by: .milliseconds(SubStoreRemovalMotion.collapseDelayMilliseconds))
+        ))
       } catch {
-        continue
+        // 单条失败不中断剩余批量操作
       }
+      flushReadyRemovals(forceAll: false)
+      completed += 1
+      batchProgress = BatchOperationProgress(
+        actionTitle: progressTitle,
+        completed: completed,
+        total: total,
+        currentItemName: itemTitle,
+        style: progressStyle
+      )
     }
 
-    let succeeded = deletedSubNames.count + deletedColNames.count
-    if succeeded > 0 {
-      withAnimation(.snappy(duration: 0.22)) {
-        if !deletedSubNames.isEmpty {
-          subscriptions.removeAll { deletedSubNames.contains($0.name) }
-        }
-        if !deletedColNames.isEmpty {
-          collections.removeAll { deletedColNames.contains($0.name) }
-        }
+    if let latestReady = pendingCollapse.map(\.readyAt).max() {
+      let remaining = clock.now.duration(to: latestReady)
+      if remaining > .zero {
+        try? await Task.sleep(for: remaining)
       }
-      for name in deletedSubNames {
-        flowStates.removeValue(forKey: name)
-        flowFetchedAt.removeValue(forKey: name)
-        pendingFlowQueue.removeAll { $0 == name }
-      }
+      flushReadyRemovals(forceAll: true)
     }
 
     selectedKeys.removeAll()

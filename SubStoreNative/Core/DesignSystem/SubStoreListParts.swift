@@ -3,9 +3,11 @@ import SwiftUI
 // MARK: - Flat App 列表修饰符
 
 extension View {
-  /// Flat App 列表平铺底色（`SubStorePalette.app`）。
+  /// Flat App 列表平铺底色（未开流光且使用纯色实底卡片时切为微灰 `SubStorePalette.desk` 以衬托纯白卡片，开启流光后渲染 4×4 曲面丝绸渐变）。
   func listGround() -> some View {
-    background(SubStorePalette.app.ignoresSafeArea())
+    background {
+      SubStoreListBackdropView()
+    }
   }
 
   /// 带 0.5pt 发丝描边与轻投影的白卡（默认圆角 18pt）。
@@ -31,35 +33,51 @@ extension View {
       .listRowBackground(Color.clear)
   }
 
-  /// 一级资源列表统一圆角卡片容器（订阅、文件、分享、同步产物共享）：
-  /// 14pt 连续圆角 + 0.5pt 发丝描边 + 16pt 水平外边距 + 8pt 卡片间距（上下各 4pt），完整保留 `List` 滑动/拖拽手势。
-  func resourceListCard<Background: View>(
-    @ViewBuilder background: () -> Background
+  /// 一级资源列表统一圆角卡片容器（订阅、文件、分享、同步产物、归档共享）：
+  /// 14pt 连续圆角 + 16pt 水平外边距 + 8pt 卡片间距，外层统一承载当前卡片材质（纯色 / 轻度磨砂 / iOS 26 原生液态玻璃），
+  /// 可选 `overlayTint` 叠加在玻璃内部（如订阅剩余流量彩色进度条），完整保留 `List` 滑动/拖拽手势。
+  func resourceListCard<TintLayer: View>(
+    @ViewBuilder background tintLayer: () -> TintLayer
   ) -> some View {
     let cardShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
     return self
       .padding(.horizontal, 14)
       .padding(.vertical, 11)
       .background {
-        background()
+        tintLayer()
+          .clipShape(cardShape)
       }
-      .clipShape(cardShape)
-      .overlay(
-        cardShape.strokeBorder(
-          SubStorePalette.lineSubtle,
-          lineWidth: SubStoreMetrics.Size.hairline
-        )
+      .subStoreCardMaterial(
+        in: cardShape,
+        solidFill: SubStorePalette.card,
+        allowsNativeGlass: true
       )
       .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
       .padding(.vertical, 4)
       .contentShape(Rectangle())
   }
 
-  /// 一级资源列表统一圆角卡片容器（使用默认 `progressCardBase` 底板）。
+  /// 一级资源列表统一圆角卡片容器（自动响应当前卡片材质：纯色白卡 / 轻度磨砂 / iOS 26 原生液态玻璃）。
   func resourceListCard() -> some View {
     resourceListCard {
-      SubStorePalette.progressCardBase
+      Color.clear
     }
+  }
+}
+
+/// 一级资源列表底层画布：纯色实底卡片模式下搭配极淡微灰工作台底衬托纯净白卡，其余材质保持纯净平铺或流光曲面画布。
+private struct SubStoreListBackdropView: View {
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+  private var fallbackColor: Color {
+    let material: SubStoreCardMaterial =
+      reduceTransparency ? .solid : (preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material)
+    return material == .solid ? SubStorePalette.desk : SubStorePalette.app
+  }
+
+  var body: some View {
+    SubStorePageBackdrop(fallbackColor: fallbackColor)
   }
 }
 
@@ -338,5 +356,132 @@ struct SubStoreTopBarGround: View {
     .opacity(shown ? 1 : 0)
     .animation(reduceMotion ? nil : .easeOut(duration: SubStoreMetrics.Motion.barFadeDuration), value: shown)
     .allowsHitTesting(false)
+  }
+}
+
+// MARK: - 批量操作实时进度托盘
+
+/// 多选批量操作（归档 / 永久删除 / 恢复）的实时进度模型。
+struct BatchOperationProgress: Equatable, Sendable {
+  enum Style: Equatable, Sendable {
+    case primary
+    case danger
+  }
+
+  let actionTitle: String
+  let completed: Int
+  let total: Int
+  let currentItemName: String?
+  let style: Style
+
+  var fraction: Double {
+    guard total > 0 else { return 0 }
+    return min(max(Double(completed) / Double(total), 0), 1)
+  }
+}
+
+/// 底部玻璃进度托盘：在多选批量逐条请求后端期间替代操作按钮展示实时进度条与当前处理条目。
+struct SubStoreBatchProgressTray: View {
+  let progress: BatchOperationProgress
+
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  private var accentColor: Color {
+    progress.style == .danger ? SubStorePalette.dangerStrong : SubStorePalette.control
+  }
+
+  var body: some View {
+    VStack(alignment: .leading, spacing: 8) {
+      HStack(spacing: 8) {
+        ProgressView()
+          .controlSize(.small)
+          .tint(accentColor)
+
+        Text(verbatim: progress.actionTitle)
+          .font(SubStoreTypography.button)
+          .foregroundStyle(SubStorePalette.ink)
+          .lineLimit(1)
+
+        Spacer(minLength: 4)
+
+        Text(verbatim: "\(progress.completed) / \(progress.total)")
+          .font(SubStoreTypography.facts)
+          .fontWeight(.semibold)
+          .monospacedDigit()
+          .foregroundStyle(SubStorePalette.ink2)
+      }
+
+      GeometryReader { proxy in
+        ZStack(alignment: .leading) {
+          Capsule()
+            .fill(SubStorePalette.subtle)
+
+          Capsule()
+            .fill(accentColor)
+            .frame(width: max(proxy.size.width * progress.fraction, progress.completed > 0 ? 8 : 0))
+            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: progress.fraction)
+        }
+      }
+      .frame(height: 6)
+
+      if let name = progress.currentItemName, !name.isEmpty {
+        Text(verbatim: "正在处理：\(name)")
+          .font(SubStoreTypography.facts)
+          .foregroundStyle(SubStorePalette.ink3)
+          .lineLimit(1)
+      }
+    }
+    .padding(.horizontal, 14)
+    .padding(.vertical, 12)
+    .subStoreGlass(
+      .tray,
+      in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tray, style: .continuous)
+    )
+    .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+    .padding(.bottom, 8)
+    .accessibilityElement(children: .combine)
+    .accessibilityLabel("\(progress.actionTitle)，已完成 \(progress.completed) 项，共 \(progress.total) 项")
+    .accessibilityIdentifier("批量操作进度托盘")
+  }
+}
+
+// MARK: - 液态雾化蒸发移除动效
+
+/// 两阶段移除动效的公共时序常量（阶段 1 原地模糊蒸发，阶段 2 弹簧上移补位）。
+enum SubStoreRemovalMotion {
+  /// 阶段 1 雾化动画总时长（秒）。
+  static let vaporizeDuration: Double = 0.32
+  /// 阶段 1 结束后触发列表弹簧补位的等待毫秒数。
+  static let collapseDelayMilliseconds: Int = 280
+  /// 阶段 2 下方卡片弹簧上移补位曲线。
+  static let collapseAnimation = Animation.spring(response: 0.34, dampingFraction: 0.86)
+}
+
+/// 液态雾化蒸发移除修饰符：
+/// 归档、删除或恢复条目时，卡片原地触发高斯模糊爆发 + 微缩左漂 + 透明度蒸发，随后由外层数据源弹簧补位。
+private struct SubStoreVaporizeRemovalModifier: ViewModifier {
+  let isRemoving: Bool
+  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+  func body(content: Content) -> some View {
+    content
+      .blur(radius: isRemoving && !reduceMotion ? 18 : 0)
+      .scaleEffect(isRemoving && !reduceMotion ? 0.94 : 1.0, anchor: .center)
+      .offset(x: isRemoving && !reduceMotion ? -14 : 0)
+      .opacity(isRemoving ? 0 : 1)
+      .allowsHitTesting(!isRemoving)
+      .animation(
+        reduceMotion
+          ? .easeOut(duration: 0.16)
+          : .easeOut(duration: SubStoreRemovalMotion.vaporizeDuration),
+        value: isRemoving
+      )
+  }
+}
+
+extension View {
+  /// 为列表卡片附加归档 / 删除 / 恢复时的液态雾化蒸发移除动效。
+  func subStoreVaporizeRemoval(_ isRemoving: Bool) -> some View {
+    modifier(SubStoreVaporizeRemovalModifier(isRemoving: isRemoving))
   }
 }

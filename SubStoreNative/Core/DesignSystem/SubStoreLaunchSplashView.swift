@@ -7,15 +7,20 @@ import SwiftUI
 struct SubStoreLaunchSplashView: View {
   var backendName: String?
 
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
   @Environment(\.colorScheme) private var colorScheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
   private static let cycleDuration: TimeInterval = 3.4
 
+  private var activeBrandIcon: SubStoreAppIcon {
+    guard let preferences, preferences.brandFollowsIcon else { return .original }
+    return preferences.selectedAppIcon
+  }
+
   var body: some View {
     ZStack {
-      SubStorePalette.desk
-        .ignoresSafeArea()
+      SubStorePageBackdrop(fallbackColor: SubStorePalette.desk)
 
       TimelineView(.animation(minimumInterval: 1.0 / 60.0, paused: reduceMotion)) { timeline in
         let phase = animationPhase(for: timeline.date)
@@ -54,27 +59,42 @@ struct SubStoreLaunchSplashView: View {
                   .opacity(ripple.opacity)
               }
 
-              // 四叶交叉回环链路：弹性聚拢旋转 90° 变形为紧凑几何核，再舒展复原
-              ZStack {
-                ForEach(0..<4, id: \.self) { index in
-                  SubStoreLogoPetalShape(index: index)
-                    .stroke(
-                      brandGradient,
-                      style: StrokeStyle(lineWidth: 11.5, lineCap: .round, lineJoin: .round)
-                    )
-                    .offset(petalOffset(index: index, morph: morph))
+              if activeBrandIcon != .original {
+                Image(activeBrandIcon.previewAssetName)
+                  .renderingMode(.original)
+                  .resizable()
+                  .scaledToFit()
+                  .frame(width: 96, height: 96)
+                  .clipShape(RoundedRectangle(cornerRadius: 23, style: .continuous))
+                  .overlay {
+                    RoundedRectangle(cornerRadius: 23, style: .continuous)
+                      .strokeBorder(SubStorePalette.line, lineWidth: SubStoreMetrics.Size.hairline)
+                  }
+                  .shadow(color: Color.black.opacity(colorScheme == .dark ? 0.36 : 0.14), radius: 14, y: 6)
+                  .scaleEffect(reduceMotion ? 1.0 : 1.0 - 0.04 * morph)
+              } else {
+                // 四叶交叉回环链路：弹性聚拢旋转 90° 变形为紧凑几何核，再舒展复原
+                ZStack {
+                  ForEach(0..<4, id: \.self) { index in
+                    SubStoreLogoPetalShape(index: index)
+                      .stroke(
+                        brandGradient,
+                        style: StrokeStyle(lineWidth: 11.5, lineCap: .round, lineJoin: .round)
+                      )
+                      .offset(petalOffset(index: index, morph: morph))
+                  }
                 }
-              }
-              .frame(width: 116, height: 116)
-              .scaleEffect(1.0 - 0.16 * morph)
-              .rotationEffect(.degrees(rotationDegrees))
-
-              // 中心对称 `< >` 代码符号：随外环聚拢轻微呼吸缩放
-              SubStoreLogoBracketsShape()
-                .fill(bracketColor)
                 .frame(width: 116, height: 116)
-                .scaleEffect(1.0 - 0.22 * morph)
-                .opacity(1.0 - 0.26 * morph)
+                .scaleEffect(1.0 - 0.16 * morph)
+                .rotationEffect(.degrees(rotationDegrees))
+
+                // 中心对称 `< >` 代码符号：随外环聚拢轻微呼吸缩放
+                SubStoreLogoBracketsShape()
+                  .fill(bracketColor)
+                  .frame(width: 116, height: 116)
+                  .scaleEffect(1.0 - 0.22 * morph)
+                  .opacity(1.0 - 0.26 * morph)
+              }
             }
             .frame(width: 132, height: 132)
             .accessibilityHidden(true)

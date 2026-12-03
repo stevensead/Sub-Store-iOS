@@ -2,10 +2,13 @@ import SwiftUI
 
 struct PadRootView: View {
   @Environment(AppState.self) private var appState
+  @Environment(AppPreferences.self) private var preferences
   @Environment(NavigationCoordinator.self) private var coordinator
+  @Environment(\.colorScheme) private var colorScheme
   @State private var columnVisibility = NavigationSplitViewVisibility.all
 
   var body: some View {
+    let _ = preferences.themeRevision
     NavigationSplitView(columnVisibility: $columnVisibility) {
       List(
         AppSection.padSidebarSections,
@@ -27,14 +30,15 @@ struct PadRootView: View {
       }
     } detail: {
       NavigationStack {
-        ZStack {
-          AppSectionView(section: coordinator.selectedSection)
-            .id(coordinator.selectedSection)
-            .transition(.opacity)
-        }
-        .subStorePageCrossFade(value: coordinator.selectedSection)
+        AppSectionView(section: coordinator.selectedSection)
+          .id(coordinator.selectedSection)
       }
-      .tint(SubStorePalette.control)
+      .tint(
+        SubStorePalette.tabBarSelectionTint(
+          for: colorScheme,
+          palette: preferences.themePalette
+        )
+      )
     }
     .navigationSplitViewStyle(.balanced)
     .environment(\.inSplitLayout, true)

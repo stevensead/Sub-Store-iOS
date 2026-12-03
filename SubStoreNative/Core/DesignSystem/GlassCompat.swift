@@ -73,6 +73,16 @@ extension View {
     }
   }
 
+  /// 兼容 iOS 26 顶部柔隐滚动边缘效果；与 `safeAreaBar(edge: .top)` 协同，避免主题渐变背景在滚动后出现白底遮罩。
+  @ViewBuilder
+  func subStoreScrollEdgeSoftTop() -> some View {
+    if #available(iOS 26.0, *) {
+      scrollEdgeEffectStyle(.soft, for: .top)
+    } else {
+      self
+    }
+  }
+
   /// 兼容 iOS 26 底部柔隐滚动边缘效果；消除滚动表单/列表内容穿透 Liquid Glass TabBar 产生的折射叠字。
   @ViewBuilder
   func subStoreScrollEdgeSoftBottom() -> some View {
@@ -83,13 +93,13 @@ extension View {
     }
   }
 
-  /// 导航栏主提交确认按钮强调样式：iOS 26 使用控制蓝高亮主钮，iOS 18–25 使用控制蓝半粗体。
+  /// 导航栏主提交确认按钮强调样式：iOS 26 使用高对比实底主钮（适配纯白前景防深色默认外观发白），iOS 18–25 使用控制强调半粗体。
   @ViewBuilder
   func subStoreToolbarConfirmAction() -> some View {
     if #available(iOS 26.0, *) {
       fontWeight(.semibold)
         .buttonStyle(.borderedProminent)
-        .tint(SubStorePalette.control)
+        .tint(SubStorePalette.swipeControl)
     } else {
       fontWeight(.semibold)
         .foregroundStyle(SubStorePalette.control)

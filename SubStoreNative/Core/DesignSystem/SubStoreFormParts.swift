@@ -75,15 +75,30 @@ extension View {
       .navigationBarTitleDisplayMode(.inline)
   }
 
-  /// 将 `Form` 渲染为微灰工作台 + 发丝圆角白卡风格。
+  /// Grouped Desk 表单工作台底板：
+  /// - 普通整页/Push 页面：纯色模式为 `SubStorePalette.desk`，开启主题渐变后渲染 4×4 曲面丝绸流光画布；
+  /// - 模态弹窗（`subStoreInModalSheet == true`）：绝不绘制主题流光，液态玻璃/磨砂下完全透明以透出弹窗原始无色透明玻璃背景。
+  func deskGround() -> some View {
+    background {
+      SubStoreDeskBackdropView()
+    }
+  }
+
+  /// 将 `Form` 渲染为微灰工作台 + 发丝圆角白卡风格（主页面与 Push 页自动透出 4×4 曲面丝绸渐变，弹窗内则保持原始无色透明液态玻璃）。
+  /// 当外层容器已统一挂载 `.deskGround()` 时可传 `showsBackdrop: false`，避免内外双层渐变坐标系错位。
   func deskForm(
     _ density: FormDensity = .regular,
     wideIcons: Bool = false,
-    bottomMargin: CGFloat = 32
+    bottomMargin: CGFloat = 32,
+    showsBackdrop: Bool = true
   ) -> some View {
     formStyle(DeskFormStyle(bottomMargin: bottomMargin))
       .scrollContentBackground(.hidden)
-      .background(SubStorePalette.desk.ignoresSafeArea())
+      .background {
+        if showsBackdrop {
+          SubStoreDeskBackdropView()
+        }
+      }
       .subStoreScrollEdgeSoftBottom()
       .labelStyle(FormRowLabelStyle())
       .labeledContentStyle(FormValueStyle())
@@ -111,6 +126,33 @@ extension View {
 }
 
 // MARK: - DeskFormStyle 与核心切片
+
+/// 自适应工作台底板视图：在普通页面渲染流光/中性底板，在模态弹窗内严格跳过主题流光，液态玻璃/磨砂下完全透明。
+struct SubStoreDeskBackdropView: View {
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+  @Environment(\.subStoreInModalSheet) private var inModalSheet
+
+  private var effectiveMaterial: SubStoreCardMaterial {
+    if reduceTransparency { return .solid }
+    return preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+  }
+
+  var body: some View {
+    if inModalSheet {
+      switch effectiveMaterial {
+      case .liquidGlass, .acrylic:
+        Color.clear
+      case .solid:
+        SubStorePalette.desk
+          .ignoresSafeArea()
+          .allowsHitTesting(false)
+      }
+    } else {
+      SubStorePageBackdrop(fallbackColor: SubStorePalette.desk)
+    }
+  }
+}
 
 /// Grouped Desk 表单样式：底层保持 SwiftUI 原生 `List`，完整保留 `.swipeActions`、`.onMove` 与导航高亮。
 struct DeskFormStyle: FormStyle {
@@ -279,10 +321,19 @@ private struct FormCard: View {
 }
 
 /// 表单卡片单行切片：首尾使用 18pt 连续圆角与 0.5pt 发丝环，中间行无缝拼接并保留组内缩进分割线。
+/// 液态玻璃模式下对非首尾切片做 22pt 纵向延伸后严格裁切，保证所有多行设置与弹窗表单卡片均渲染为与订阅卡片一致的纯净原生 Liquid Glass，且无中间玻璃接缝。
 struct FormCardSlice: View {
   let first: Bool
   let last: Bool
   var fill: Color?
+
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+  private var isLiquidGlass: Bool {
+    guard !reduceTransparency else { return false }
+    return (preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material) == .liquidGlass
+  }
 
   var body: some View {
     let radius = SubStoreMetrics.Radius.formGroup
@@ -293,21 +344,28 @@ struct FormCardSlice: View {
       topTrailingRadius: first ? radius : 0,
       style: .continuous
     )
-    Color.clear
-      .raised(.card, in: shape)
+    let surface = Color.clear
+      .raised(.card, in: shape, allowsNativeGlass: true)
       .overlay {
         if let fill {
           shape.fill(fill)
         }
       }
-      .padding(.top, first ? 0 : -1)
-      .padding(.bottom, last ? 0 : -1)
-      .mask {
-        Rectangle()
-          .padding(.horizontal, -4)
-          .padding(.top, first ? -4 : 0)
-          .padding(.bottom, last ? -4 : 0)
-      }
+
+    if first && last {
+      surface
+    } else {
+      let bleed: CGFloat = isLiquidGlass ? 22 : 1
+      surface
+        .padding(.top, first ? 0 : -bleed)
+        .padding(.bottom, last ? 0 : -bleed)
+        .mask {
+          Rectangle()
+            .padding(.horizontal, -16)
+            .padding(.top, first ? -12 : 0)
+            .padding(.bottom, last ? -12 : 0)
+        }
+    }
   }
 }
 
@@ -473,7 +531,10 @@ struct FormChoiceRow: View {
   let selected: Bool
   let action: () -> Void
 
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+
   var body: some View {
+    let _ = preferences?.themeRevision
     Button(action: action) {
       HStack {
         VStack(alignment: .leading, spacing: 1) {
@@ -504,6 +565,8 @@ struct FormRadioRow<Extra: View>: View {
   let action: () -> Void
   @ViewBuilder var extra: Extra
 
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+
   init(
     title: Text,
     note: Text? = nil,
@@ -519,6 +582,7 @@ struct FormRadioRow<Extra: View>: View {
   }
 
   var body: some View {
+    let _ = preferences?.themeRevision
     VStack(alignment: .leading, spacing: 0) {
       Button(action: action) {
         HStack(alignment: .top, spacing: SubStoreMetrics.Spacing.rowIconGap) {
@@ -577,7 +641,7 @@ struct FormChevronRow<Content: View>: View {
   }
 }
 
-/// 居中红色危险操作行。
+/// 居中红色危险操作行（显式对齐 `listRowSeparatorLeading` 至左内边距，彻底避免居中文本引发半截分割线）。
 struct FormDestructiveRow: View {
   let title: Text
   let action: () -> Void
@@ -588,12 +652,16 @@ struct FormDestructiveRow: View {
         .foregroundStyle(SubStorePalette.dangerStrong)
         .frame(maxWidth: .infinity)
     }
+    .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
   }
 }
 
-/// 蓝色动作行 `LabelStyle`。
+/// 强调色动作行 `LabelStyle`。
 struct FormTintedLabelStyle: LabelStyle {
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+
   func makeBody(configuration: Configuration) -> some View {
+    let _ = preferences?.themeRevision
     Label {
       configuration.title.foregroundStyle(SubStorePalette.primaryInk)
     } icon: {
@@ -613,34 +681,73 @@ struct FormDangerLabelStyle: LabelStyle {
   }
 }
 
-/// 表单底部实色操作托盘（配合 `.safeAreaInset(edge: .bottom, spacing: 0)` 使用）：
-/// 贴合 `SubStorePalette.desk` 底板延展至安全区底缘 + 顶部 0.5pt `SubStorePalette.line` 分隔线，
-/// 彻底消除悬浮玻璃胶囊套娃与表单底缘文字透出被遮挡的问题。
+/// 表单底部操作托盘（配合 `.safeAreaInset(edge: .bottom, spacing: 0)` 使用）：
+/// - 液态玻璃模式：去实色底板与分割线，以透明 `SubStoreGlassContainer` 直接悬浮纯净原生 Liquid Glass 按钮；
+/// - 轻度磨砂模式：采用悬浮圆角磨砂托盘；
+/// - 纯色实底或降低透明度模式：贴合 `SubStorePalette.desk` 底板延展至安全区底缘 + 顶部 0.5pt 分隔线。
 struct FormBottomActionBar<Content: View>: View {
   var spacing: CGFloat = 10
   @ViewBuilder var content: Content
+
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
   init(spacing: CGFloat = 10, @ViewBuilder content: () -> Content) {
     self.spacing = spacing
     self.content = content()
   }
 
+  private var effectiveMaterial: SubStoreCardMaterial {
+    if reduceTransparency { return .solid }
+    return preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+  }
+
   var body: some View {
-    HStack(spacing: spacing) {
-      content
-    }
-    .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
-    .padding(.top, 12)
-    .padding(.bottom, 10)
-    .frame(maxWidth: .infinity)
-    .background {
-      SubStorePalette.desk
-        .ignoresSafeArea(edges: .bottom)
-    }
-    .overlay(alignment: .top) {
-      Rectangle()
-        .fill(SubStorePalette.line)
-        .frame(height: SubStoreMetrics.Size.hairline)
+    switch effectiveMaterial {
+    case .liquidGlass:
+      SubStoreGlassContainer(spacing: spacing) {
+        HStack(spacing: spacing) {
+          content
+        }
+        .environment(\.subStoreGlassButtons, true)
+      }
+      .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
+      .padding(.top, 8)
+      .padding(.bottom, 10)
+      .frame(maxWidth: .infinity)
+
+    case .acrylic:
+      HStack(spacing: spacing) {
+        content
+      }
+      .padding(.horizontal, 14)
+      .padding(.vertical, 10)
+      .subStoreCardMaterial(
+        in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tray, style: .continuous),
+        solidFill: SubStorePalette.tray,
+        allowsNativeGlass: false
+      )
+      .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
+      .padding(.top, 6)
+      .padding(.bottom, 8)
+
+    case .solid:
+      HStack(spacing: spacing) {
+        content
+      }
+      .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
+      .padding(.top, 12)
+      .padding(.bottom, 10)
+      .frame(maxWidth: .infinity)
+      .background {
+        SubStorePalette.desk
+          .ignoresSafeArea(edges: .bottom)
+      }
+      .overlay(alignment: .top) {
+        Rectangle()
+          .fill(SubStorePalette.line)
+          .frame(height: SubStoreMetrics.Size.hairline)
+      }
     }
   }
 }

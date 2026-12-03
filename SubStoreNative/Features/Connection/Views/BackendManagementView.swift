@@ -81,11 +81,11 @@ struct BackendManagementView: View {
               Button("删除") {
                 pendingDeletion = profile
               }
-              .tint(SubStorePalette.dangerStrong)
+              .tint(SubStorePalette.swipeDanger)
               Button("编辑") {
                 editingProfile = profile
               }
-              .tint(SubStorePalette.control)
+              .tint(SubStorePalette.swipeControl)
             }
             .contextMenu {
               Button("切换至此后端", systemImage: "checkmark.circle") {
@@ -116,8 +116,9 @@ struct BackendManagementView: View {
           } label: {
             Label("添加新后端", systemImage: "plus")
           }
-          .buttonStyle(.primary(.regular, fill: true))
-          .padding(.vertical, 4)
+          .buttonStyle(.primary(.large, fill: true))
+          .environment(\.subStoreGlassButtons, true)
+          .formBareRow(top: 0, bottom: 0)
         }
       }
     }
@@ -243,9 +244,10 @@ private struct BackendProfileEditor: View {
               Label("测试连通性", systemImage: "bolt.horizontal.circle")
             }
           }
-          .buttonStyle(.secondary(.regular, fill: true))
+          .buttonStyle(.secondary(.large, fill: true))
+          .environment(\.subStoreGlassButtons, true)
           .disabled(isTesting)
-          .padding(.vertical, 4)
+          .formBareRow(top: 0, bottom: 0)
 
           if let probeMessage {
             SubStoreBanner(

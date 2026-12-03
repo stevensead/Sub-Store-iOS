@@ -39,7 +39,7 @@ struct CreateShareFromResourceView: View {
             Spacer()
           }
           .frame(maxWidth: .infinity, maxHeight: .infinity)
-          .background(SubStorePalette.desk.ignoresSafeArea())
+          .deskGround()
           .transition(.opacity)
         default:
           ShareEditorView(

@@ -123,7 +123,7 @@ struct ProcessChainEditor: View {
           setPreviewParticipation(participatesInPreview, for: updated)
         }
       }
-      .fullScreenCover(item: $editingScript) { presentation in
+      .sheet(item: $editingScript) { presentation in
         ScriptProcessEditor(process: presentation.process, context: context) { updated in
           guard let index = processes.firstIndex(where: { $0.id == updated.id }) else { return }
           processes[index] = updated
@@ -234,7 +234,7 @@ struct ProcessChainEditor: View {
       } label: {
         Label("删除", systemImage: "trash")
       }
-      .tint(SubStorePalette.dangerStrong)
+      .tint(SubStorePalette.swipeDanger)
       .accessibilityIdentifier("删除处理器-\(process.type)")
     }
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
@@ -247,7 +247,7 @@ struct ProcessChainEditor: View {
             systemImage: previewExcluded ? "eye" : "eye.slash"
           )
         }
-        .tint(SubStorePalette.control)
+        .tint(SubStorePalette.swipeControl)
       }
 
       Button {
@@ -255,7 +255,7 @@ struct ProcessChainEditor: View {
       } label: {
         Label("复制 JSON", systemImage: "doc.on.doc")
       }
-      .tint(SubStorePalette.ink2)
+      .tint(SubStorePalette.swipeNeutral)
     }
     .contextMenu {
       Button("编辑配置", systemImage: "slider.horizontal.3") {

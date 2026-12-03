@@ -1,0 +1,174 @@
+import Foundation
+import Testing
+import UIKit
+
+@testable import SubStoreNative
+
+@Suite(.serialized)
+struct ThemeAndIconTests {
+  @Test
+  func 全部15套主题配色与14套命名双色完备且主辅色解析有效() {
+    #expect(SubStoreThemePalette.allCases.count == 15)
+    #expect(SubStoreThemePalette.named.count == 14)
+    #expect(!SubStoreThemePalette.named.contains(.system))
+
+    for palette in SubStoreThemePalette.allCases {
+      #expect(!palette.title.isEmpty)
+      #expect(!palette.subtitle.isEmpty)
+
+      let lightControl = palette.resolvedControlUIColor(dark: false)
+      let darkControl = palette.resolvedControlUIColor(dark: true)
+      #expect(lightControl.srgbComponents.a == 1)
+      #expect(darkControl.srgbComponents.a == 1)
+
+      let lightMesh = SubStoreMeshBackdrop.meshColors(
+        primary: palette.resolvedBackdropPair(dark: false).primary,
+        secondary: palette.resolvedBackdropPair(dark: false).secondary,
+        dark: false
+      )
+      let darkMesh = SubStoreMeshBackdrop.meshColors(
+        primary: palette.resolvedBackdropPair(dark: true).primary,
+        secondary: palette.resolvedBackdropPair(dark: true).secondary,
+        dark: true
+      )
+      #expect(lightMesh.count == 16)
+      #expect(darkMesh.count == 16)
+    }
+  }
+
+  @Test
+  func 流光网格16个控制点严格锚定四边不露缝() {
+    for sampleTime in [0.0, 2.7, 9.4, 17.8] {
+      let pts = SubStoreMeshBackdrop.meshPoints(time: sampleTime)
+      #expect(pts.count == 16)
+      // 顶排 y == 0，底排 y == 1
+      for idx in 0..<4 {
+        #expect(pts[idx].y == 0)
+      }
+      for idx in 12..<16 {
+        #expect(pts[idx].y == 1)
+      }
+      // 左列 x == 0，右列 x == 1
+      for row in 0..<4 {
+        #expect(pts[row * 4].x == 0)
+        #expect(pts[row * 4 + 3].x == 1)
+      }
+    }
+  }
+
+  @Test
+  @MainActor
+  func preferences主题联动速度钳制与重置行为正确() throws {
+    let suiteName = "org.substore.tests.theme.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suiteName))
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+
+    let prefs = AppPreferences(defaults: defaults)
+    #expect(prefs.themePalette == .system)
+    #expect(prefs.backdropMode == .standard)
+    #expect(prefs.cardMaterial == .liquidGlass)
+    #expect(prefs.flowSpeed == SubStoreThemeRuntime.defaultFlowSpeed)
+
+    // 切换主题配色时必须完整保留用户上一次选定的画布背景与卡片材质
+    prefs.backdropMode = .immersive
+    prefs.cardMaterial = .solid
+    prefs.applyThemePalette(.lake)
+    #expect(prefs.themePalette == .lake)
+    #expect(prefs.backdropMode == .immersive)
+    #expect(prefs.cardMaterial == .solid)
+
+    // 速度钳制在 0.5...2.0
+    prefs.flowSpeed = 5.0
+    #expect(prefs.flowSpeed == 2.0)
+    prefs.flowSpeed = 0.1
+    #expect(prefs.flowSpeed == 0.5)
+
+    // 切回默认外观同样保留当前画布背景与卡片材质
+    prefs.backdropMode = .flowing
+    prefs.cardMaterial = .acrylic
+    prefs.applyThemePalette(.system)
+    #expect(prefs.themePalette == .system)
+    #expect(prefs.backdropMode == .flowing)
+    #expect(prefs.cardMaterial == .acrylic)
+
+    // 重置恢复出厂设置
+    prefs.applyThemePalette(.sunset)
+    prefs.cardMaterial = .acrylic
+    prefs.brandFollowsIcon = false
+    prefs.resetInterfacePreferences()
+    #expect(prefs.themePalette == .system)
+    #expect(prefs.backdropMode == .standard)
+    #expect(prefs.cardMaterial == .liquidGlass)
+    #expect(prefs.brandFollowsIcon == true)
+  }
+
+  @Test
+  func 全部15套主题配色筛选胶囊选中文字对比度清晰且抹茶绿与默认外观配纯白字() {
+    for palette in SubStoreThemePalette.allCases {
+      for dark in [false, true] {
+        let chipBg = palette.resolvedSolidChipUIColor(dark: dark)
+        let ink = SubStoreThemePalette.contrastInk(on: chipBg)
+        #expect(ink.srgbComponents.a == 1)
+        if palette == .matcha {
+          #expect(ink.srgbComponents.r == 1)
+          #expect(ink.srgbComponents.g == 1)
+          #expect(ink.srgbComponents.b == 1)
+        } else if palette == .system {
+          // 默认外观曜石纯黑白：浅色黑底白字，深色银白底深墨字
+          if dark {
+            #expect(ink.srgbComponents.r < 0.2)
+          } else {
+            #expect(ink.srgbComponents.r == 1)
+            #expect(ink.srgbComponents.g == 1)
+            #expect(ink.srgbComponents.b == 1)
+          }
+        }
+      }
+    }
+  }
+
+  @Test
+  func 全部15套主题配色在浅深色下的滑动按钮底色均可清晰衬托纯白图标() {
+    for palette in SubStoreThemePalette.allCases {
+      for dark in [false, true] {
+        let bg = palette.resolvedSwipeActionUIColor(dark: dark)
+        let luminance = bg.srgbLuminance
+        // 确保纯白图标在所有主题浅/深色滑动按钮上均具清晰对比度，彻底杜绝深色默认外观白底白图标
+        #expect(luminance < 0.36, "主题 \(palette.rawValue) (dark=\(dark)) 滑动底色过亮: \(luminance)")
+      }
+    }
+  }
+
+  @Test
+  @MainActor
+  func 全部12款应用图标预览资源均可从主Bundle加载且映射唯一() {
+    let all = SubStoreAppIcon.allCases
+    #expect(all.count == 12)
+    #expect(SubStoreAppIcon.original.alternateIconName == nil)
+
+    let alternateNames = all.compactMap(\.alternateIconName)
+    #expect(alternateNames.count == 11)
+    #expect(Set(alternateNames).count == 11)
+
+    for icon in all {
+      let image = UIImage(named: icon.previewAssetName, in: Bundle.main, compatibleWith: nil)
+      #expect(image != nil, "缺少应用图标预览资源：\(icon.previewAssetName)")
+      #expect(SubStoreAppIcon.from(alternateIconName: icon.alternateIconName) == icon)
+    }
+  }
+
+  @Test
+  func coverflowMetrics循环偏移与居中透视参数对称() {
+    #expect(CoverflowMetrics.circularOffset(index: 0, focus: 0, count: 12) == 0)
+    #expect(CoverflowMetrics.circularOffset(index: 11, focus: 0, count: 12) == -1)
+    #expect(CoverflowMetrics.circularOffset(index: 0, focus: 11, count: 12) == 1)
+
+    let center = CoverflowMetrics(offset: 0, width: 320)
+    let left = CoverflowMetrics(offset: -1, width: 320)
+    let right = CoverflowMetrics(offset: 1, width: 320)
+    #expect(center.scale == 1)
+    #expect(center.angle == 0)
+    #expect(left.x == -right.x)
+    #expect(left.angle == -right.angle)
+  }
+}

@@ -46,6 +46,8 @@ struct StatusPill: View {
   var systemImage: String?
   var outline = false
 
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+
   init(
     _ text: Text,
     tone: SubStoreTone = .neutral,
@@ -68,6 +70,7 @@ struct StatusPill: View {
   }
 
   var body: some View {
+    let _ = preferences?.themeRevision
     let shape = RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.pill, style: .continuous)
     HStack(spacing: 4) {
       if let systemImage {
@@ -98,6 +101,10 @@ struct KindTag: View {
   let text: Text
   var systemImage: String?
 
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
   init(_ text: Text, systemImage: String? = nil) {
     self.text = text
     self.systemImage = systemImage
@@ -111,8 +118,16 @@ struct KindTag: View {
     self.init(Text(verbatim: title), systemImage: systemImage)
   }
 
+  private var usesTranslucentStyle: Bool {
+    guard !reduceTransparency else { return false }
+    let material = preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+    let isThemed = (preferences?.backdropMode ?? SubStoreThemeRuntime.snapshot.backdrop).isThemed
+    return isThemed || material != .solid
+  }
+
   var body: some View {
     let shape = RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tag, style: .continuous)
+    let dark = colorScheme == .dark
     HStack(spacing: 3) {
       if let systemImage {
         Image(systemName: systemImage)
@@ -121,11 +136,25 @@ struct KindTag: View {
       text.lineLimit(1)
     }
     .font(SubStoreTypography.tag)
-    .foregroundStyle(SubStorePalette.ink3)
+    .foregroundStyle(
+      usesTranslucentStyle
+        ? (dark ? Color.white.opacity(0.74) : Color.black.opacity(0.58))
+        : SubStorePalette.ink3
+    )
     .padding(.horizontal, 5)
     .frame(minHeight: SubStoreMetrics.Size.tagMinHeight)
+    .background {
+      if usesTranslucentStyle {
+        shape.fill(dark ? Color.white.opacity(0.10) : Color.black.opacity(0.055))
+      }
+    }
     .overlay {
-      shape.strokeBorder(SubStorePalette.lineStrong, lineWidth: SubStoreMetrics.Size.hairline)
+      shape.strokeBorder(
+        usesTranslucentStyle
+          ? (dark ? Color.white.opacity(0.18) : Color.black.opacity(0.11))
+          : SubStorePalette.lineStrong,
+        lineWidth: SubStoreMetrics.Size.hairline
+      )
     }
     .fixedSize()
   }
@@ -142,6 +171,27 @@ struct SubStoreFilterChip: View {
   /// 置于微灰 `desk` 底色上时使用 `selected` 略深底色增强区分度。
   var desk = false
   let action: () -> Void
+
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+  private var usesGlassChip: Bool {
+    guard !reduceTransparency else { return false }
+    let material = preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+    let isThemed = (preferences?.backdropMode ?? SubStoreThemeRuntime.snapshot.backdrop).isThemed
+    return isThemed && material != .solid
+  }
+
+  private var selectedFillColor: Color {
+    let palette = preferences?.themePalette ?? SubStoreThemeRuntime.snapshot.palette
+    return SubStorePalette.solidChipBackground(for: colorScheme, palette: palette)
+  }
+
+  private var selectedInkColor: Color {
+    let palette = preferences?.themePalette ?? SubStoreThemeRuntime.snapshot.palette
+    return SubStorePalette.onSolidChipInk(for: colorScheme, palette: palette)
+  }
 
   init(
     _ title: Text,
@@ -196,6 +246,7 @@ struct SubStoreFilterChip: View {
   }
 
   var body: some View {
+    let _ = preferences?.themeRevision
     let height: CGFloat = large ? 36 : 32
     let hitExpandY = max(0, (SubStoreMetrics.Size.minHitTarget - height) / 2)
 
@@ -208,27 +259,35 @@ struct SubStoreFilterChip: View {
         title.lineLimit(1)
       }
       .font(SubStoreTypography.chip)
-      .foregroundStyle(selected ? SubStorePalette.onFill : SubStorePalette.ink2)
+      .foregroundStyle(selected ? selectedInkColor : SubStorePalette.ink2)
       .padding(.horizontal, large ? 14 : 12)
       .frame(minHeight: height)
       .background {
         if selected {
-          Capsule().fill(SubStorePalette.inkFill)
-        } else if desk {
+          Capsule().fill(selectedFillColor)
+        } else if usesGlassChip {
+          SubStoreThemedCardSurface(
+            shape: Capsule(),
+            solidFill: SubStorePalette.card,
+            showsShadow: false,
+            allowsNativeGlass: true
+          )
+        } else {
+          // 纯色实底模式下统一采用纯白胶囊 + 清晰发丝边与轻投影，在微灰底板上边界利落分明。
           Capsule()
             .fill(SubStorePalette.card)
             .overlay {
               Capsule()
-                .strokeBorder(SubStorePalette.lineStrong, lineWidth: SubStoreMetrics.Size.hairline)
+                .strokeBorder(
+                  desk ? SubStorePalette.lineStrong : SubStorePalette.line,
+                  lineWidth: SubStoreMetrics.Size.hairline
+                )
             }
-            .shadow(color: SubStorePalette.raiseContactShadow, radius: 1, y: 1)
-        } else {
-          Capsule()
-            .fill(SubStorePalette.subtle)
-            .overlay {
-              Capsule()
-                .strokeBorder(SubStorePalette.lineSubtle, lineWidth: SubStoreMetrics.Size.hairline)
-            }
+            .shadow(
+              color: colorScheme == .dark ? SubStorePalette.raiseContactShadow : Color.black.opacity(0.04),
+              radius: colorScheme == .dark ? 1 : 2,
+              y: 1
+            )
         }
       }
       .contentShape(Rectangle().inset(by: -hitExpandY))
@@ -250,7 +309,25 @@ struct SubStoreSegmented<Value: Hashable>: View {
   let label: (Value) -> Text
 
   @Namespace private var thumbNamespace
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.colorScheme) private var colorScheme
   @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+  private var effectiveCardMaterial: SubStoreCardMaterial {
+    if reduceTransparency { return .solid }
+    return preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+  }
+
+  private var isLiquidGlassTrack: Bool {
+    !glass && effectiveCardMaterial == .liquidGlass
+  }
+
+  private var usesTranslucentTrack: Bool {
+    guard !glass, !reduceTransparency else { return false }
+    let isThemed = (preferences?.backdropMode ?? SubStoreThemeRuntime.snapshot.backdrop).isThemed
+    return isThemed || effectiveCardMaterial != .solid
+  }
 
   init(
     selection: Binding<Value>,
@@ -274,7 +351,8 @@ struct SubStoreSegmented<Value: Hashable>: View {
     let segmentHeight: CGFloat = small ? 28 : (large ? 36 : 32)
     let hitExpandY = max(0, (SubStoreMetrics.Size.minHitTarget - segmentHeight) / 2)
 
-    HStack(spacing: 0) {
+    let trackShape = RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.segmentedTrack, style: .continuous)
+    let innerContent = HStack(spacing: 0) {
       ForEach(options, id: \.self) { option in
         let isSelected = option == selection
         Button {
@@ -296,9 +374,22 @@ struct SubStoreSegmented<Value: Hashable>: View {
             .frame(maxWidth: glass ? nil : .infinity, minHeight: segmentHeight)
             .background {
               if isSelected {
-                RoundedRectangle(cornerRadius: thumbRadius, style: .continuous)
-                  .fill(SubStorePalette.raised)
-                  .shadow(color: SubStorePalette.segmentedShadow, radius: 1, y: 1)
+                let thumbShape = RoundedRectangle(cornerRadius: thumbRadius, style: .continuous)
+                thumbShape
+                  .fill(
+                    usesTranslucentTrack
+                      ? (colorScheme == .dark ? Color.white.opacity(0.20) : Color.white.opacity(0.76))
+                      : SubStorePalette.raised
+                  )
+                  .overlay {
+                    if usesTranslucentTrack {
+                      thumbShape.strokeBorder(
+                        colorScheme == .dark ? Color.white.opacity(0.26) : Color.white.opacity(0.92),
+                        lineWidth: SubStoreMetrics.Size.hairline
+                      )
+                    }
+                  }
+                  .shadow(color: SubStorePalette.segmentedShadow, radius: 1.5, y: 1)
                   .matchedGeometryEffect(id: "thumb", in: thumbNamespace)
               }
             }
@@ -309,15 +400,47 @@ struct SubStoreSegmented<Value: Hashable>: View {
       }
     }
     .padding(glass ? 3 : 2)
-    .background {
+
+    Group {
       if glass {
-        Color.clear.subStoreGlass(
-          .surface,
-          in: RoundedRectangle(cornerRadius: 19, style: .continuous)
-        )
+        innerContent
+          .subStoreGlass(
+            .surface,
+            in: RoundedRectangle(cornerRadius: 19, style: .continuous)
+          )
+      } else if isLiquidGlassTrack {
+        // 液态玻璃模式下直接使用与卡片一致的纯净原生 Liquid Glass 轨道（零发灰、零掺色）。
+        innerContent
+          .subStoreCardMaterial(
+            in: trackShape,
+            solidFill: SubStorePalette.subtle,
+            allowsNativeGlass: true
+          )
+      } else if usesTranslucentTrack {
+        let dark = colorScheme == .dark
+        innerContent
+          .background {
+            trackShape
+              .fill(dark ? Color.white.opacity(0.10) : Color.white.opacity(0.36))
+              .overlay {
+                trackShape.strokeBorder(
+                  dark ? Color.white.opacity(0.18) : Color.white.opacity(0.72),
+                  lineWidth: SubStoreMetrics.Size.hairline
+                )
+              }
+          }
       } else {
-        RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.segmentedTrack, style: .continuous)
-          .fill(SubStorePalette.subtle)
+        // 纯色实底模式：采用清晰冷灰轨道 + 轻内环衬托纯白选中滑块，确保在微灰底板上未选中项一目了然。
+        let solidTrackFill = Color(light: 0xE8EAEE, dark: 0x1C1C20)
+        let solidTrackBorder = Color(light: 0x000000, 0.06, dark: 0xFFFFFF, 0.08)
+        innerContent
+          .background {
+            trackShape
+              .fill(solidTrackFill)
+              .overlay {
+                trackShape.strokeBorder(solidTrackBorder, lineWidth: SubStoreMetrics.Size.hairline)
+              }
+          }
       }
     }
     .animation(reduceMotion ? nil : SubStoreMetrics.Motion.segmentedSnappy, value: selection)
@@ -334,6 +457,8 @@ struct SubStoreBanner<Content: View>: View {
   var systemImage: String?
   @ViewBuilder var content: Content
 
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+
   init(
     tone: SubStoreTone? = nil,
     systemImage: String? = nil,
@@ -345,6 +470,7 @@ struct SubStoreBanner<Content: View>: View {
   }
 
   var body: some View {
+    let _ = preferences?.themeRevision
     HStack(alignment: .firstTextBaseline, spacing: 10) {
       if let systemImage {
         Image(systemName: systemImage)
@@ -374,6 +500,17 @@ struct SubStoreSearchField: View {
   var raised = false
   /// 置于微灰 `desk` 背景中的下沉态（使用 `selected` 略深底色）。
   var desk = false
+
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+  private var usesGlassSearch: Bool {
+    guard !reduceTransparency else { return false }
+    let material = preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+    let isThemed = (preferences?.backdropMode ?? SubStoreThemeRuntime.snapshot.backdrop).isThemed
+    return material != .solid && (raised || isThemed || material == .liquidGlass)
+  }
 
   init(
     _ prompt: LocalizedStringKey,
@@ -419,10 +556,25 @@ struct SubStoreSearchField: View {
     .padding(.horizontal, 11)
     .frame(minHeight: SubStoreMetrics.Size.searchFieldHeight)
     .background {
-      if raised {
-        Color.clear.raised(.card, in: shape)
+      if usesGlassSearch {
+        SubStoreThemedCardSurface(
+          shape: shape,
+          solidFill: SubStorePalette.card,
+          showsShadow: raised,
+          allowsNativeGlass: true
+        )
       } else {
-        shape.fill(desk ? SubStorePalette.selected : SubStorePalette.subtle)
+        // 纯色实底模式统一采用纯净白卡搜索框 + 发丝细边与轻投影，清晰立于微灰工作台底板上。
+        shape
+          .fill(SubStorePalette.card)
+          .shadow(
+            color: colorScheme == .dark ? SubStorePalette.raiseContactShadow : Color.black.opacity(0.045),
+            radius: colorScheme == .dark ? 1 : 3,
+            y: 1
+          )
+          .overlay {
+            shape.strokeBorder(SubStorePalette.line, lineWidth: SubStoreMetrics.Size.hairline)
+          }
       }
     }
   }
@@ -574,7 +726,10 @@ struct SubStoreTile: View {
   var size: Size = .regular
   var white = false
 
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+
   var body: some View {
+    let _ = preferences?.themeRevision
     let shape = RoundedRectangle(cornerRadius: size.radius, style: .continuous)
     Image(systemName: systemImage)
       .font(SubStoreTypography.icon(size.side * 0.44, .medium))
@@ -595,7 +750,8 @@ struct SubStoreTile: View {
 }
 
 extension View {
-  /// 通用圆角白卡 / 下沉灰卡 / 注意态橙环卡。
+  /// 通用圆角卡片 / 下沉灰卡 / 注意态橙环卡（自动响应纯色 / 轻度磨砂 / 原生液态玻璃材质）。
+  @ViewBuilder
   func subStoreCard(
     padding: CGFloat? = 14,
     sunk: Bool = false,
@@ -603,18 +759,24 @@ extension View {
     radius: CGFloat = SubStoreMetrics.Radius.card
   ) -> some View {
     let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
-    return self.padding(padding ?? 0)
-      .background {
-        if sunk {
+    if sunk {
+      self.padding(padding ?? 0)
+        .background {
           shape.fill(SubStorePalette.subtle)
-        } else {
-          Color.clear.raised(.card, in: shape)
         }
-      }
-      .overlay {
-        if attention {
-          shape.strokeBorder(SubStorePalette.attentionRing, lineWidth: 1)
+        .overlay {
+          if attention {
+            shape.strokeBorder(SubStorePalette.attentionRing, lineWidth: 1)
+          }
         }
-      }
+    } else {
+      self.padding(padding ?? 0)
+        .subStoreCardMaterial(in: shape, solidFill: SubStorePalette.card, allowsNativeGlass: true)
+        .overlay {
+          if attention {
+            shape.strokeBorder(SubStorePalette.attentionRing, lineWidth: 1)
+          }
+        }
+    }
   }
 }
