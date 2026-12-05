@@ -42,6 +42,19 @@ struct SubscriptionService: Sendable {
     )
   }
 
+  /// 仅更新单条订阅的 `tag` 字段（Sub-Store 后端对 PATCH 请求执行浅合并，安全保留其余全部字段）。
+  func updateTags(name: String, tags: [String], baseURL: URL) async throws -> Subscription {
+    let payload = ResourceTagsPatchPayload(tag: tags)
+    return try await client.send(
+      .envelope(
+        method: .patch,
+        pathSegments: ["api", "sub", name],
+        body: try JSONEncoder().encode(payload)
+      ),
+      baseURL: baseURL
+    )
+  }
+
   func delete(name: String, mode: DeleteMode, baseURL: URL) async throws {
     _ = try await client.send(
       .emptyEnvelope(

@@ -71,6 +71,11 @@ final class ArtifactsStore {
   @ObservationIgnored private var archiveService: ArchiveService?
   @ObservationIgnored private var baseURL: URL?
   @ObservationIgnored private var currentContextID: String?
+  @ObservationIgnored private let tagPreferences: ResourceTagPreferencesStore
+
+  init(tagPreferences: ResourceTagPreferencesStore = .shared) {
+    self.tagPreferences = tagPreferences
+  }
 
   var filteredArtifacts: [Artifact] {
     let keyword = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -94,8 +99,28 @@ final class ArtifactsStore {
     }
   }
 
-  var tags: [String] {
+  private var discoveredTags: [String] {
     orderedUniqueTags(artifacts.map { $0.tag ?? [] })
+  }
+
+  private var tagContextID: String? {
+    currentContextID ?? baseURL?.absoluteString
+  }
+
+  var tags: [String] {
+    tagPreferences.orderedTags(
+      for: .artifacts,
+      contextID: tagContextID,
+      discovered: discoveredTags
+    )
+  }
+
+  var hasCustomTagOrder: Bool {
+    tagPreferences.hasCustomOrder(
+      for: .artifacts,
+      contextID: tagContextID,
+      discovered: discoveredTags
+    )
   }
 
   var hasUntaggedArtifacts: Bool {
@@ -613,5 +638,256 @@ final class ArtifactsStore {
     case .unknown(let status):
       return .succeeded("\(localMessage)，远程状态：\(status)")
     }
+  }
+}
+
+// MARK: - 标签排序与全局标签管理
+
+extension ArtifactsStore: ResourceTagManageable {
+  var tagScope: ResourceTagScope { .artifacts }
+
+  var tagBindableResources: [ResourceTagBindableResource] {
+    artifacts.map { artifact in
+      ResourceTagBindableResource(
+        id: artifact.name,
+        title: artifact.displayTitle,
+        subtitle: artifact.type?.title,
+        systemImage: artifact.type?.systemImage ?? "arrow.triangle.2.circlepath",
+        tags: artifact.tag ?? []
+      )
+    }
+  }
+
+  func selectTagFilter(_ tag: String) {
+    listFilter = .tag(tag)
+  }
+
+  func reorderTags(from offsets: IndexSet, to destination: Int) {
+    var reordered = tags
+    reordered.move(fromOffsets: offsets, toOffset: destination)
+    tagPreferences.saveOrder(reordered, for: .artifacts, contextID: tagContextID)
+  }
+
+  func resetTagOrder() {
+    tagPreferences.resetOrder(for: .artifacts, contextID: tagContextID)
+  }
+
+  func createTag(
+    _ rawTag: String,
+    assigningTo resourceIDs: Set<String>
+  ) async -> ResourceTagMutationResult {
+    guard let tag = ResourceTags.normalizeSingle(rawTag) else {
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: 1,
+        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+      )
+    }
+    tagPreferences.addCustomTag(tag, for: .artifacts, contextID: tagContextID)
+    guard !resourceIDs.isEmpty else {
+      let message = "已创建标签「\(tag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+    guard let baseURL, let artifactService else {
+      let message = "尚未连接后端，已仅在本地创建标签「\(tag)」"
+      writeState = .failed(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: resourceIDs.count, message: message)
+    }
+
+    var succeeded = 0
+    var failed = 0
+    for index in artifacts.indices {
+      let artifact = artifacts[index]
+      guard resourceIDs.contains(artifact.name) else { continue }
+      let nextTags = ResourceTags.adding(tag, to: artifact.tag ?? [])
+      guard nextTags != (artifact.tag ?? []) else { continue }
+      do {
+        artifacts[index] = try await artifactService.updateTags(
+          name: artifact.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    let message: String
+    if failed == 0 {
+      message = succeeded > 0 ? "已创建标签「\(tag)」并关联 \(succeeded) 项产物" : "已创建标签「\(tag)」"
+      writeState = .succeeded(message)
+    } else {
+      message = "标签「\(tag)」已创建：成功关联 \(succeeded) 项，失败 \(failed) 项"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
+  }
+
+  func renameTag(from oldTag: String, to rawNewTag: String) async -> ResourceTagMutationResult {
+    guard let newTag = ResourceTags.normalizeSingle(rawNewTag) else {
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: 1,
+        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+      )
+    }
+    guard oldTag != newTag else {
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: "标签名称未变化")
+    }
+
+    let affectedIndices = artifacts.indices.filter { (artifacts[$0].tag ?? []).contains(oldTag) }
+    if affectedIndices.isEmpty {
+      tagPreferences.renameTag(from: oldTag, to: newTag, for: .artifacts, contextID: tagContextID)
+      if listFilter == .tag(oldTag) {
+        listFilter = .tag(newTag)
+      }
+      let message = "已将标签重命名为「\(newTag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+
+    guard let baseURL, let artifactService else {
+      let message = "尚未连接后端"
+      writeState = .failed(message)
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: affectedIndices.count,
+        message: message
+      )
+    }
+
+    var succeeded = 0
+    var failed = 0
+    for index in affectedIndices {
+      let artifact = artifacts[index]
+      let nextTags = ResourceTags.replacing(oldTag, with: newTag, in: artifact.tag ?? [])
+      do {
+        artifacts[index] = try await artifactService.updateTags(
+          name: artifact.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    let message: String
+    if failed == 0 {
+      tagPreferences.renameTag(from: oldTag, to: newTag, for: .artifacts, contextID: tagContextID)
+      if listFilter == .tag(oldTag) {
+        listFilter = .tag(newTag)
+      }
+      message = "已将「\(oldTag)」更新为「\(newTag)」（影响 \(succeeded) 项产物）"
+      writeState = .succeeded(message)
+    } else {
+      message = "重命名部分失败：成功 \(succeeded) 项，失败 \(failed) 项"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
+  }
+
+  func deleteTag(_ tag: String) async -> ResourceTagMutationResult {
+    let affectedIndices = artifacts.indices.filter { (artifacts[$0].tag ?? []).contains(tag) }
+    if affectedIndices.isEmpty {
+      tagPreferences.removeTag(tag, for: .artifacts, contextID: tagContextID)
+      if listFilter == .tag(tag) {
+        listFilter = .all
+      }
+      let message = "已删除标签「\(tag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+
+    guard let baseURL, let artifactService else {
+      let message = "尚未连接后端"
+      writeState = .failed(message)
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: affectedIndices.count,
+        message: message
+      )
+    }
+
+    var succeeded = 0
+    var failed = 0
+    for index in affectedIndices {
+      let artifact = artifacts[index]
+      let nextTags = ResourceTags.removing(tag, from: artifact.tag ?? [])
+      do {
+        artifacts[index] = try await artifactService.updateTags(
+          name: artifact.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    let message: String
+    if failed == 0 {
+      tagPreferences.removeTag(tag, for: .artifacts, contextID: tagContextID)
+      if listFilter == .tag(tag) {
+        listFilter = .all
+      }
+      message = "已删除标签「\(tag)」（已从 \(succeeded) 项产物移除）"
+      writeState = .succeeded(message)
+    } else {
+      message = "删除标签部分失败：成功 \(succeeded) 项，失败 \(failed) 项"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
+  }
+
+  func updateTagAssignments(
+    for tag: String,
+    assignedResourceIDs: Set<String>
+  ) async -> ResourceTagMutationResult {
+    guard let baseURL, let artifactService else {
+      let message = "尚未连接后端"
+      writeState = .failed(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 1, message: message)
+    }
+
+    var succeeded = 0
+    var failed = 0
+    for index in artifacts.indices {
+      let artifact = artifacts[index]
+      let currentlyHas = (artifact.tag ?? []).contains(tag)
+      let shouldHave = assignedResourceIDs.contains(artifact.name)
+      guard currentlyHas != shouldHave else { continue }
+      let nextTags = shouldHave
+        ? ResourceTags.adding(tag, to: artifact.tag ?? [])
+        : ResourceTags.removing(tag, from: artifact.tag ?? [])
+      do {
+        artifacts[index] = try await artifactService.updateTags(
+          name: artifact.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    if assignedResourceIDs.isEmpty {
+      tagPreferences.addCustomTag(tag, for: .artifacts, contextID: tagContextID)
+    }
+
+    let message: String
+    if failed == 0 {
+      message = succeeded > 0 ? "已更新「\(tag)」的关联产物（变更 \(succeeded) 项）" : "关联产物未变化"
+      writeState = .succeeded(message)
+    } else {
+      message = "更新关联部分失败：成功 \(succeeded) 项，失败 \(failed) 项"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
   }
 }

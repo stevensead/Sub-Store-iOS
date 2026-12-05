@@ -90,6 +90,11 @@ struct ArtifactListView: View {
         }
         .tint(SubStorePalette.control)
         .subStoreSheet(desk: true)
+      case .tagManagement:
+        ResourceTagManagementSheet(
+          store: store,
+          onDidMutate: { syncBus.notifyArtifactsChanged(source: .artifacts) }
+        )
       case .logs:
         BackendLogsSheet()
       }
@@ -240,6 +245,10 @@ struct ArtifactListView: View {
           }
         }
 
+        Button("管理标签", systemImage: "tag") {
+          activeSheet = .tagManagement
+        }
+
         if let repoURL = store.cloudRepositoryURL {
           Button("打开云端仓库", systemImage: "safari") {
             openURL(repoURL)
@@ -312,7 +321,7 @@ struct ArtifactListView: View {
           .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
           .accessibilityIdentifier("搜索 Artifact")
 
-        if !store.tags.isEmpty {
+        if !store.artifacts.isEmpty || !store.tags.isEmpty {
           filterChipsRow
         }
 
@@ -387,11 +396,15 @@ struct ArtifactListView: View {
             store.listFilter = .tag(tag)
           }
         }
-        if store.hasUntaggedArtifacts {
+        if !store.tags.isEmpty && store.hasUntaggedArtifacts {
           SubStoreFilterChip("未分组", selected: store.listFilter == .untagged) {
             store.listFilter = .untagged
           }
         }
+        SubStoreFilterChip("管理标签", systemImage: "tag", selected: false) {
+          activeSheet = .tagManagement
+        }
+        .accessibilityIdentifier("同步产物管理标签入口")
       }
       .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
       .padding(.vertical, 2)
@@ -694,11 +707,13 @@ struct ArtifactListView: View {
 
 private enum ActiveSheet: Identifiable {
   case editor(ArtifactsRoute)
+  case tagManagement
   case logs
 
   var id: String {
     switch self {
     case .editor(let route): "editor-\(route)"
+    case .tagManagement: "tagManagement"
     case .logs: "logs"
     }
   }

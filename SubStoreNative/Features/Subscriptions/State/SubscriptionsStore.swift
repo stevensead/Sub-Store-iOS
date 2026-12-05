@@ -84,19 +84,44 @@ final class SubscriptionsStore {
   @ObservationIgnored private var inFlightFlowKeys = Set<String>()
   @ObservationIgnored private var pendingFlowQueue: [String] = []
   @ObservationIgnored private var nowProvider: () -> Date
+  @ObservationIgnored private let tagPreferences: ResourceTagPreferencesStore
 
   /// 内存流量缓存有效期（10 分钟）。
   static let flowCacheTTL: TimeInterval = 10 * 60
   private static let maxConcurrentFlowRequests = 5
   private static let initialFlowPrefetchLimit = 12
 
-  init(nowProvider: @escaping () -> Date = Date.init) {
+  init(
+    nowProvider: @escaping () -> Date = Date.init,
+    tagPreferences: ResourceTagPreferencesStore = .shared
+  ) {
     self.nowProvider = nowProvider
+    self.tagPreferences = tagPreferences
+  }
+
+  private var discoveredTags: [String] {
+    orderedUniqueTags(
+      subscriptions.map { $0.tag ?? [] } + collections.map { $0.tag ?? [] }
+    )
+  }
+
+  private var tagContextID: String? {
+    currentContextID ?? baseURL?.absoluteString
   }
 
   var tags: [String] {
-    orderedUniqueTags(
-      subscriptions.map { $0.tag ?? [] } + collections.map { $0.tag ?? [] }
+    tagPreferences.orderedTags(
+      for: .subscriptions,
+      contextID: tagContextID,
+      discovered: discoveredTags
+    )
+  }
+
+  var hasCustomTagOrder: Bool {
+    tagPreferences.hasCustomOrder(
+      for: .subscriptions,
+      contextID: tagContextID,
+      discovered: discoveredTags
     )
   }
 
@@ -1103,6 +1128,364 @@ final class SubscriptionsStore {
     } catch {
       return .failed
     }
+  }
+}
+
+// MARK: - 标签排序与全局标签管理
+
+extension SubscriptionsStore: ResourceTagManageable {
+  var tagScope: ResourceTagScope { .subscriptions }
+
+  var tagBindableResources: [ResourceTagBindableResource] {
+    let subResources = subscriptions.map { sub in
+      let trimmedDisplay = sub.displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+      let title = (trimmedDisplay?.isEmpty == false ? trimmedDisplay! : sub.name)
+      return ResourceTagBindableResource(
+        id: Self.subscriptionTagResourceID(sub.name),
+        title: title,
+        subtitle: sub.source.title,
+        systemImage: sub.source == .remote ? "link" : "doc.plaintext",
+        tags: sub.tag ?? []
+      )
+    }
+    let colResources = collections.map { col in
+      let trimmedDisplay = col.displayName?.trimmingCharacters(in: .whitespacesAndNewlines)
+      let title = (trimmedDisplay?.isEmpty == false ? trimmedDisplay! : col.name)
+      return ResourceTagBindableResource(
+        id: Self.collectionTagResourceID(col.name),
+        title: title,
+        subtitle: "组合订阅",
+        systemImage: "atom",
+        tags: col.tag ?? [],
+        linkedSubscriptionTags: col.subscriptionTags ?? []
+      )
+    }
+    return subResources + colResources
+  }
+
+  static func subscriptionTagResourceID(_ name: String) -> String { "sub:\(name)" }
+  static func collectionTagResourceID(_ name: String) -> String { "col:\(name)" }
+
+  func selectTagFilter(_ tag: String) {
+    listFilter = .tag(tag)
+  }
+
+  func reorderTags(from offsets: IndexSet, to destination: Int) {
+    var reordered = tags
+    reordered.move(fromOffsets: offsets, toOffset: destination)
+    tagPreferences.saveOrder(reordered, for: .subscriptions, contextID: tagContextID)
+  }
+
+  func resetTagOrder() {
+    tagPreferences.resetOrder(for: .subscriptions, contextID: tagContextID)
+  }
+
+  func createTag(
+    _ rawTag: String,
+    assigningTo resourceIDs: Set<String>
+  ) async -> ResourceTagMutationResult {
+    guard let tag = ResourceTags.normalizeSingle(rawTag) else {
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: 1,
+        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+      )
+    }
+    tagPreferences.addCustomTag(tag, for: .subscriptions, contextID: tagContextID)
+    guard !resourceIDs.isEmpty else {
+      let message = "已创建标签「\(tag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+    guard let baseURL, let subscriptionService, let collectionService else {
+      let message = "尚未连接后端，已仅在本地创建标签「\(tag)」"
+      writeState = .failed(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: resourceIDs.count, message: message)
+    }
+
+    var succeeded = 0
+    var failed = 0
+    for index in subscriptions.indices {
+      let sub = subscriptions[index]
+      guard resourceIDs.contains(Self.subscriptionTagResourceID(sub.name)) else { continue }
+      let nextTags = ResourceTags.adding(tag, to: sub.tag ?? [])
+      guard nextTags != (sub.tag ?? []) else { continue }
+      do {
+        subscriptions[index] = try await subscriptionService.updateTags(
+          name: sub.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+    for index in collections.indices {
+      let col = collections[index]
+      guard resourceIDs.contains(Self.collectionTagResourceID(col.name)) else { continue }
+      let nextTags = ResourceTags.adding(tag, to: col.tag ?? [])
+      guard nextTags != (col.tag ?? []) else { continue }
+      do {
+        collections[index] = try await collectionService.updateTags(
+          name: col.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    let message: String
+    if failed == 0 {
+      message = succeeded > 0 ? "已创建标签「\(tag)」并关联 \(succeeded) 条订阅" : "已创建标签「\(tag)」"
+      writeState = .succeeded(message)
+    } else {
+      message = "标签「\(tag)」已创建：成功关联 \(succeeded) 条，失败 \(failed) 条"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
+  }
+
+  func renameTag(from oldTag: String, to rawNewTag: String) async -> ResourceTagMutationResult {
+    guard let newTag = ResourceTags.normalizeSingle(rawNewTag) else {
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: 1,
+        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+      )
+    }
+    guard oldTag != newTag else {
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: "标签名称未变化")
+    }
+
+    let affectedSubIndices = subscriptions.indices.filter {
+      (subscriptions[$0].tag ?? []).contains(oldTag)
+    }
+    let affectedColIndices = collections.indices.filter {
+      (collections[$0].tag ?? []).contains(oldTag)
+        || (collections[$0].subscriptionTags ?? []).contains(oldTag)
+    }
+
+    if affectedSubIndices.isEmpty && affectedColIndices.isEmpty {
+      tagPreferences.renameTag(from: oldTag, to: newTag, for: .subscriptions, contextID: tagContextID)
+      if listFilter == .tag(oldTag) {
+        listFilter = .tag(newTag)
+      }
+      let message = "已将标签重命名为「\(newTag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+
+    guard let baseURL, let subscriptionService, let collectionService else {
+      let message = "尚未连接后端"
+      writeState = .failed(message)
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: affectedSubIndices.count + affectedColIndices.count,
+        message: message
+      )
+    }
+
+    var succeeded = 0
+    var failed = 0
+    for index in affectedSubIndices {
+      let sub = subscriptions[index]
+      let nextTags = ResourceTags.replacing(oldTag, with: newTag, in: sub.tag ?? [])
+      do {
+        subscriptions[index] = try await subscriptionService.updateTags(
+          name: sub.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+    for index in affectedColIndices {
+      let col = collections[index]
+      let nextTags = ResourceTags.replacing(oldTag, with: newTag, in: col.tag ?? [])
+      let hasLinked = (col.subscriptionTags ?? []).contains(oldTag)
+      let nextLinked = hasLinked
+        ? ResourceTags.replacing(oldTag, with: newTag, in: col.subscriptionTags ?? [])
+        : nil
+      do {
+        collections[index] = try await collectionService.updateTags(
+          name: col.name,
+          tags: nextTags,
+          subscriptionTags: nextLinked,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    let message: String
+    if failed == 0 {
+      tagPreferences.renameTag(from: oldTag, to: newTag, for: .subscriptions, contextID: tagContextID)
+      if listFilter == .tag(oldTag) {
+        listFilter = .tag(newTag)
+      }
+      message = "已将「\(oldTag)」更新为「\(newTag)」（影响 \(succeeded) 条）"
+      writeState = .succeeded(message)
+    } else {
+      message = "重命名部分失败：成功 \(succeeded) 条，失败 \(failed) 条"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
+  }
+
+  func deleteTag(_ tag: String) async -> ResourceTagMutationResult {
+    let affectedSubIndices = subscriptions.indices.filter {
+      (subscriptions[$0].tag ?? []).contains(tag)
+    }
+    let affectedColIndices = collections.indices.filter {
+      (collections[$0].tag ?? []).contains(tag)
+        || (collections[$0].subscriptionTags ?? []).contains(tag)
+    }
+
+    if affectedSubIndices.isEmpty && affectedColIndices.isEmpty {
+      tagPreferences.removeTag(tag, for: .subscriptions, contextID: tagContextID)
+      if listFilter == .tag(tag) {
+        listFilter = .all
+      }
+      let message = "已删除标签「\(tag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+
+    guard let baseURL, let subscriptionService, let collectionService else {
+      let message = "尚未连接后端"
+      writeState = .failed(message)
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: affectedSubIndices.count + affectedColIndices.count,
+        message: message
+      )
+    }
+
+    var succeeded = 0
+    var failed = 0
+    for index in affectedSubIndices {
+      let sub = subscriptions[index]
+      let nextTags = ResourceTags.removing(tag, from: sub.tag ?? [])
+      do {
+        subscriptions[index] = try await subscriptionService.updateTags(
+          name: sub.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+    for index in affectedColIndices {
+      let col = collections[index]
+      let nextTags = ResourceTags.removing(tag, from: col.tag ?? [])
+      let hasLinked = (col.subscriptionTags ?? []).contains(tag)
+      let nextLinked = hasLinked
+        ? ResourceTags.removing(tag, from: col.subscriptionTags ?? [])
+        : nil
+      do {
+        collections[index] = try await collectionService.updateTags(
+          name: col.name,
+          tags: nextTags,
+          subscriptionTags: nextLinked,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    let message: String
+    if failed == 0 {
+      tagPreferences.removeTag(tag, for: .subscriptions, contextID: tagContextID)
+      if listFilter == .tag(tag) {
+        listFilter = .all
+      }
+      message = "已删除标签「\(tag)」（已从 \(succeeded) 条订阅移除）"
+      writeState = .succeeded(message)
+    } else {
+      message = "删除标签部分失败：成功 \(succeeded) 条，失败 \(failed) 条"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
+  }
+
+  func updateTagAssignments(
+    for tag: String,
+    assignedResourceIDs: Set<String>
+  ) async -> ResourceTagMutationResult {
+    guard let baseURL, let subscriptionService, let collectionService else {
+      let message = "尚未连接后端"
+      writeState = .failed(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 1, message: message)
+    }
+
+    var succeeded = 0
+    var failed = 0
+    for index in subscriptions.indices {
+      let sub = subscriptions[index]
+      let resourceID = Self.subscriptionTagResourceID(sub.name)
+      let currentlyHas = (sub.tag ?? []).contains(tag)
+      let shouldHave = assignedResourceIDs.contains(resourceID)
+      guard currentlyHas != shouldHave else { continue }
+      let nextTags = shouldHave
+        ? ResourceTags.adding(tag, to: sub.tag ?? [])
+        : ResourceTags.removing(tag, from: sub.tag ?? [])
+      do {
+        subscriptions[index] = try await subscriptionService.updateTags(
+          name: sub.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+    for index in collections.indices {
+      let col = collections[index]
+      let resourceID = Self.collectionTagResourceID(col.name)
+      let currentlyHas = (col.tag ?? []).contains(tag)
+      let shouldHave = assignedResourceIDs.contains(resourceID)
+      guard currentlyHas != shouldHave else { continue }
+      let nextTags = shouldHave
+        ? ResourceTags.adding(tag, to: col.tag ?? [])
+        : ResourceTags.removing(tag, from: col.tag ?? [])
+      do {
+        collections[index] = try await collectionService.updateTags(
+          name: col.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    if assignedResourceIDs.isEmpty {
+      tagPreferences.addCustomTag(tag, for: .subscriptions, contextID: tagContextID)
+    }
+
+    let message: String
+    if failed == 0 {
+      message = succeeded > 0 ? "已更新「\(tag)」的关联条目（变更 \(succeeded) 条）" : "关联条目未变化"
+      writeState = .succeeded(message)
+    } else {
+      message = "更新关联部分失败：成功 \(succeeded) 条，失败 \(failed) 条"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
   }
 }
 

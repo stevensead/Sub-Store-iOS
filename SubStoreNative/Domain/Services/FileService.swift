@@ -42,6 +42,19 @@ struct FileService: Sendable {
     )
   }
 
+  /// 仅更新文件的 `tag` 字段（保留文件内容与其余配置）。
+  func updateTags(name: String, tags: [String], baseURL: URL) async throws -> FileDefinition {
+    let payload = ResourceTagsPatchPayload(tag: tags)
+    return try await client.send(
+      .envelope(
+        method: .patch,
+        pathSegments: ["api", "file", name],
+        body: try JSONEncoder().encode(payload)
+      ),
+      baseURL: baseURL
+    )
+  }
+
   func delete(name: String, mode: DeleteMode, baseURL: URL) async throws {
     _ = try await client.send(
       .emptyEnvelope(

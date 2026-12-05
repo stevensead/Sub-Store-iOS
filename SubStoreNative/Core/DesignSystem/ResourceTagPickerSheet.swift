@@ -25,6 +25,8 @@ struct ResourceTagPickerSheet: View {
         availableSection
         createSection
       }
+      .scrollContentBackground(.hidden)
+      .deskGround()
       .environment(\.editMode, $editMode)
       .scrollDismissesKeyboard(.interactively)
       .searchable(text: $searchText, prompt: "搜索已有标签")
@@ -141,7 +143,6 @@ struct ResourceTagPickerSheet: View {
       .filter {
         searchText.isEmpty || $0.localizedCaseInsensitiveContains(searchText)
       }
-      .sorted { $0.localizedStandardCompare($1) == .orderedAscending }
   }
 
   private var normalizedNewTag: String? {

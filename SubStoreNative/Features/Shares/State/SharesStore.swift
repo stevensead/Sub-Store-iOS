@@ -66,6 +66,11 @@ final class SharesStore {
   @ObservationIgnored private var baseURL: URL?
   @ObservationIgnored private var shareBaseURL: URL?
   @ObservationIgnored private var currentContextID: String?
+  @ObservationIgnored private let tagPreferences: ResourceTagPreferencesStore
+
+  init(tagPreferences: ResourceTagPreferencesStore = .shared) {
+    self.tagPreferences = tagPreferences
+  }
 
   var filteredShares: [ShareRecord] {
     let keyword = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -89,8 +94,28 @@ final class SharesStore {
     }
   }
 
-  var tags: [String] {
+  private var discoveredTags: [String] {
     orderedUniqueTags(shares.map { $0.tag ?? [] })
+  }
+
+  private var tagContextID: String? {
+    currentContextID ?? baseURL?.absoluteString
+  }
+
+  var tags: [String] {
+    tagPreferences.orderedTags(
+      for: .shares,
+      contextID: tagContextID,
+      discovered: discoveredTags
+    )
+  }
+
+  var hasCustomTagOrder: Bool {
+    tagPreferences.hasCustomOrder(
+      for: .shares,
+      contextID: tagContextID,
+      discovered: discoveredTags
+    )
   }
 
   var hasUntaggedShares: Bool {
@@ -598,6 +623,265 @@ final class SharesStore {
 
   private func updateEmptyState() {
     loadState = shares.isEmpty ? .empty : .loaded
+  }
+
+  /// 通过删除旧 Token 并以相同配置重建来更新分享标签（后端 `/api/token` 暂无 PATCH 接口），并尽力维持原排序。
+  private func updateShareTags(_ updates: [(share: ShareRecord, nextTags: [String])]) async -> (
+    succeeded: Int, failed: Int
+  ) {
+    guard let baseURL, let shareService else {
+      return (0, updates.count)
+    }
+    let originalIDs = shares.map(\.id)
+    var succeeded = 0
+    var failed = 0
+
+    for item in updates {
+      let share = item.share
+      guard let originalToken = share.token, !originalToken.isEmpty else {
+        failed += 1
+        continue
+      }
+      var draft = ShareDraft(share: share)
+      draft.tags = ResourceTags.format(item.nextTags)
+      guard draft.isValid else {
+        failed += 1
+        continue
+      }
+      do {
+        try await shareService.delete(
+          token: originalToken,
+          type: share.type,
+          name: share.name,
+          mode: nil,
+          baseURL: baseURL
+        )
+        _ = try await shareService.create(draft, baseURL: baseURL)
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    if succeeded > 0 {
+      if let refreshed = try? await shareService.list(baseURL: baseURL) {
+        let currentIDs = Set(refreshed.map(\.id))
+        let desiredOrder = originalIDs.filter { currentIDs.contains($0) }
+          + refreshed.map(\.id).filter { !originalIDs.contains($0) }
+        if desiredOrder != refreshed.map(\.id),
+          let sorted = try? await shareService.sort(ids: desiredOrder, baseURL: baseURL)
+        {
+          shares = sorted
+        } else {
+          shares = refreshed
+        }
+      }
+    }
+    return (succeeded, failed)
+  }
+}
+
+// MARK: - 标签排序与全局标签管理
+
+extension SharesStore: ResourceTagManageable {
+  var tagScope: ResourceTagScope { .shares }
+
+  var tagBindableResources: [ResourceTagBindableResource] {
+    shares.map { share in
+      ResourceTagBindableResource(
+        id: share.id,
+        title: share.displayTitle,
+        subtitle: share.type.title,
+        systemImage: share.type.systemImage,
+        tags: share.tag ?? []
+      )
+    }
+  }
+
+  func selectTagFilter(_ tag: String) {
+    listFilter = .tag(tag)
+  }
+
+  func reorderTags(from offsets: IndexSet, to destination: Int) {
+    var reordered = tags
+    reordered.move(fromOffsets: offsets, toOffset: destination)
+    tagPreferences.saveOrder(reordered, for: .shares, contextID: tagContextID)
+  }
+
+  func resetTagOrder() {
+    tagPreferences.resetOrder(for: .shares, contextID: tagContextID)
+  }
+
+  func createTag(
+    _ rawTag: String,
+    assigningTo resourceIDs: Set<String>
+  ) async -> ResourceTagMutationResult {
+    guard let tag = ResourceTags.normalizeSingle(rawTag) else {
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: 1,
+        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+      )
+    }
+    tagPreferences.addCustomTag(tag, for: .shares, contextID: tagContextID)
+    guard !resourceIDs.isEmpty else {
+      let message = "已创建标签「\(tag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+    let updates: [(ShareRecord, [String])] = shares.compactMap { share in
+      guard resourceIDs.contains(share.id) else { return nil }
+      let nextTags = ResourceTags.adding(tag, to: share.tag ?? [])
+      guard nextTags != (share.tag ?? []) else { return nil }
+      return (share, nextTags)
+    }
+    guard !updates.isEmpty else {
+      let message = "已创建标签「\(tag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+    let outcome = await updateShareTags(updates)
+    let message: String
+    if outcome.failed == 0 {
+      message = "已创建标签「\(tag)」并关联 \(outcome.succeeded) 条分享"
+      writeState = .succeeded(message)
+    } else {
+      message = "标签「\(tag)」已创建：成功关联 \(outcome.succeeded) 条，失败 \(outcome.failed) 条"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(
+      succeededCount: outcome.succeeded,
+      failedCount: outcome.failed,
+      message: message
+    )
+  }
+
+  func renameTag(from oldTag: String, to rawNewTag: String) async -> ResourceTagMutationResult {
+    guard let newTag = ResourceTags.normalizeSingle(rawNewTag) else {
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: 1,
+        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+      )
+    }
+    guard oldTag != newTag else {
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: "标签名称未变化")
+    }
+
+    let updates: [(ShareRecord, [String])] = shares.compactMap { share in
+      guard (share.tag ?? []).contains(oldTag) else { return nil }
+      let nextTags = ResourceTags.replacing(oldTag, with: newTag, in: share.tag ?? [])
+      return (share, nextTags)
+    }
+
+    if updates.isEmpty {
+      tagPreferences.renameTag(from: oldTag, to: newTag, for: .shares, contextID: tagContextID)
+      if listFilter == .tag(oldTag) {
+        listFilter = .tag(newTag)
+      }
+      let message = "已将标签重命名为「\(newTag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+
+    let outcome = await updateShareTags(updates)
+    let message: String
+    if outcome.failed == 0 {
+      tagPreferences.renameTag(from: oldTag, to: newTag, for: .shares, contextID: tagContextID)
+      if listFilter == .tag(oldTag) {
+        listFilter = .tag(newTag)
+      }
+      message = "已将「\(oldTag)」更新为「\(newTag)」（影响 \(outcome.succeeded) 条分享）"
+      writeState = .succeeded(message)
+    } else {
+      message = "重命名部分失败：成功 \(outcome.succeeded) 条，失败 \(outcome.failed) 条"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(
+      succeededCount: outcome.succeeded,
+      failedCount: outcome.failed,
+      message: message
+    )
+  }
+
+  func deleteTag(_ tag: String) async -> ResourceTagMutationResult {
+    let updates: [(ShareRecord, [String])] = shares.compactMap { share in
+      guard (share.tag ?? []).contains(tag) else { return nil }
+      let nextTags = ResourceTags.removing(tag, from: share.tag ?? [])
+      return (share, nextTags)
+    }
+
+    if updates.isEmpty {
+      tagPreferences.removeTag(tag, for: .shares, contextID: tagContextID)
+      if listFilter == .tag(tag) {
+        listFilter = .all
+      }
+      let message = "已删除标签「\(tag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+
+    let outcome = await updateShareTags(updates)
+    let message: String
+    if outcome.failed == 0 {
+      tagPreferences.removeTag(tag, for: .shares, contextID: tagContextID)
+      if listFilter == .tag(tag) {
+        listFilter = .all
+      }
+      message = "已删除标签「\(tag)」（已从 \(outcome.succeeded) 条分享移除）"
+      writeState = .succeeded(message)
+    } else {
+      message = "删除标签部分失败：成功 \(outcome.succeeded) 条，失败 \(outcome.failed) 条"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(
+      succeededCount: outcome.succeeded,
+      failedCount: outcome.failed,
+      message: message
+    )
+  }
+
+  func updateTagAssignments(
+    for tag: String,
+    assignedResourceIDs: Set<String>
+  ) async -> ResourceTagMutationResult {
+    let updates: [(ShareRecord, [String])] = shares.compactMap { share in
+      let currentlyHas = (share.tag ?? []).contains(tag)
+      let shouldHave = assignedResourceIDs.contains(share.id)
+      guard currentlyHas != shouldHave else { return nil }
+      let nextTags = shouldHave
+        ? ResourceTags.adding(tag, to: share.tag ?? [])
+        : ResourceTags.removing(tag, from: share.tag ?? [])
+      return (share, nextTags)
+    }
+
+    if updates.isEmpty {
+      if assignedResourceIDs.isEmpty {
+        tagPreferences.addCustomTag(tag, for: .shares, contextID: tagContextID)
+      }
+      let message = "关联分享未变化"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+
+    let outcome = await updateShareTags(updates)
+    if assignedResourceIDs.isEmpty {
+      tagPreferences.addCustomTag(tag, for: .shares, contextID: tagContextID)
+    }
+
+    let message: String
+    if outcome.failed == 0 {
+      message = "已更新「\(tag)」的关联分享（变更 \(outcome.succeeded) 条）"
+      writeState = .succeeded(message)
+    } else {
+      message = "更新关联部分失败：成功 \(outcome.succeeded) 条，失败 \(outcome.failed) 条"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(
+      succeededCount: outcome.succeeded,
+      failedCount: outcome.failed,
+      message: message
+    )
   }
 }
 

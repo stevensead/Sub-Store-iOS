@@ -111,6 +111,11 @@ struct FileListView: View {
       case .shareFile(let item):
         ActivityView(items: [item.url])
           .presentationDetents([.medium])
+      case .tagManagement:
+        ResourceTagManagementSheet(
+          store: store,
+          onDidMutate: { syncBus.notifyFilesChanged(source: .files) }
+        )
       case .logs:
         BackendLogsSheet()
       }
@@ -266,6 +271,9 @@ struct FileListView: View {
             }
           }
         }
+        Button("管理标签", systemImage: "tag") {
+          activeSheet = .tagManagement
+        }
         Button("清理后端缓存", systemImage: "sparkles") {
           refreshBackendCache()
         }
@@ -401,6 +409,10 @@ struct FileListView: View {
             store.listFilter = .untagged
           }
         }
+        SubStoreFilterChip("管理标签", systemImage: "tag", selected: false) {
+          activeSheet = .tagManagement
+        }
+        .accessibilityIdentifier("文件管理标签入口")
       }
       .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
       .padding(.vertical, 2)
@@ -732,6 +744,7 @@ private enum ActiveSheet: Identifiable {
   case createType
   case editor(FilesRoute)
   case shareFile(FileShareItem)
+  case tagManagement
   case logs
 
   var id: String {
@@ -739,6 +752,7 @@ private enum ActiveSheet: Identifiable {
     case .createType: "createType"
     case .editor(let route): "editor-\(route)"
     case .shareFile(let item): "share-\(item.id.uuidString)"
+    case .tagManagement: "tagManagement"
     case .logs: "logs"
     }
   }

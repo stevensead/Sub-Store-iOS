@@ -69,6 +69,11 @@ final class FilesStore {
   @ObservationIgnored private var archiveService: ArchiveService?
   @ObservationIgnored private var baseURL: URL?
   @ObservationIgnored private var currentContextID: String?
+  @ObservationIgnored private let tagPreferences: ResourceTagPreferencesStore
+
+  init(tagPreferences: ResourceTagPreferencesStore = .shared) {
+    self.tagPreferences = tagPreferences
+  }
 
   var filteredFiles: [FileDefinition] {
     let keyword = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -104,8 +109,28 @@ final class FilesStore {
     }
   }
 
-  var tags: [String] {
+  private var discoveredTags: [String] {
     orderedUniqueTags(files.map { $0.tag ?? [] })
+  }
+
+  private var tagContextID: String? {
+    currentContextID ?? baseURL?.absoluteString
+  }
+
+  var tags: [String] {
+    tagPreferences.orderedTags(
+      for: .files,
+      contextID: tagContextID,
+      discovered: discoveredTags
+    )
+  }
+
+  var hasCustomTagOrder: Bool {
+    tagPreferences.hasCustomOrder(
+      for: .files,
+      contextID: tagContextID,
+      discovered: discoveredTags
+    )
   }
 
   var hasRemoteFiles: Bool {
@@ -671,5 +696,256 @@ final class FilesStore {
 
   private func updateEmptyState() {
     loadState = files.isEmpty ? .empty : .loaded
+  }
+}
+
+// MARK: - 标签排序与全局标签管理
+
+extension FilesStore: ResourceTagManageable {
+  var tagScope: ResourceTagScope { .files }
+
+  var tagBindableResources: [ResourceTagBindableResource] {
+    files.map { file in
+      ResourceTagBindableResource(
+        id: file.name,
+        title: file.displayTitle,
+        subtitle: file.normalizedType == .mihomo ? "Mihomo 配置" : "普通文件",
+        systemImage: file.normalizedType == .mihomo ? "slider.horizontal.3" : "doc.text",
+        tags: file.tag ?? []
+      )
+    }
+  }
+
+  func selectTagFilter(_ tag: String) {
+    listFilter = .tag(tag)
+  }
+
+  func reorderTags(from offsets: IndexSet, to destination: Int) {
+    var reordered = tags
+    reordered.move(fromOffsets: offsets, toOffset: destination)
+    tagPreferences.saveOrder(reordered, for: .files, contextID: tagContextID)
+  }
+
+  func resetTagOrder() {
+    tagPreferences.resetOrder(for: .files, contextID: tagContextID)
+  }
+
+  func createTag(
+    _ rawTag: String,
+    assigningTo resourceIDs: Set<String>
+  ) async -> ResourceTagMutationResult {
+    guard let tag = ResourceTags.normalizeSingle(rawTag) else {
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: 1,
+        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+      )
+    }
+    tagPreferences.addCustomTag(tag, for: .files, contextID: tagContextID)
+    guard !resourceIDs.isEmpty else {
+      let message = "已创建标签「\(tag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+    guard let baseURL, let fileService else {
+      let message = "尚未连接后端，已仅在本地创建标签「\(tag)」"
+      writeState = .failed(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: resourceIDs.count, message: message)
+    }
+
+    var succeeded = 0
+    var failed = 0
+    for index in files.indices {
+      let file = files[index]
+      guard resourceIDs.contains(file.name) else { continue }
+      let nextTags = ResourceTags.adding(tag, to: file.tag ?? [])
+      guard nextTags != (file.tag ?? []) else { continue }
+      do {
+        files[index] = try await fileService.updateTags(
+          name: file.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    let message: String
+    if failed == 0 {
+      message = succeeded > 0 ? "已创建标签「\(tag)」并关联 \(succeeded) 个文件" : "已创建标签「\(tag)」"
+      writeState = .succeeded(message)
+    } else {
+      message = "标签「\(tag)」已创建：成功关联 \(succeeded) 个，失败 \(failed) 个"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
+  }
+
+  func renameTag(from oldTag: String, to rawNewTag: String) async -> ResourceTagMutationResult {
+    guard let newTag = ResourceTags.normalizeSingle(rawNewTag) else {
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: 1,
+        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+      )
+    }
+    guard oldTag != newTag else {
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: "标签名称未变化")
+    }
+
+    let affectedIndices = files.indices.filter { (files[$0].tag ?? []).contains(oldTag) }
+    if affectedIndices.isEmpty {
+      tagPreferences.renameTag(from: oldTag, to: newTag, for: .files, contextID: tagContextID)
+      if listFilter == .tag(oldTag) {
+        listFilter = .tag(newTag)
+      }
+      let message = "已将标签重命名为「\(newTag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+
+    guard let baseURL, let fileService else {
+      let message = "尚未连接后端"
+      writeState = .failed(message)
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: affectedIndices.count,
+        message: message
+      )
+    }
+
+    var succeeded = 0
+    var failed = 0
+    for index in affectedIndices {
+      let file = files[index]
+      let nextTags = ResourceTags.replacing(oldTag, with: newTag, in: file.tag ?? [])
+      do {
+        files[index] = try await fileService.updateTags(
+          name: file.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    let message: String
+    if failed == 0 {
+      tagPreferences.renameTag(from: oldTag, to: newTag, for: .files, contextID: tagContextID)
+      if listFilter == .tag(oldTag) {
+        listFilter = .tag(newTag)
+      }
+      message = "已将「\(oldTag)」更新为「\(newTag)」（影响 \(succeeded) 个文件）"
+      writeState = .succeeded(message)
+    } else {
+      message = "重命名部分失败：成功 \(succeeded) 个，失败 \(failed) 个"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
+  }
+
+  func deleteTag(_ tag: String) async -> ResourceTagMutationResult {
+    let affectedIndices = files.indices.filter { (files[$0].tag ?? []).contains(tag) }
+    if affectedIndices.isEmpty {
+      tagPreferences.removeTag(tag, for: .files, contextID: tagContextID)
+      if listFilter == .tag(tag) {
+        listFilter = .all
+      }
+      let message = "已删除标签「\(tag)」"
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+
+    guard let baseURL, let fileService else {
+      let message = "尚未连接后端"
+      writeState = .failed(message)
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: affectedIndices.count,
+        message: message
+      )
+    }
+
+    var succeeded = 0
+    var failed = 0
+    for index in affectedIndices {
+      let file = files[index]
+      let nextTags = ResourceTags.removing(tag, from: file.tag ?? [])
+      do {
+        files[index] = try await fileService.updateTags(
+          name: file.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    let message: String
+    if failed == 0 {
+      tagPreferences.removeTag(tag, for: .files, contextID: tagContextID)
+      if listFilter == .tag(tag) {
+        listFilter = .all
+      }
+      message = "已删除标签「\(tag)」（已从 \(succeeded) 个文件移除）"
+      writeState = .succeeded(message)
+    } else {
+      message = "删除标签部分失败：成功 \(succeeded) 个，失败 \(failed) 个"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
+  }
+
+  func updateTagAssignments(
+    for tag: String,
+    assignedResourceIDs: Set<String>
+  ) async -> ResourceTagMutationResult {
+    guard let baseURL, let fileService else {
+      let message = "尚未连接后端"
+      writeState = .failed(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 1, message: message)
+    }
+
+    var succeeded = 0
+    var failed = 0
+    for index in files.indices {
+      let file = files[index]
+      let currentlyHas = (file.tag ?? []).contains(tag)
+      let shouldHave = assignedResourceIDs.contains(file.name)
+      guard currentlyHas != shouldHave else { continue }
+      let nextTags = shouldHave
+        ? ResourceTags.adding(tag, to: file.tag ?? [])
+        : ResourceTags.removing(tag, from: file.tag ?? [])
+      do {
+        files[index] = try await fileService.updateTags(
+          name: file.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+
+    if assignedResourceIDs.isEmpty {
+      tagPreferences.addCustomTag(tag, for: .files, contextID: tagContextID)
+    }
+
+    let message: String
+    if failed == 0 {
+      message = succeeded > 0 ? "已更新「\(tag)」的关联文件（变更 \(succeeded) 个）" : "关联文件未变化"
+      writeState = .succeeded(message)
+    } else {
+      message = "更新关联部分失败：成功 \(succeeded) 个，失败 \(failed) 个"
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
   }
 }

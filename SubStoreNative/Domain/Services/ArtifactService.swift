@@ -42,6 +42,19 @@ struct ArtifactService: Sendable {
     )
   }
 
+  /// 仅更新同步产物的 `tag` 字段，安全保留其余配置。
+  func updateTags(name: String, tags: [String], baseURL: URL) async throws -> Artifact {
+    let payload = ResourceTagsPatchPayload(tag: tags)
+    return try await client.send(
+      .envelope(
+        method: .patch,
+        pathSegments: ["api", "artifact", name],
+        body: try JSONEncoder().encode(payload)
+      ),
+      baseURL: baseURL
+    )
+  }
+
   func delete(
     name: String,
     mode: DeleteMode,

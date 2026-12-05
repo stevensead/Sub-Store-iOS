@@ -114,6 +114,11 @@ struct SubscriptionListView: View {
       case .shareFile(let file):
         ActivityView(items: [file.url])
           .presentationDetents([.medium])
+      case .tagManagement:
+        ResourceTagManagementSheet(
+          store: store,
+          onDidMutate: { syncBus.notifySubscriptionsChanged(source: .subscriptions) }
+        )
       case .logs:
         BackendLogsSheet()
       }
@@ -257,6 +262,9 @@ struct SubscriptionListView: View {
               editMode = .active
             }
           }
+        }
+        Button("管理标签", systemImage: "tag") {
+          activeSheet = .tagManagement
         }
         Button("刷新全部流量", systemImage: "arrow.clockwise") {
           store.refreshAllFlows()
@@ -444,6 +452,10 @@ struct SubscriptionListView: View {
             store.listFilter = .untagged
           }
         }
+        SubStoreFilterChip("管理标签", systemImage: "tag", selected: false) {
+          activeSheet = .tagManagement
+        }
+        .accessibilityIdentifier("订阅管理标签入口")
       }
       .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
       .padding(.vertical, 2)
@@ -1039,6 +1051,7 @@ private enum ActiveSheet: Identifiable {
   case editor(SubscriptionsRoute)
   case createType
   case shareFile(SharedFile)
+  case tagManagement
   case logs
 
   var id: String {
@@ -1047,6 +1060,7 @@ private enum ActiveSheet: Identifiable {
     case .editor(let route): "editor:\(route.id)"
     case .createType: "createType"
     case .shareFile(let file): "share:\(file.id.uuidString)"
+    case .tagManagement: "tagManagement"
     case .logs: "logs"
     }
   }

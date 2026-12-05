@@ -42,6 +42,24 @@ struct CollectionService: Sendable {
     )
   }
 
+  /// 仅更新组合订阅的 `tag`（以及可选 `subscriptionTags`）字段，安全保留其余全部字段。
+  func updateTags(
+    name: String,
+    tags: [String],
+    subscriptionTags: [String]? = nil,
+    baseURL: URL
+  ) async throws -> Collection {
+    let payload = CollectionTagsPatchPayload(tag: tags, subscriptionTags: subscriptionTags)
+    return try await client.send(
+      .envelope(
+        method: .patch,
+        pathSegments: ["api", "collection", name],
+        body: try JSONEncoder().encode(payload)
+      ),
+      baseURL: baseURL
+    )
+  }
+
   func delete(name: String, mode: DeleteMode, baseURL: URL) async throws {
     _ = try await client.send(
       .emptyEnvelope(

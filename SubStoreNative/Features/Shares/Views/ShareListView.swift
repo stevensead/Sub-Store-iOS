@@ -106,6 +106,11 @@ struct ShareListView: View {
         .subStoreSheet(desk: true)
       case .qr(let presentation):
         ShareQRCodeSheet(title: presentation.title, url: presentation.url)
+      case .tagManagement:
+        ResourceTagManagementSheet(
+          store: store,
+          onDidMutate: { syncBus.notifySharesChanged(source: .shares) }
+        )
       case .logs:
         BackendLogsSheet()
       }
@@ -230,6 +235,9 @@ struct ShareListView: View {
             }
           }
         }
+        Button("管理标签", systemImage: "tag") {
+          activeSheet = .tagManagement
+        }
         Divider()
         Button("打开实时日志", systemImage: "doc.text.magnifyingglass") {
           activeSheet = .logs
@@ -300,7 +308,7 @@ struct ShareListView: View {
           .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
           .accessibilityIdentifier("搜索分享")
 
-        if !store.tags.isEmpty {
+        if !store.shares.isEmpty || !store.tags.isEmpty {
           filterChipsRow
         }
       }
@@ -397,11 +405,15 @@ struct ShareListView: View {
             store.listFilter = .tag(tag)
           }
         }
-        if store.hasUntaggedShares {
+        if !store.tags.isEmpty && store.hasUntaggedShares {
           SubStoreFilterChip("未分组", selected: store.listFilter == .untagged) {
             store.listFilter = .untagged
           }
         }
+        SubStoreFilterChip("管理标签", systemImage: "tag", selected: false) {
+          activeSheet = .tagManagement
+        }
+        .accessibilityIdentifier("分享管理标签入口")
       }
       .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
       .padding(.vertical, 2)
@@ -657,6 +669,7 @@ private enum ActiveSheet: Identifiable {
   case export(ShareRecord)
   case editor(SharesRoute)
   case qr(ShareQRPresentation)
+  case tagManagement
   case logs
 
   var id: String {
@@ -664,6 +677,7 @@ private enum ActiveSheet: Identifiable {
     case .export(let share): "export-\(share.id)"
     case .editor(let route): "editor-\(route)"
     case .qr(let qr): "qr-\(qr.id.uuidString)"
+    case .tagManagement: "tagManagement"
     case .logs: "logs"
     }
   }
