@@ -432,35 +432,25 @@ struct ArchiveListView: View {
         )
 
         VStack(alignment: .leading, spacing: 3) {
-          HStack(spacing: 6) {
+          HStack(alignment: .center, spacing: 6) {
             Text(verbatim: entry.displayTitle)
               .font(SubStoreTypography.rowTitle)
               .foregroundStyle(SubStorePalette.ink)
               .lineLimit(1)
 
-            KindTag(verbatim: entry.sourceDescription)
-          }
-
-          HStack(spacing: 6) {
-            Text(verbatim: archiveDetail(entry))
-              .font(SubStoreTypography.facts)
-              .monospacedDigit()
-              .foregroundStyle(SubStorePalette.ink3)
-              .lineLimit(1)
-
-            if let firstTag = entry.tag?.first, !firstTag.isEmpty {
-              Text(verbatim: "·")
-                .font(SubStoreTypography.facts)
-                .foregroundStyle(SubStorePalette.faint)
-              Text(verbatim: firstTag)
-                .font(SubStoreTypography.facts)
-                .foregroundStyle(SubStorePalette.ink3)
-                .lineLimit(1)
+            let entryTags = orderedUniqueTags([entry.tag ?? []])
+            if !entryTags.isEmpty {
+              ResourceCardTagStrip(tags: entryTags)
             }
           }
-        }
 
-        Spacer(minLength: 4)
+          Text(verbatim: "\(entry.sourceDescription) · \(archiveDetail(entry))")
+            .font(SubStoreTypography.facts)
+            .monospacedDigit()
+            .foregroundStyle(SubStorePalette.ink3)
+            .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
 
         if !store.isSelectionMode {
           Image(systemName: "chevron.right")

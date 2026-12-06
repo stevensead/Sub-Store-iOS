@@ -53,13 +53,16 @@ struct ArtifactRowView: View {
           )
 
           VStack(alignment: .leading, spacing: 3) {
-            HStack(spacing: 6) {
+            HStack(alignment: .center, spacing: 6) {
               Text(verbatim: artifact.displayTitle)
                 .font(SubStoreTypography.rowTitle)
                 .foregroundStyle(SubStorePalette.ink)
                 .lineLimit(1)
 
-              KindTag(verbatim: artifact.platform?.title ?? "待补全")
+              let artifactTags = orderedUniqueTags([artifact.tag ?? []])
+              if !artifactTags.isEmpty {
+                ResourceCardTagStrip(tags: artifactTags)
+              }
             }
 
             HStack(spacing: 6) {
@@ -88,8 +91,7 @@ struct ArtifactRowView: View {
               }
             }
           }
-
-          Spacer(minLength: 4)
+          .frame(maxWidth: .infinity, alignment: .leading)
         }
         .contentShape(Rectangle())
       }
@@ -111,17 +113,22 @@ struct ArtifactRowView: View {
   }
 
   private var subtitleText: String {
-    let sourcePart: String
+    var parts: [String] = []
+    if let platformTitle = artifact.platform?.title {
+      parts.append(platformTitle)
+    }
     if let type = artifact.type {
       let sourceName = artifact.source?.trimmingCharacters(in: .whitespacesAndNewlines)
-      sourcePart = "\(type.title)「\(sourceName?.isEmpty == false ? sourceName! : "未设置")」"
+      parts.append("\(type.title)「\(sourceName?.isEmpty == false ? sourceName! : "未设置")」")
     } else {
-      sourcePart = "从 Gist 恢复 · 待补全"
+      parts.append("从 Gist 恢复 · 待补全")
     }
 
     if let date = artifact.lastUpdated {
-      return "\(sourcePart) · \(date.formatted(.relative(presentation: .named)))"
+      parts.append(date.formatted(.relative(presentation: .named)))
+    } else {
+      parts.append("尚未同步")
     }
-    return "\(sourcePart) · 尚未同步"
+    return parts.joined(separator: " · ")
   }
 }

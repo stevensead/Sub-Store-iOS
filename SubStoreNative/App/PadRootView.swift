@@ -7,11 +7,18 @@ struct PadRootView: View {
   @Environment(\.colorScheme) private var colorScheme
   @State private var columnVisibility = NavigationSplitViewVisibility.all
 
+  private var sidebarSections: [AppSection] {
+    if preferences.showTabBarSearch {
+      return AppSection.padSidebarSections + [.search]
+    }
+    return AppSection.padSidebarSections
+  }
+
   var body: some View {
     let _ = preferences.themeRevision
     NavigationSplitView(columnVisibility: $columnVisibility) {
       List(
-        AppSection.padSidebarSections,
+        sidebarSections,
         selection: Binding<AppSection?>(
           get: { coordinator.selectedSection },
           set: { section in
@@ -42,6 +49,11 @@ struct PadRootView: View {
     }
     .navigationSplitViewStyle(.balanced)
     .environment(\.inSplitLayout, true)
+    .onChange(of: preferences.showTabBarSearch) { _, showSearch in
+      if !showSearch && coordinator.selectedSection == .search {
+        coordinator.selectedSection = .subscriptions
+      }
+    }
   }
 
   private var backendStatusFooter: some View {

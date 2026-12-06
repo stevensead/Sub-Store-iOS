@@ -19,6 +19,8 @@ struct AppSectionView: View {
       ArchiveListView()
     case .settings:
       SettingsHomeView()
+    case .search:
+      GlobalSearchView()
     }
   }
 }

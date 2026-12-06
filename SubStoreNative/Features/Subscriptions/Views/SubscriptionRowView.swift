@@ -9,7 +9,7 @@ struct SubscriptionRowView: View, Equatable {
   let isIconColor: Bool
   let iconFit: ImageFitMode
   let fallbackSystemImage: String
-  let kindBadge: String
+  let tags: [String]
   let fallbackCaption: String
   let flowKey: String?
   let flowStates: ObservedByKey<String, FlowState>
@@ -27,7 +27,7 @@ struct SubscriptionRowView: View, Equatable {
       && lhs.isIconColor == rhs.isIconColor
       && lhs.iconFit == rhs.iconFit
       && lhs.fallbackSystemImage == rhs.fallbackSystemImage
-      && lhs.kindBadge == rhs.kindBadge
+      && lhs.tags == rhs.tags
       && lhs.fallbackCaption == rhs.fallbackCaption
       && lhs.flowKey == rhs.flowKey
       && lhs.isPreviewing == rhs.isPreviewing
@@ -58,7 +58,7 @@ struct SubscriptionRowView: View, Equatable {
     self.isIconColor = subscription.isIconColor ?? defaultIconColor
     self.iconFit = subscription.iconFit ?? defaultIconFit
     self.fallbackSystemImage = subscription.source == .remote ? "link" : "doc.plaintext"
-    self.kindBadge = subscription.source == .remote ? "远程" : "本地"
+    self.tags = orderedUniqueTags([subscription.tag ?? []])
     let trimmedRemark = subscription.remark?.trimmingCharacters(in: .whitespacesAndNewlines)
     if let trimmedRemark, !trimmedRemark.isEmpty {
       self.fallbackCaption = trimmedRemark
@@ -97,7 +97,7 @@ struct SubscriptionRowView: View, Equatable {
     self.isIconColor = collection.isIconColor ?? defaultIconColor
     self.iconFit = collection.iconFit ?? defaultIconFit
     self.fallbackSystemImage = "square.stack.3d.up"
-    self.kindBadge = "组合 · \(collection.subscriptions.count)"
+    self.tags = orderedUniqueTags([collection.tag ?? []])
     let trimmedRemark = collection.remark?.trimmingCharacters(in: .whitespacesAndNewlines)
     self.fallbackCaption =
       (trimmedRemark?.isEmpty == false ? trimmedRemark : nil)
@@ -144,16 +144,16 @@ struct SubscriptionRowView: View, Equatable {
 
       VStack(alignment: .leading, spacing: 2) {
         HStack(alignment: .center, spacing: 6) {
-          HStack(alignment: .firstTextBaseline, spacing: 7) {
-            Text(verbatim: displayTitle)
-              .font(SubStoreTypography.rowTitle)
-              .foregroundStyle(SubStorePalette.ink)
-              .lineLimit(1)
+          Text(verbatim: displayTitle)
+            .font(SubStoreTypography.rowTitle)
+            .foregroundStyle(SubStorePalette.ink)
+            .lineLimit(1)
 
-            KindTag(verbatim: kindBadge)
+          if !tags.isEmpty {
+            ResourceCardTagStrip(tags: tags)
+          } else {
+            Spacer(minLength: 4)
           }
-
-          Spacer(minLength: 4)
 
           if !isPreviewing, showsQuotaRing, let flowKey {
             SubscriptionFlowCornerRing(key: flowKey, flowStates: flowStates)

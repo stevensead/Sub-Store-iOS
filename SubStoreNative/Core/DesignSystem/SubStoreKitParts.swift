@@ -160,6 +160,178 @@ struct KindTag: View {
   }
 }
 
+// MARK: - ResourceCardTagStrip
+
+/// 列表卡片用户自定义标签单行自适应展示条：
+/// - 优先在单行内完整展示尽量多的用户自定义标签；
+/// - 横向空间不足时自动折叠剩余标签，在末尾显示 `+{未显示数量}` 胶囊（如 `+1`、`+2`）；
+/// - 仅当首个标签本身超出整行宽度时才允许首个标签尾部省略，避免出现空标签行或破坏卡片高度。
+struct ResourceCardTagStrip: View, Equatable {
+  /// 单行最多展开尝试的候选标签数（覆盖绝大多数手机/iPad 卡片单行上限）。
+  nonisolated static let maxInlineTagCount = 8
+
+  let tags: [String]
+
+  init(tags: [String]?) {
+    self.tags = orderedUniqueTags([tags ?? []])
+  }
+
+  /// 计算从多到少的候选可见标签数量序列（供视图与单元测试共用）。
+  nonisolated static func candidateVisibleCounts(
+    totalCount: Int,
+    maxInline: Int = maxInlineTagCount
+  ) -> [Int] {
+    let limit = min(totalCount, maxInline)
+    guard limit > 0 else { return [] }
+    return Array((1...limit).reversed())
+  }
+
+  /// 计算给定展示个数下的溢出隐藏数量。
+  nonisolated static func overflowCount(totalCount: Int, visibleCount: Int) -> Int {
+    max(0, totalCount - visibleCount)
+  }
+
+  private var maxVisible: Int {
+    min(tags.count, Self.maxInlineTagCount)
+  }
+
+  var body: some View {
+    if !tags.isEmpty {
+      ViewThatFits(in: .horizontal) {
+        if maxVisible >= 8 { candidateRow(visibleCount: 8) }
+        if maxVisible >= 7 { candidateRow(visibleCount: 7) }
+        if maxVisible >= 6 { candidateRow(visibleCount: 6) }
+        if maxVisible >= 5 { candidateRow(visibleCount: 5) }
+        if maxVisible >= 4 { candidateRow(visibleCount: 4) }
+        if maxVisible >= 3 { candidateRow(visibleCount: 3) }
+        if maxVisible >= 2 { candidateRow(visibleCount: 2) }
+        if maxVisible >= 1 { candidateRow(visibleCount: 1) }
+        if tags.count > 1 { ResourceCardOverflowPill(count: tags.count) }
+        truncatedFallbackRow
+      }
+      .frame(minWidth: 28, maxWidth: .infinity, alignment: .leading)
+      .accessibilityElement(children: .ignore)
+      .accessibilityLabel("标签：\(tags.joined(separator: "、"))")
+    }
+  }
+
+  private func candidateRow(visibleCount: Int) -> some View {
+    let hiddenCount = Self.overflowCount(totalCount: tags.count, visibleCount: visibleCount)
+    return HStack(spacing: 4) {
+      ForEach(Array(tags.prefix(visibleCount).enumerated()), id: \.offset) { _, tag in
+        ResourceCardTagPill(title: tag, truncatable: false)
+      }
+      if hiddenCount > 0 {
+        ResourceCardOverflowPill(count: hiddenCount)
+      }
+    }
+  }
+
+  private var truncatedFallbackRow: some View {
+    HStack(spacing: 4) {
+      ResourceCardTagPill(title: tags[0], truncatable: true)
+      if tags.count > 1 {
+        ResourceCardOverflowPill(count: tags.count - 1)
+      }
+    }
+  }
+}
+
+/// 列表卡片上的单个用户自定义标签胶囊（沿用原 `KindTag` 中性细框风格，适配纯色/磨砂/液态玻璃材质）。
+private struct ResourceCardTagPill: View {
+  let title: String
+  var truncatable = false
+
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+  private var usesTranslucentStyle: Bool {
+    guard !reduceTransparency else { return false }
+    let material = preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+    let isThemed = (preferences?.backdropMode ?? SubStoreThemeRuntime.snapshot.backdrop).isThemed
+    return isThemed || material != .solid
+  }
+
+  var body: some View {
+    let _ = preferences?.themeRevision
+    let shape = RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tag, style: .continuous)
+    let dark = colorScheme == .dark
+
+    Text(verbatim: title)
+      .lineLimit(1)
+      .truncationMode(.tail)
+      .font(SubStoreTypography.tag)
+      .foregroundStyle(
+        usesTranslucentStyle
+          ? (dark ? Color.white.opacity(0.74) : Color.black.opacity(0.58))
+          : SubStorePalette.ink3
+      )
+      .padding(.horizontal, 5)
+      .frame(minHeight: SubStoreMetrics.Size.tagMinHeight)
+      .background {
+        if usesTranslucentStyle {
+          shape.fill(dark ? Color.white.opacity(0.10) : Color.black.opacity(0.055))
+        }
+      }
+      .overlay {
+        shape.strokeBorder(
+          usesTranslucentStyle
+            ? (dark ? Color.white.opacity(0.18) : Color.black.opacity(0.11))
+            : SubStorePalette.lineStrong,
+          lineWidth: SubStoreMetrics.Size.hairline
+        )
+      }
+      .fixedSize(horizontal: !truncatable, vertical: true)
+  }
+}
+
+/// 列表卡片标签溢出计数胶囊（如 `+1`、`+2`）。
+private struct ResourceCardOverflowPill: View {
+  let count: Int
+
+  @Environment(AppPreferences.self) private var preferences: AppPreferences?
+  @Environment(\.colorScheme) private var colorScheme
+  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+  private var usesTranslucentStyle: Bool {
+    guard !reduceTransparency else { return false }
+    let material = preferences?.cardMaterial ?? SubStoreThemeRuntime.snapshot.material
+    let isThemed = (preferences?.backdropMode ?? SubStoreThemeRuntime.snapshot.backdrop).isThemed
+    return isThemed || material != .solid
+  }
+
+  var body: some View {
+    let shape = RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.tag, style: .continuous)
+    let dark = colorScheme == .dark
+    Text(verbatim: "+\(count)")
+      .lineLimit(1)
+      .font(SubStoreTypography.tag)
+      .monospacedDigit()
+      .foregroundStyle(
+        usesTranslucentStyle
+          ? (dark ? Color.white.opacity(0.74) : Color.black.opacity(0.58))
+          : SubStorePalette.ink3
+      )
+      .padding(.horizontal, 5)
+      .frame(minHeight: SubStoreMetrics.Size.tagMinHeight)
+      .background {
+        if usesTranslucentStyle {
+          shape.fill(dark ? Color.white.opacity(0.10) : Color.black.opacity(0.055))
+        }
+      }
+      .overlay {
+        shape.strokeBorder(
+          usesTranslucentStyle
+            ? (dark ? Color.white.opacity(0.18) : Color.black.opacity(0.11))
+            : SubStorePalette.lineStrong,
+          lineWidth: SubStoreMetrics.Size.hairline
+        )
+      }
+      .fixedSize()
+  }
+}
+
 // MARK: - SubStoreFilterChip
 
 /// 筛选胶囊：未选中微灰下沉，选中反色 `inkFill / onFill`，外扩触控热区 >= 44pt。

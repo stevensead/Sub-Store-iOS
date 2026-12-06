@@ -25,6 +25,12 @@ final class NavigationCoordinator {
   private(set) var target: DeepLinkTarget?
   private(set) var errorMessage: String?
   private(set) var command: NavigationCommand?
+  /// 用户在搜索页再次点击底栏搜索按钮（或从其他页双击搜索按钮）时递增，驱动搜索框聚焦。
+  private(set) var searchFocusRequestID = 0
+
+  func requestSearchFocus() {
+    searchFocusRequestID &+= 1
+  }
 
   func handle(_ url: URL, isRegular: Bool? = nil) {
     do {

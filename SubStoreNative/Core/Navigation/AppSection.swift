@@ -32,6 +32,7 @@ enum AppSection: String, CaseIterable, Hashable, Identifiable, Sendable {
   case shares
   case archives
   case settings
+  case search
 
   var id: Self { self }
 
@@ -44,6 +45,7 @@ enum AppSection: String, CaseIterable, Hashable, Identifiable, Sendable {
     case .shares: "分享"
     case .archives: "归档"
     case .settings: "设置"
+    case .search: "搜索"
     }
   }
 
@@ -56,6 +58,7 @@ enum AppSection: String, CaseIterable, Hashable, Identifiable, Sendable {
     case .shares: "square.and.arrow.up"
     case .archives: "archivebox"
     case .settings: "gearshape"
+    case .search: "magnifyingglass"
     }
   }
 

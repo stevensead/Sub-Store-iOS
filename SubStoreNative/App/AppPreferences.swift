@@ -187,6 +187,12 @@ final class AppPreferences {
       defaults.set(showResourceIcons, forKey: Keys.showResourceIcons)
     }
   }
+  /// 是否在底栏 TabBar（及 iPad 侧栏）显示全局搜索入口（iOS 26 呈现为独立液态玻璃搜索圆钮）。
+  var showTabBarSearch: Bool {
+    didSet {
+      defaults.set(showTabBarSearch, forKey: Keys.showTabBarSearch)
+    }
+  }
   var defaultResourceIconColor: Bool {
     didSet {
       defaults.set(defaultResourceIconColor, forKey: Keys.defaultResourceIconColor)
@@ -269,6 +275,8 @@ final class AppPreferences {
       defaults.object(forKey: Keys.exportNoFlow) as? Bool ?? false
     showResourceIcons =
       defaults.object(forKey: Keys.showResourceIcons) as? Bool ?? true
+    showTabBarSearch =
+      defaults.object(forKey: Keys.showTabBarSearch) as? Bool ?? true
     defaultResourceIconColor =
       defaults.object(forKey: Keys.defaultResourceIconColor) as? Bool ?? true
     defaultResourceIconFit =
@@ -336,6 +344,7 @@ final class AppPreferences {
     subscriptionsSectionCollapsed = false
     collectionsSectionCollapsed = false
     showResourceIcons = true
+    showTabBarSearch = true
     defaultResourceIconColor = true
     defaultResourceIconFit = .contain
     hasExplicitQuotaDisplayModeOverride = false
@@ -382,6 +391,7 @@ final class AppPreferences {
     static let exportPrettyYaml = "app.export.pretty-yaml"
     static let exportNoFlow = "app.export.no-flow"
     static let showResourceIcons = "app.show-resource-icons"
+    static let showTabBarSearch = "app.show-tab-bar-search"
     static let defaultResourceIconColor = "app.default-resource-icon-color"
     static let defaultResourceIconFit = "app.default-resource-icon-fit"
     static let quotaDisplayMode = "app.quota-display-mode"

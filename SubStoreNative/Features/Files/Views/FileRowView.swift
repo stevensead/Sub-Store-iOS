@@ -48,34 +48,24 @@ struct FileRowView: View, Equatable {
       )
 
       VStack(alignment: .leading, spacing: 3) {
-        HStack(spacing: 6) {
+        HStack(alignment: .center, spacing: 6) {
           Text(verbatim: file.displayTitle)
             .font(SubStoreTypography.rowTitle)
             .foregroundStyle(SubStorePalette.ink)
             .lineLimit(1)
 
-          KindTag(verbatim: file.normalizedType.title)
-        }
-
-        HStack(spacing: 6) {
-          Text(verbatim: subtitleText)
-            .font(SubStoreTypography.facts)
-            .foregroundStyle(SubStorePalette.ink3)
-            .lineLimit(1)
-
-          if let firstTag = file.tag?.first, !firstTag.isEmpty {
-            Text(verbatim: "·")
-              .font(SubStoreTypography.facts)
-              .foregroundStyle(SubStorePalette.faint)
-            Text(verbatim: firstTag)
-              .font(SubStoreTypography.facts)
-              .foregroundStyle(SubStorePalette.ink3)
-              .lineLimit(1)
+          let fileTags = orderedUniqueTags([file.tag ?? []])
+          if !fileTags.isEmpty {
+            ResourceCardTagStrip(tags: fileTags)
           }
         }
-      }
 
-      Spacer(minLength: 8)
+        Text(verbatim: subtitleText)
+          .font(SubStoreTypography.facts)
+          .foregroundStyle(SubStorePalette.ink3)
+          .lineLimit(1)
+      }
+      .frame(maxWidth: .infinity, alignment: .leading)
 
       if isPreviewing {
         ProgressView()

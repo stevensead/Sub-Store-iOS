@@ -221,6 +221,54 @@ struct ResourceTagsTests {
     #expect(shareDelete.isSuccess)
     #expect(sharesStore.tags.isEmpty)
   }
+
+  @Test
+  @MainActor
+  func 卡片标签条候序列与溢出计数计算准确且订阅行感知标签变化() {
+    #expect(ResourceCardTagStrip.candidateVisibleCounts(totalCount: 0) == [])
+    #expect(ResourceCardTagStrip.candidateVisibleCounts(totalCount: 1) == [1])
+    #expect(ResourceCardTagStrip.candidateVisibleCounts(totalCount: 4) == [4, 3, 2, 1])
+    #expect(
+      ResourceCardTagStrip.candidateVisibleCounts(totalCount: 12)
+        == [8, 7, 6, 5, 4, 3, 2, 1]
+    )
+    #expect(ResourceCardTagStrip.overflowCount(totalCount: 4, visibleCount: 4) == 0)
+    #expect(ResourceCardTagStrip.overflowCount(totalCount: 4, visibleCount: 3) == 1)
+    #expect(ResourceCardTagStrip.overflowCount(totalCount: 12, visibleCount: 8) == 4)
+
+    let strip = ResourceCardTagStrip(tags: [" 主力 ", "", "香港", "主力", "流媒体"])
+    #expect(strip.tags == ["主力", "香港", "流媒体"])
+
+    let flows = ObservedByKey<String, FlowState>()
+    let subA = Subscription(
+      name: "Sub-A",
+      url: "https://example.com/a",
+      source: .remote,
+      tag: ["主力"],
+      process: []
+    )
+    let subB = Subscription(
+      name: "Sub-A",
+      url: "https://example.com/a",
+      source: .remote,
+      tag: ["主力", "香港"],
+      process: []
+    )
+    let rowA = SubscriptionRowView(
+      subscription: subA,
+      flowStates: flows,
+      isPreviewing: false,
+      showsQuotaRing: false
+    )
+    let rowB = SubscriptionRowView(
+      subscription: subB,
+      flowStates: flows,
+      isPreviewing: false,
+      showsQuotaRing: false
+    )
+    #expect(rowA != rowB)
+    #expect(rowB.tags == ["主力", "香港"])
+  }
 }
 
 // MARK: - 内存 Mock APIClient
