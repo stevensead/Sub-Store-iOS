@@ -224,6 +224,26 @@ final class AppPreferences {
   @ObservationIgnored private let defaults: UserDefaults
   @ObservationIgnored private var hasExplicitQuotaDisplayModeOverride: Bool
   @ObservationIgnored private var isSyncingRemoteQuotaDisplayMode = false
+  @ObservationIgnored private var pendingAlternateIconRestore: SubStoreAppIcon?
+  @ObservationIgnored private var hasAttemptedAlternateIconRestore = false
+
+  /// 启动时根据持久化偏好与系统桌面图标状态，决定应用内生效图标以及是否需要自动恢复系统桌面图标。
+  nonisolated static func resolveLaunchAppIcon(
+    stored: SubStoreAppIcon,
+    systemAlternateIconName: String?,
+    supportsAlternateIcons: Bool
+  ) -> (effectiveIcon: SubStoreAppIcon, needsSystemRestore: Bool) {
+    guard supportsAlternateIcons else {
+      return (stored, false)
+    }
+    if let systemAlternateIconName, !systemAlternateIconName.isEmpty {
+      return (SubStoreAppIcon.from(alternateIconName: systemAlternateIconName), false)
+    }
+    if stored != .original {
+      return (stored, true)
+    }
+    return (.original, false)
+  }
 
   init(defaults: UserDefaults = .standard) {
     self.defaults = defaults
@@ -240,10 +260,18 @@ final class AppPreferences {
       SubStoreCardMaterial(rawValue: defaults.string(forKey: Keys.cardMaterial) ?? "") ?? .liquidGlass
     let storedIcon =
       SubStoreAppIcon(rawValue: defaults.string(forKey: Keys.selectedAppIcon) ?? "") ?? .original
-    if defaults === UserDefaults.standard, UIApplication.shared.supportsAlternateIcons {
-      selectedAppIcon = SubStoreAppIcon.from(alternateIconName: UIApplication.shared.alternateIconName)
+    if defaults === UserDefaults.standard {
+      let supportsAlternateIcons = UIApplication.shared.supportsAlternateIcons
+      let resolution = Self.resolveLaunchAppIcon(
+        stored: storedIcon,
+        systemAlternateIconName: supportsAlternateIcons ? UIApplication.shared.alternateIconName : nil,
+        supportsAlternateIcons: supportsAlternateIcons
+      )
+      selectedAppIcon = resolution.effectiveIcon
+      pendingAlternateIconRestore = resolution.needsSystemRestore ? resolution.effectiveIcon : nil
     } else {
       selectedAppIcon = storedIcon
+      pendingAlternateIconRestore = nil
     }
     brandFollowsIcon =
       defaults.object(forKey: Keys.brandFollowsIcon) as? Bool ?? true
@@ -304,15 +332,63 @@ final class AppPreferences {
   /// 切换 iOS 系统桌面图标并持久化偏好；返回 `nil` 表示成功，否则返回错误原因。
   func applyAppIcon(_ icon: SubStoreAppIcon) async -> String? {
     guard UIApplication.shared.supportsAlternateIcons else {
+      pendingAlternateIconRestore = nil
       selectedAppIcon = icon
       return "当前设备暂不支持切换桌面图标，已同步应用内预览图标"
     }
     do {
       try await UIApplication.shared.setAlternateIconName(icon.alternateIconName)
+      pendingAlternateIconRestore = nil
       selectedAppIcon = icon
       return nil
     } catch {
       return "切换图标失败：\(error.localizedDescription)"
+    }
+  }
+
+  /// 前台就绪后，将自签/侧载覆盖更新时被系统重置的桌面图标自动恢复为用户上次选中的图标。
+  @MainActor
+  func restoreAlternateIconIfNeeded() async {
+    guard !hasAttemptedAlternateIconRestore,
+      let target = pendingAlternateIconRestore,
+      UIApplication.shared.supportsAlternateIcons
+    else {
+      return
+    }
+    guard UIApplication.shared.alternateIconName != target.alternateIconName else {
+      pendingAlternateIconRestore = nil
+      return
+    }
+
+    hasAttemptedAlternateIconRestore = true
+    do {
+      try await Task.sleep(for: .milliseconds(600))
+    } catch {
+      hasAttemptedAlternateIconRestore = false
+      return
+    }
+
+    guard pendingAlternateIconRestore == target,
+      UIApplication.shared.supportsAlternateIcons
+    else {
+      return
+    }
+    guard UIApplication.shared.applicationState == .active else {
+      hasAttemptedAlternateIconRestore = false
+      return
+    }
+    guard UIApplication.shared.alternateIconName != target.alternateIconName else {
+      pendingAlternateIconRestore = nil
+      return
+    }
+
+    do {
+      try await UIApplication.shared.setAlternateIconName(target.alternateIconName)
+      if pendingAlternateIconRestore == target {
+        pendingAlternateIconRestore = nil
+      }
+    } catch {
+      // 本次启动仅静默尝试一次，失败时保留应用内 selectedAppIcon 与持久化偏好。
     }
   }
 

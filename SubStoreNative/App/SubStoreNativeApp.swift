@@ -2,6 +2,7 @@ import SwiftUI
 
 @main
 struct SubStoreNativeApp: App {
+  @Environment(\.scenePhase) private var scenePhase
   @State private var appState = AppState()
   @State private var preferences = AppPreferences()
   @State private var coordinator = NavigationCoordinator()
@@ -18,6 +19,16 @@ struct SubStoreNativeApp: App {
         .environment(syncBus)
         .toggleStyle(.soft)
         .preferredColorScheme(preferences.appearance.colorScheme)
+        .task {
+          guard scenePhase == .active else { return }
+          await preferences.restoreAlternateIconIfNeeded()
+        }
+    }
+    .onChange(of: scenePhase) { _, newPhase in
+      guard newPhase == .active else { return }
+      Task {
+        await preferences.restoreAlternateIconIfNeeded()
+      }
     }
     .commands {
       AppCommands(coordinator: coordinator)

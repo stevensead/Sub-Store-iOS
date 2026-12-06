@@ -171,4 +171,67 @@ struct ThemeAndIconTests {
     #expect(left.x == -right.x)
     #expect(left.angle == -right.angle)
   }
+
+  @Test
+  func 启动应用图标解析在默认启动自签重置系统同步及不支持备用图标四种场景下均准确() {
+    // 1. 默认启动：存储与系统均为默认图标，无需恢复
+    let defaultLaunch = AppPreferences.resolveLaunchAppIcon(
+      stored: .original,
+      systemAlternateIconName: nil,
+      supportsAlternateIcons: true
+    )
+    #expect(defaultLaunch.effectiveIcon == .original)
+    #expect(defaultLaunch.needsSystemRestore == false)
+
+    // 2. 自签/侧载更新后系统重置为 nil，但本地偏好保留非默认图标 -> 立即保持存储图标并触发恢复
+    let resetAfterSideload = AppPreferences.resolveLaunchAppIcon(
+      stored: .neon,
+      systemAlternateIconName: nil,
+      supportsAlternateIcons: true
+    )
+    #expect(resetAfterSideload.effectiveIcon == .neon)
+    #expect(resetAfterSideload.needsSystemRestore == true)
+
+    let resetWithEmptyName = AppPreferences.resolveLaunchAppIcon(
+      stored: .blueprint,
+      systemAlternateIconName: "",
+      supportsAlternateIcons: true
+    )
+    #expect(resetWithEmptyName.effectiveIcon == .blueprint)
+    #expect(resetWithEmptyName.needsSystemRestore == true)
+
+    // 3. 系统已有备用图标 -> 以系统当前图标为准，无需恢复
+    let syncedFromSystem = AppPreferences.resolveLaunchAppIcon(
+      stored: .original,
+      systemAlternateIconName: SubStoreAppIcon.liquidChrome.alternateIconName,
+      supportsAlternateIcons: true
+    )
+    #expect(syncedFromSystem.effectiveIcon == .liquidChrome)
+    #expect(syncedFromSystem.needsSystemRestore == false)
+
+    let systemOverridesDifferentStored = AppPreferences.resolveLaunchAppIcon(
+      stored: .neon,
+      systemAlternateIconName: SubStoreAppIcon.pixel.alternateIconName,
+      supportsAlternateIcons: true
+    )
+    #expect(systemOverridesDifferentStored.effectiveIcon == .pixel)
+    #expect(systemOverridesDifferentStored.needsSystemRestore == false)
+
+    // 4. 设备不支持备用图标 -> 回退存储值且不触发系统恢复
+    let unsupportedWithNil = AppPreferences.resolveLaunchAppIcon(
+      stored: .seal,
+      systemAlternateIconName: nil,
+      supportsAlternateIcons: false
+    )
+    #expect(unsupportedWithNil.effectiveIcon == .seal)
+    #expect(unsupportedWithNil.needsSystemRestore == false)
+
+    let unsupportedWithSystemName = AppPreferences.resolveLaunchAppIcon(
+      stored: .seal,
+      systemAlternateIconName: SubStoreAppIcon.terminal.alternateIconName,
+      supportsAlternateIcons: false
+    )
+    #expect(unsupportedWithSystemName.effectiveIcon == .seal)
+    #expect(unsupportedWithSystemName.needsSystemRestore == false)
+  }
 }
