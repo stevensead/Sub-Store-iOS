@@ -87,6 +87,13 @@ struct AppearanceSettingsView: View {
             .accessibilityIdentifier("搜索按钮独立单列")
         }
 
+        Picker("底栏滚动收起", selection: $preferences.tabBarScrollBehavior) {
+          ForEach(TabBarScrollBehavior.allCases) { behavior in
+            Text(LocalizedStringKey(behavior.title)).tag(behavior)
+          }
+        }
+        .accessibilityIdentifier("底栏滚动收起")
+
         Picker("订阅流量配额显示", selection: $preferences.quotaDisplayMode) {
           ForEach(AppPreferences.QuotaDisplayMode.allCases) { mode in
             Text(mode.title).tag(mode)

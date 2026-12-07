@@ -3,6 +3,23 @@ import Observation
 import SwiftUI
 import UIKit
 
+/// 原生底栏在内容滚动时的收起交互策略。
+nonisolated enum TabBarScrollBehavior: String, CaseIterable, Identifiable, Sendable {
+  case compactShrink
+  case systemMinimize
+  case alwaysExpanded
+
+  var id: Self { self }
+
+  var title: String {
+    switch self {
+    case .compactShrink: "居中缩小"
+    case .systemMinimize: "系统折叠"
+    case .alwaysExpanded: "始终展开"
+    }
+  }
+}
+
 @MainActor
 @Observable
 final class AppPreferences {
@@ -205,6 +222,12 @@ final class AppPreferences {
       defaults.set(separateTabBarSearchOrb, forKey: Keys.separateTabBarSearchOrb)
     }
   }
+  /// 底栏在页面滚动时的收起策略（默认居中缩小至 65% 并保留全部 Tab）。
+  var tabBarScrollBehavior: TabBarScrollBehavior {
+    didSet {
+      defaults.set(tabBarScrollBehavior.rawValue, forKey: Keys.tabBarScrollBehavior)
+    }
+  }
   var defaultResourceIconColor: Bool {
     didSet {
       defaults.set(defaultResourceIconColor, forKey: Keys.defaultResourceIconColor)
@@ -321,6 +344,9 @@ final class AppPreferences {
       defaults.object(forKey: Keys.showTabBarSearch) as? Bool ?? true
     separateTabBarSearchOrb =
       defaults.object(forKey: Keys.separateTabBarSearchOrb) as? Bool ?? true
+    tabBarScrollBehavior =
+      TabBarScrollBehavior(rawValue: defaults.string(forKey: Keys.tabBarScrollBehavior) ?? "")
+      ?? .compactShrink
     defaultResourceIconColor =
       defaults.object(forKey: Keys.defaultResourceIconColor) as? Bool ?? true
     defaultResourceIconFit =
@@ -439,6 +465,7 @@ final class AppPreferences {
     useMinimalIconTabBar = true
     showTabBarSearch = true
     separateTabBarSearchOrb = true
+    tabBarScrollBehavior = .compactShrink
     defaultResourceIconColor = true
     defaultResourceIconFit = .contain
     hasExplicitQuotaDisplayModeOverride = false
@@ -488,6 +515,7 @@ final class AppPreferences {
     static let useMinimalIconTabBar = "app.use-minimal-icon-tab-bar"
     static let showTabBarSearch = "app.show-tab-bar-search"
     static let separateTabBarSearchOrb = "app.separate-tab-bar-search-orb"
+    static let tabBarScrollBehavior = "app.tab-bar-scroll-behavior"
     static let defaultResourceIconColor = "app.default-resource-icon-color"
     static let defaultResourceIconFit = "app.default-resource-icon-fit"
     static let quotaDisplayMode = "app.quota-display-mode"

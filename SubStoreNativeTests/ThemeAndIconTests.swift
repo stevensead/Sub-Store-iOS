@@ -675,4 +675,291 @@ struct ThemeAndIconTests {
     #expect(searchTab.title == expectedSearchTitle)
     #expect(searchTab.accessibilityLabel == expectedSearchTitle)
   }
+
+  @Test
+  @MainActor
+  func 底栏滚动收起偏好默认居中缩小且持久化与重置行为正确() throws {
+    #expect(
+      TabBarScrollBehavior.allCases == [.compactShrink, .systemMinimize, .alwaysExpanded]
+    )
+    #expect(TabBarScrollBehavior.compactShrink.title == "居中缩小")
+    #expect(TabBarScrollBehavior.systemMinimize.title == "系统折叠")
+    #expect(TabBarScrollBehavior.alwaysExpanded.title == "始终展开")
+
+    let suiteName = "org.substore.tests.tab-bar-scroll-behavior.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suiteName))
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+
+    let prefs = AppPreferences(defaults: defaults)
+    #expect(prefs.tabBarScrollBehavior == .compactShrink)
+
+    prefs.tabBarScrollBehavior = .systemMinimize
+    #expect(defaults.string(forKey: "app.tab-bar-scroll-behavior") == "systemMinimize")
+    #expect(AppPreferences(defaults: defaults).tabBarScrollBehavior == .systemMinimize)
+
+    prefs.tabBarScrollBehavior = .alwaysExpanded
+    #expect(defaults.string(forKey: "app.tab-bar-scroll-behavior") == "alwaysExpanded")
+    let reloaded = AppPreferences(defaults: defaults)
+    #expect(reloaded.tabBarScrollBehavior == .alwaysExpanded)
+
+    reloaded.resetInterfacePreferences()
+    #expect(reloaded.tabBarScrollBehavior == .compactShrink)
+    #expect(defaults.string(forKey: "app.tab-bar-scroll-behavior") == "compactShrink")
+    #expect(AppPreferences(defaults: defaults).tabBarScrollBehavior == .compactShrink)
+
+    // 仅切换 tabBarScrollBehavior 不应触发结构重载或外观重刷
+    let locale = Locale(identifier: "zh_Hans")
+    let compactConfig = NativeTabBarSyncConfig(
+      colorScheme: .light,
+      palette: .system,
+      useMinimalIconTabBar: true,
+      showSearch: true,
+      separateSearchOrb: true,
+      isTransitioningSearchMode: false,
+      selectedSection: .subscriptions,
+      tabBarScrollBehavior: .compactShrink,
+      displayScale: 3.0,
+      locale: locale
+    )
+    let systemConfig = NativeTabBarSyncConfig(
+      colorScheme: .light,
+      palette: .system,
+      useMinimalIconTabBar: true,
+      showSearch: true,
+      separateSearchOrb: true,
+      isTransitioningSearchMode: false,
+      selectedSection: .subscriptions,
+      tabBarScrollBehavior: .systemMinimize,
+      displayScale: 3.0,
+      locale: locale
+    )
+    #expect(!systemConfig.requiresStructuralSync(comparedTo: compactConfig))
+    #expect(!systemConfig.requiresTabBarAppearanceSync(comparedTo: compactConfig))
+  }
+
+  @Test
+  func tabBarScrollShrinkStateMachine防抖阈值顶底回弹短页与复位边界全部准确() {
+    var machine = TabBarScrollShrinkStateMachine()
+    #expect(machine.phase == .expanded)
+
+    // 1) 短内容（可滚动总高度 < 120pt）永不缩小
+    #expect(
+      machine.processScroll(contentOffsetY: 0, minOffsetY: 0, maxOffsetY: 119, isUserDragging: true)
+        == .expanded
+    )
+    #expect(
+      machine.processScroll(contentOffsetY: 110, minOffsetY: 0, maxOffsetY: 119, isUserDragging: true)
+        == .expanded
+    )
+
+    // 2) 上滑 72pt 阈值 + minOffsetY + 48 激活区（覆盖负顶部内边距）
+    machine.reset()
+    let minY: CGFloat = -100
+    let maxY: CGFloat = 700
+    #expect(
+      machine.processScroll(contentOffsetY: -100, minOffsetY: minY, maxOffsetY: maxY, isUserDragging: true)
+        == .expanded
+    )
+    // 顶部区域（<= -84）强制展开并清零累计
+    #expect(
+      machine.processScroll(contentOffsetY: -84, minOffsetY: minY, maxOffsetY: maxY, isUserDragging: true)
+        == .expanded
+    )
+    #expect(machine.accumulatedDelta == 0)
+
+    // 累计 +71pt（未达 72pt）保持展开
+    #expect(
+      machine.processScroll(contentOffsetY: -13, minOffsetY: minY, maxOffsetY: maxY, isUserDragging: true)
+        == .expanded
+    )
+    // 再上滑 1pt 达到 72pt 且 -12 > -52 -> 切换为 .shrunk
+    #expect(
+      machine.processScroll(contentOffsetY: -12, minOffsetY: minY, maxOffsetY: maxY, isUserDragging: true)
+        == .shrunk
+    )
+
+    // 验证 contentOffsetY <= minOffsetY + 48 时即使累计 >= 72pt 也不缩小
+    machine.reset(offsetY: -80)
+    #expect(
+      machine.processScroll(contentOffsetY: -5, minOffsetY: -50, maxOffsetY: 700, isUserDragging: true)
+        == .expanded
+    )
+
+    // 3) 下滑 40pt 阈值展开
+    machine.reset(offsetY: 0)
+    _ = machine.processScroll(contentOffsetY: 100, minOffsetY: 0, maxOffsetY: 600, isUserDragging: true)
+    #expect(machine.phase == .shrunk)
+    #expect(
+      machine.processScroll(contentOffsetY: 300, minOffsetY: 0, maxOffsetY: 600, isUserDragging: true)
+        == .shrunk
+    )
+    // 下滑 39pt 保持缩小
+    #expect(
+      machine.processScroll(contentOffsetY: 261, minOffsetY: 0, maxOffsetY: 600, isUserDragging: true)
+        == .shrunk
+    )
+    // 下滑至 40pt 还原展开
+    #expect(
+      machine.processScroll(contentOffsetY: 260, minOffsetY: 0, maxOffsetY: 600, isUserDragging: true)
+        == .expanded
+    )
+
+    // 4) 方向反转立即清零累计位移
+    machine.reset(offsetY: 100)
+    #expect(
+      machine.processScroll(contentOffsetY: 150, minOffsetY: 0, maxOffsetY: 600, isUserDragging: true)
+        == .expanded
+    )
+    #expect(
+      machine.processScroll(contentOffsetY: 140, minOffsetY: 0, maxOffsetY: 600, isUserDragging: true)
+        == .expanded
+    )
+    // 反转后再上滑 50pt，不与反转前 50pt 叠加
+    #expect(
+      machine.processScroll(contentOffsetY: 190, minOffsetY: 0, maxOffsetY: 600, isUserDragging: true)
+        == .expanded
+    )
+    // 继续同向上滑 22pt 满 72pt -> .shrunk
+    #expect(
+      machine.processScroll(contentOffsetY: 212, minOffsetY: 0, maxOffsetY: 600, isUserDragging: true)
+        == .shrunk
+    )
+
+    // 5) 非用户拖动（惯性/程序滚动）不累计，但回到顶部区域强制展开
+    #expect(
+      machine.processScroll(contentOffsetY: 100, minOffsetY: 0, maxOffsetY: 600, isUserDragging: false)
+        == .shrunk
+    )
+    #expect(
+      machine.processScroll(contentOffsetY: 16, minOffsetY: 0, maxOffsetY: 600, isUserDragging: false)
+        == .expanded
+    )
+    #expect(
+      machine.processScroll(contentOffsetY: 240, minOffsetY: 0, maxOffsetY: 600, isUserDragging: false)
+        == .expanded
+    )
+
+    // 6) 顶部下拉刷新回弹不误触发缩小
+    machine.reset(offsetY: 200)
+    #expect(
+      machine.processScroll(contentOffsetY: -45, minOffsetY: 0, maxOffsetY: 600, isUserDragging: true)
+        == .expanded
+    )
+    #expect(
+      machine.processScroll(contentOffsetY: 60, minOffsetY: 0, maxOffsetY: 600, isUserDragging: true)
+        == .expanded
+    )
+
+    // 7) 底部回弹区（>= maxOffsetY - 8 且 deltaY > 0）忽略，且底回弹释放不误展开
+    machine.reset(offsetY: 450)
+    #expect(
+      machine.processScroll(contentOffsetY: 492, minOffsetY: 0, maxOffsetY: 500, isUserDragging: true)
+        == .expanded
+    )
+    #expect(
+      machine.processScroll(contentOffsetY: 560, minOffsetY: 0, maxOffsetY: 500, isUserDragging: true)
+        == .expanded
+    )
+
+    machine.reset(offsetY: 100)
+    _ = machine.processScroll(contentOffsetY: 200, minOffsetY: 0, maxOffsetY: 500, isUserDragging: true)
+    #expect(machine.phase == .shrunk)
+    _ = machine.processScroll(contentOffsetY: 500, minOffsetY: 0, maxOffsetY: 500, isUserDragging: true)
+    _ = machine.processScroll(contentOffsetY: 570, minOffsetY: 0, maxOffsetY: 500, isUserDragging: true)
+    // 底回弹松手/拉回至底边内保持缩小
+    #expect(
+      machine.processScroll(contentOffsetY: 500, minOffsetY: 0, maxOffsetY: 500, isUserDragging: true)
+        == .shrunk
+    )
+    // 真正向下拉回 40pt 才展开
+    #expect(
+      machine.processScroll(contentOffsetY: 460, minOffsetY: 0, maxOffsetY: 500, isUserDragging: true)
+        == .expanded
+    )
+
+    // 8) 缩小态若列表变短（< 120pt）或切换 Tab 复位，立即回到展开态
+    machine.reset(offsetY: 100)
+    _ = machine.processScroll(contentOffsetY: 200, minOffsetY: 0, maxOffsetY: 500, isUserDragging: true)
+    #expect(machine.phase == .shrunk)
+    #expect(
+      machine.processScroll(contentOffsetY: 60, minOffsetY: 0, maxOffsetY: 100, isUserDragging: true)
+        == .expanded
+    )
+
+    machine.reset(offsetY: 100)
+    _ = machine.processScroll(contentOffsetY: 200, minOffsetY: 0, maxOffsetY: 500, isUserDragging: true)
+    #expect(machine.phase == .shrunk)
+    machine.reset()
+    #expect(machine.phase == .expanded)
+    #expect(machine.accumulatedDelta == 0)
+    #expect(machine.lastOffsetY == nil)
+  }
+
+  @Test
+  func tabBarScrollShrinkStateMachine居中缩小变换参数准确() {
+    #expect(TabBarScrollShrinkStateMachine.shrinkScale == 0.65)
+    #expect(TabBarScrollShrinkStateMachine.transform(for: .expanded, tabBarHeight: 83) == .identity)
+    #expect(TabBarScrollShrinkStateMachine.transform(for: .expanded, tabBarHeight: 0) == .identity)
+
+    let standard = TabBarScrollShrinkStateMachine.transform(for: .shrunk, tabBarHeight: 80)
+    #expect(abs(standard.a - 0.65) < 0.0001)
+    #expect(abs(standard.d - 0.65) < 0.0001)
+    #expect(abs(standard.b) < 0.0001)
+    #expect(abs(standard.c) < 0.0001)
+    #expect(abs(standard.tx) < 0.0001)
+    #expect(abs(standard.ty - (80 * 0.35 * 0.38)) < 0.0001)
+
+    let compact = TabBarScrollShrinkStateMachine.transform(for: .shrunk, tabBarHeight: 62)
+    #expect(abs(compact.a - 0.65) < 0.0001)
+    #expect(abs(compact.d - 0.65) < 0.0001)
+    #expect(abs(compact.tx) < 0.0001)
+    #expect(abs(compact.ty - (62 * 0.35 * 0.38)) < 0.0001)
+
+    // 极小/异常高度钳制至最小下沉量 4pt
+    for edgeHeight in [CGFloat(0), 10, -12, .nan] {
+      let edge = TabBarScrollShrinkStateMachine.transform(for: .shrunk, tabBarHeight: edgeHeight)
+      #expect(abs(edge.a - 0.65) < 0.0001)
+      #expect(abs(edge.d - 0.65) < 0.0001)
+      #expect(abs(edge.tx) < 0.0001)
+      #expect(abs(edge.ty - 4.0) < 0.0001)
+    }
+
+    // 子视图居中投影变换：单胶囊与「主胶囊 + 独立搜索圆钮」双子视图均严格围绕 UITabBar 中心等比收拢至 65%
+    let tabBarBounds = CGRect(x: 0, y: 0, width: 402, height: 83)
+    #expect(
+      TabBarScrollShrinkStateMachine.subviewTransform(
+        for: .expanded,
+        subviewCenter: CGPoint(x: 166, y: 31),
+        tabBarBounds: tabBarBounds
+      ) == .identity
+    )
+
+    let centeredSingle = TabBarScrollShrinkStateMachine.subviewTransform(
+      for: .shrunk,
+      subviewCenter: CGPoint(x: tabBarBounds.midX, y: tabBarBounds.midY),
+      tabBarBounds: tabBarBounds
+    )
+    let expectedBase = TabBarScrollShrinkStateMachine.transform(for: .shrunk, tabBarHeight: 83)
+    #expect(abs(centeredSingle.a - expectedBase.a) < 0.0001)
+    #expect(abs(centeredSingle.d - expectedBase.d) < 0.0001)
+    #expect(abs(centeredSingle.tx) < 0.0001)
+    #expect(abs(centeredSingle.ty - expectedBase.ty) < 0.0001)
+
+    let platterFrame = CGRect(x: 21, y: 0, width: 290, height: 62)
+    let searchOrbFrame = CGRect(x: 319, y: 0, width: 62, height: 62)
+    let platterT = TabBarScrollShrinkStateMachine.subviewTransform(
+      for: .shrunk,
+      subviewCenter: CGPoint(x: platterFrame.midX, y: platterFrame.midY),
+      tabBarBounds: tabBarBounds
+    )
+    let orbT = TabBarScrollShrinkStateMachine.subviewTransform(
+      for: .shrunk,
+      subviewCenter: CGPoint(x: searchOrbFrame.midX, y: searchOrbFrame.midY),
+      tabBarBounds: tabBarBounds
+    )
+    let shrunkPlatterMinX = platterFrame.midX + platterT.tx - platterFrame.width * 0.65 / 2
+    let shrunkOrbMaxX = searchOrbFrame.midX + orbT.tx + searchOrbFrame.width * 0.65 / 2
+    #expect(abs((shrunkPlatterMinX + shrunkOrbMaxX) / 2 - tabBarBounds.midX) < 0.01)
+    #expect(abs((shrunkOrbMaxX - shrunkPlatterMinX) - 360 * 0.65) < 0.01)
+  }
 }

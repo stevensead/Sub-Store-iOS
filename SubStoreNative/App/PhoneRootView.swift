@@ -158,7 +158,7 @@ struct PhoneRootView: View {
     // 显式按当前 colorScheme 与 themePalette 提供纯静态 sRGB 高对比强调色，且外层不施加 foregroundStyle，
     // 完整保留 iOS 26/27 Liquid Glass TabBar 原生模板着色：选中态图标高亮清晰、失焦后自然恢复未选中色。
     .tint(activeTint)
-    .subStoreTabBarMinimizeOnScrollDown()
+    .subStoreTabBarScrollBehavior(preferences.tabBarScrollBehavior)
     .onChange(of: preferences.separateTabBarSearchOrb) { _, _ in
       handleSearchTabModeTransition()
     }
@@ -181,6 +181,7 @@ struct PhoneRootView: View {
           separateSearchOrb: preferences.separateTabBarSearchOrb,
           isTransitioningSearchMode: isTransitioningSearchTabMode,
           selectedSection: coordinator.selectedSection,
+          tabBarScrollBehavior: preferences.tabBarScrollBehavior,
           displayScale: displayScale,
           locale: locale
         ),
@@ -575,6 +576,164 @@ extension Notification.Name {
   )
 }
 
+/// 原生 `UITabBar` 滚动居中缩小防抖状态机（纯值类型，便于 100% 单元测试）：
+/// - 短页面（可滚动总高度 < 120pt）与顶部区域（`contentOffsetY <= minOffsetY + 16`）强制展开；
+/// - 底部回弹区（`contentOffsetY >= maxOffsetY - 8`）继续上滑时忽略，防橡皮筋误触发；
+/// - 仅在用户拖动（`isDragging || isTracking`）时累计同向位移，反向即清零；
+/// - 连续上滑累计达到 `72pt` 且 `contentOffsetY > minOffsetY + 48` 时进入 `.shrunk`；
+/// - 连续下滑累计达到 `40pt` 时还原 `.expanded`。
+nonisolated struct TabBarScrollShrinkStateMachine: Equatable, Sendable {
+  enum Phase: Equatable, Sendable {
+    case expanded
+    case shrunk
+  }
+
+  static let minimumScrollableHeight: CGFloat = 120
+  static let topSnapTolerance: CGFloat = 16
+  static let bottomBounceTolerance: CGFloat = 8
+  static let shrinkActivationOffsetThreshold: CGFloat = 48
+  static let shrinkUpwardDistanceThreshold: CGFloat = 72
+  static let expandDownwardDistanceThreshold: CGFloat = 40
+
+  static let shrinkScale: CGFloat = 0.65
+  static let dropHeightRatio: CGFloat = 0.38
+  static let minimumDropY: CGFloat = 4
+
+  private(set) var phase: Phase = .expanded
+  private(set) var accumulatedDelta: CGFloat = 0
+  private(set) var lastOffsetY: CGFloat?
+
+  /// 计算目标状态对应的 `UITabBar` 居中底边收拢变换（水平严格居中、等比缩至 65% 并向底边轻微下沉）。
+  static func transform(for phase: Phase, tabBarHeight: CGFloat) -> CGAffineTransform {
+    switch phase {
+    case .expanded:
+      return .identity
+    case .shrunk:
+      let safeHeight = tabBarHeight.isFinite ? max(0, tabBarHeight) : 0
+      let dropY = max(minimumDropY, safeHeight * (1.0 - shrinkScale) * dropHeightRatio)
+      return CGAffineTransform(translationX: 0, y: dropY)
+        .scaledBy(x: shrinkScale, y: shrinkScale)
+    }
+  }
+
+  /// 将以整个 `UITabBar` 中心为基准的居中缩小变换投影到其直接可见子视图（如 iOS 26 `_UITabBarPlatterView` / `_UITabBarAuxiliaryView`），
+  /// 保持 `UITabBar.transform == .identity`，避免 `UITabBarController` 布局周期重设 `tabBar.frame` 时反向膨胀 `bounds` 抵消缩放。
+  static func subviewTransform(
+    for phase: Phase,
+    subviewCenter: CGPoint,
+    tabBarBounds: CGRect
+  ) -> CGAffineTransform {
+    switch phase {
+    case .expanded:
+      return .identity
+    case .shrunk:
+      let base = transform(for: .shrunk, tabBarHeight: tabBarBounds.height)
+      let scale = shrinkScale
+      let dx = (scale - 1.0) * (subviewCenter.x - tabBarBounds.midX)
+      let dy = (scale - 1.0) * (subviewCenter.y - tabBarBounds.midY) + base.ty
+      return CGAffineTransform(translationX: dx, y: dy).scaledBy(x: scale, y: scale)
+    }
+  }
+
+  mutating func seedOffset(_ offsetY: CGFloat) {
+    guard offsetY.isFinite else { return }
+    lastOffsetY = offsetY
+  }
+
+  mutating func reset(offsetY: CGFloat? = nil) {
+    phase = .expanded
+    accumulatedDelta = 0
+    if let offsetY, offsetY.isFinite {
+      lastOffsetY = offsetY
+    } else {
+      lastOffsetY = nil
+    }
+  }
+
+  @discardableResult
+  mutating func processScroll(
+    contentOffsetY: CGFloat,
+    minOffsetY: CGFloat,
+    maxOffsetY: CGFloat,
+    isUserDragging: Bool
+  ) -> Phase {
+    guard contentOffsetY.isFinite, minOffsetY.isFinite, maxOffsetY.isFinite else {
+      return phase
+    }
+
+    let resolvedMaxOffsetY = max(minOffsetY, maxOffsetY)
+    let scrollableHeight = resolvedMaxOffsetY - minOffsetY
+
+    guard scrollableHeight >= Self.minimumScrollableHeight else {
+      phase = .expanded
+      accumulatedDelta = 0
+      lastOffsetY = contentOffsetY
+      return phase
+    }
+
+    if contentOffsetY <= minOffsetY + Self.topSnapTolerance {
+      phase = .expanded
+      accumulatedDelta = 0
+      lastOffsetY = contentOffsetY
+      return phase
+    }
+
+    guard let previousOffsetY = lastOffsetY else {
+      lastOffsetY = contentOffsetY
+      return phase
+    }
+
+    let rawDelta = contentOffsetY - previousOffsetY
+    lastOffsetY = contentOffsetY
+
+    guard abs(rawDelta) > 0.0001 else {
+      return phase
+    }
+
+    if contentOffsetY >= resolvedMaxOffsetY - Self.bottomBounceTolerance && rawDelta > 0 {
+      return phase
+    }
+
+    guard isUserDragging else {
+      accumulatedDelta = 0
+      return phase
+    }
+
+    let clampedPrevious = min(max(previousOffsetY, minOffsetY), resolvedMaxOffsetY)
+    let clampedCurrent = min(max(contentOffsetY, minOffsetY), resolvedMaxOffsetY)
+    let delta = clampedCurrent - clampedPrevious
+
+    guard abs(delta) > 0.0001 else {
+      return phase
+    }
+
+    if (accumulatedDelta > 0 && delta < 0) || (accumulatedDelta < 0 && delta > 0) {
+      accumulatedDelta = delta
+    } else {
+      accumulatedDelta += delta
+    }
+
+    if delta > 0 {
+      if phase == .expanded,
+        accumulatedDelta >= Self.shrinkUpwardDistanceThreshold,
+        contentOffsetY > minOffsetY + Self.shrinkActivationOffsetThreshold
+      {
+        phase = .shrunk
+        accumulatedDelta = 0
+      }
+    } else if delta < 0 {
+      if phase == .shrunk,
+        -accumulatedDelta >= Self.expandDownwardDistanceThreshold
+      {
+        phase = .expanded
+        accumulatedDelta = 0
+      }
+    }
+
+    return phase
+  }
+}
+
 struct NativeTabBarSyncConfig: Equatable {
   let colorScheme: ColorScheme
   let palette: SubStoreThemePalette
@@ -583,8 +742,33 @@ struct NativeTabBarSyncConfig: Equatable {
   let separateSearchOrb: Bool
   let isTransitioningSearchMode: Bool
   let selectedSection: AppSection
+  let tabBarScrollBehavior: TabBarScrollBehavior
   let displayScale: CGFloat
   let locale: Locale
+
+  init(
+    colorScheme: ColorScheme,
+    palette: SubStoreThemePalette,
+    useMinimalIconTabBar: Bool,
+    showSearch: Bool,
+    separateSearchOrb: Bool,
+    isTransitioningSearchMode: Bool,
+    selectedSection: AppSection,
+    tabBarScrollBehavior: TabBarScrollBehavior = .compactShrink,
+    displayScale: CGFloat,
+    locale: Locale
+  ) {
+    self.colorScheme = colorScheme
+    self.palette = palette
+    self.useMinimalIconTabBar = useMinimalIconTabBar
+    self.showSearch = showSearch
+    self.separateSearchOrb = separateSearchOrb
+    self.isTransitioningSearchMode = isTransitioningSearchMode
+    self.selectedSection = selectedSection
+    self.tabBarScrollBehavior = tabBarScrollBehavior
+    self.displayScale = displayScale
+    self.locale = locale
+  }
 
   func requiresStructuralSync(comparedTo previous: NativeTabBarSyncConfig) -> Bool {
     useMinimalIconTabBar != previous.useMinimalIconTabBar
@@ -592,6 +776,14 @@ struct NativeTabBarSyncConfig: Equatable {
       || separateSearchOrb != previous.separateSearchOrb
       || isTransitioningSearchMode != previous.isTransitioningSearchMode
       || locale.identifier != previous.locale.identifier
+  }
+
+  func requiresTabBarAppearanceSync(comparedTo previous: NativeTabBarSyncConfig) -> Bool {
+    requiresStructuralSync(comparedTo: previous)
+      || colorScheme != previous.colorScheme
+      || palette != previous.palette
+      || selectedSection != previous.selectedSection
+      || displayScale != previous.displayScale
   }
 }
 
@@ -950,6 +1142,163 @@ private struct NativeTabBarBridge: UIViewControllerRepresentable {
   }
 
   @MainActor
+  struct ScrollViewDiscoveryResult {
+    let scrollView: UIScrollView?
+    let isInSecondaryPage: Bool
+  }
+
+  @MainActor
+  static func findPrimaryVerticalScrollView(
+    in tabBarController: UITabBarController?,
+    preferredTouchPointInControllerView: CGPoint? = nil
+  ) -> ScrollViewDiscoveryResult {
+    guard let tabBarController else {
+      return ScrollViewDiscoveryResult(scrollView: nil, isInSecondaryPage: false)
+    }
+    if let presented = tabBarController.presentedViewController,
+      !(presented is UISearchController)
+    {
+      return ScrollViewDiscoveryResult(scrollView: nil, isInSecondaryPage: true)
+    }
+    guard let activeVC = activeTabViewController(in: tabBarController) else {
+      return ScrollViewDiscoveryResult(scrollView: nil, isInSecondaryPage: false)
+    }
+    if hasPushedSecondaryPage(in: activeVC) {
+      return ScrollViewDiscoveryResult(scrollView: nil, isInSecondaryPage: true)
+    }
+    guard let rootView = activeVC.viewIfLoaded, rootView.window != nil else {
+      return ScrollViewDiscoveryResult(scrollView: nil, isInSecondaryPage: false)
+    }
+
+    var candidates: [UIScrollView] = []
+    collectEligibleVerticalScrollViews(in: rootView, into: &candidates)
+    guard !candidates.isEmpty else {
+      return ScrollViewDiscoveryResult(scrollView: nil, isInSecondaryPage: false)
+    }
+
+    if let touchPoint = preferredTouchPointInControllerView,
+      let hostView = tabBarController.view
+    {
+      let hitCandidates = candidates.filter { candidate in
+        let localPoint = candidate.convert(touchPoint, from: hostView)
+        return candidate.bounds.contains(localPoint)
+      }
+      if let bestHit = bestScrollView(from: hitCandidates) {
+        return ScrollViewDiscoveryResult(scrollView: bestHit, isInSecondaryPage: false)
+      }
+    }
+
+    return ScrollViewDiscoveryResult(
+      scrollView: bestScrollView(from: candidates),
+      isInSecondaryPage: false
+    )
+  }
+
+  @MainActor
+  static func isScrollViewInRootNavigationContext(_ scrollView: UIScrollView) -> Bool {
+    var responder: UIResponder? = scrollView
+    while let current = responder {
+      if let nav = current as? UINavigationController, nav.viewControllers.count > 1 {
+        return false
+      }
+      if let vc = current as? UIViewController,
+        let presented = vc.presentedViewController,
+        !(presented is UISearchController)
+      {
+        return false
+      }
+      responder = current.next
+    }
+    return true
+  }
+
+  @MainActor
+  private static func activeTabViewController(
+    in tabBarController: UITabBarController
+  ) -> UIViewController? {
+    if let selected = tabBarController.selectedViewController {
+      return selected
+    }
+    return tabBarController.selectedTab?.viewController
+  }
+
+  @MainActor
+  private static func hasPushedSecondaryPage(in viewController: UIViewController) -> Bool {
+    if let nav = viewController as? UINavigationController,
+      nav.viewControllers.count > 1
+    {
+      return true
+    }
+    if let presented = viewController.presentedViewController,
+      !(presented is UISearchController)
+    {
+      return true
+    }
+    for child in viewController.children {
+      if hasPushedSecondaryPage(in: child) {
+        return true
+      }
+    }
+    return false
+  }
+
+  @MainActor
+  private static func collectEligibleVerticalScrollViews(
+    in view: UIView,
+    into results: inout [UIScrollView]
+  ) {
+    guard !view.isHidden, view.alpha > 0.01 else { return }
+    if let scrollView = view as? UIScrollView,
+      isEligiblePrimaryVerticalScrollView(scrollView)
+    {
+      results.append(scrollView)
+    }
+    for subview in view.subviews {
+      collectEligibleVerticalScrollViews(in: subview, into: &results)
+    }
+  }
+
+  @MainActor
+  private static func isEligiblePrimaryVerticalScrollView(_ scrollView: UIScrollView) -> Bool {
+    guard !(scrollView is UITextView) else { return false }
+    guard !scrollView.isHidden, scrollView.alpha > 0.01, scrollView.window != nil else {
+      return false
+    }
+    guard scrollView.isScrollEnabled else { return false }
+    guard scrollView.bounds.width >= 200, scrollView.bounds.height >= 240 else {
+      return false
+    }
+    if scrollView.alwaysBounceHorizontal && !scrollView.alwaysBounceVertical {
+      return false
+    }
+    let horizontalOverflow = scrollView.contentSize.width - scrollView.bounds.width
+    let verticalOverflow =
+      scrollView.contentSize.height
+      + scrollView.adjustedContentInset.top
+      + scrollView.adjustedContentInset.bottom
+      - scrollView.bounds.height
+    if horizontalOverflow > 20 && verticalOverflow <= 1 && !scrollView.alwaysBounceVertical {
+      return false
+    }
+    return true
+  }
+
+  @MainActor
+  private static func bestScrollView(from candidates: [UIScrollView]) -> UIScrollView? {
+    candidates.max { lhs, rhs in
+      let lhsArea = lhs.bounds.width * lhs.bounds.height
+      let rhsArea = rhs.bounds.width * rhs.bounds.height
+      if abs(lhsArea - rhsArea) > 100 {
+        return lhsArea < rhsArea
+      }
+      if lhs.alwaysBounceVertical != rhs.alwaysBounceVertical {
+        return !lhs.alwaysBounceVertical && rhs.alwaysBounceVertical
+      }
+      return lhs.contentSize.height < rhs.contentSize.height
+    }
+  }
+
+  @MainActor
   private static func findTabBar(in view: UIView) -> UITabBar? {
     if let tabBar = view as? UITabBar { return tabBar }
     for subview in view.subviews {
@@ -990,10 +1339,18 @@ private struct NativeTabBarBridge: UIViewControllerRepresentable {
     private weak var attachedTabBarController: UITabBarController?
     private weak var attachedTabBar: UITabBar?
     private weak var recognizer: UITapGestureRecognizer?
+    private weak var scrollPanHostView: UIView?
+    private weak var scrollPanRecognizer: UIPanGestureRecognizer?
+    private weak var observedScrollView: UIScrollView?
     private var observations: [NSKeyValueObservation] = []
+    private var scrollObservations: [NSKeyValueObservation] = []
     private var refreshTracker = NativeTabBarRefreshTracker()
+    private var scrollShrinkStateMachine = TabBarScrollShrinkStateMachine()
+    private var appliedShrinkPhase: TabBarScrollShrinkStateMachine.Phase = .expanded
+    private var shrinkAnimator: UIViewPropertyAnimator?
     private var isReloadingTabs = false
     private var followUpTask: Task<Void, Never>?
+    private var scrollRebindTask: Task<Void, Never>?
     private var isObservingRevealNotification = false
 
     init(
@@ -1009,13 +1366,32 @@ private struct NativeTabBarBridge: UIViewControllerRepresentable {
     func tearDown() {
       followUpTask?.cancel()
       followUpTask = nil
+      scrollRebindTask?.cancel()
+      scrollRebindTask = nil
+      stopShrinkAnimator()
+      clearScrollViewObservers()
       clearTabBarObservers()
-      if let existing = recognizer, let oldBar = attachedTabBar {
-        oldBar.removeGestureRecognizer(existing)
+      if let existingPan = scrollPanRecognizer, let hostView = scrollPanHostView {
+        hostView.removeGestureRecognizer(existingPan)
+      }
+      scrollPanRecognizer = nil
+      scrollPanHostView = nil
+      if let oldBar = attachedTabBar {
+        if let existing = recognizer {
+          oldBar.removeGestureRecognizer(existing)
+        }
+        UIView.performWithoutAnimation {
+          oldBar.transform = .identity
+          for subview in oldBar.subviews {
+            subview.transform = .identity
+          }
+        }
       }
       recognizer = nil
       attachedTabBar = nil
       attachedTabBarController = nil
+      scrollShrinkStateMachine.reset()
+      appliedShrinkPhase = .expanded
       if isObservingRevealNotification {
         NotificationCenter.default.removeObserver(
           self,
@@ -1028,7 +1404,11 @@ private struct NativeTabBarBridge: UIViewControllerRepresentable {
 
     func attach(tabBarController: UITabBarController?, tabBar: UITabBar) {
       if let tabBarController {
+        let controllerChanged = attachedTabBarController !== tabBarController
         attachedTabBarController = tabBarController
+        if controllerChanged {
+          installScrollPanObserverIfNeeded(on: tabBarController)
+        }
       }
       guard attachedTabBar !== tabBar else { return }
 
@@ -1047,6 +1427,9 @@ private struct NativeTabBarBridge: UIViewControllerRepresentable {
       attachedTabBar = tabBar
       recognizer = tap
       installVisibilityObservers(on: tabBar)
+      if let tabBarController = attachedTabBarController {
+        installScrollPanObserverIfNeeded(on: tabBarController)
+      }
 
       let visible = NativeTabBarBridge.isTabBarVisible(
         tabBar,
@@ -1057,12 +1440,28 @@ private struct NativeTabBarBridge: UIViewControllerRepresentable {
         isTransitioningSearchMode: syncConfig.isTransitioningSearchMode
       )
       performSyncAndScheduleRechecks(forceTabReload: decision.shouldReloadTabs)
+      syncScrollShrinkMode(animatedRestore: false)
     }
 
     func updateConfig(_ nextConfig: NativeTabBarSyncConfig) {
       let previous = syncConfig
       syncConfig = nextConfig
       guard nextConfig != previous else { return }
+
+      let sectionChanged = nextConfig.selectedSection != previous.selectedSection
+      let scrollBehaviorChanged = nextConfig.tabBarScrollBehavior != previous.tabBarScrollBehavior
+      let appearanceChanged = nextConfig.requiresTabBarAppearanceSync(comparedTo: previous)
+
+      if scrollBehaviorChanged {
+        syncScrollShrinkMode(animatedRestore: true)
+      } else if sectionChanged {
+        resetScrollShrinkToExpanded(animated: true)
+        if nextConfig.tabBarScrollBehavior == .compactShrink {
+          scheduleScrollViewRebind()
+        }
+      }
+
+      guard appearanceChanged else { return }
 
       let structuralChange = nextConfig.requiresStructuralSync(comparedTo: previous)
       let visible = currentTabBarIsVisible()
@@ -1071,6 +1470,7 @@ private struct NativeTabBarBridge: UIViewControllerRepresentable {
           isTabBarVisible: visible,
           requiresTabReload: true
         )
+        resetScrollShrinkToExpanded(animated: false)
       }
       performSyncAndScheduleRechecks(forceTabReload: structuralChange && visible)
     }
@@ -1090,6 +1490,12 @@ private struct NativeTabBarBridge: UIViewControllerRepresentable {
     private func handleRevealNotification(_ notification: Notification) {
       reattachFromActiveWindowsIfNeeded()
       let visible = currentTabBarIsVisible()
+      if visible {
+        resetScrollShrinkToExpanded(animated: false)
+        if syncConfig.tabBarScrollBehavior == .compactShrink {
+          scheduleScrollViewRebind()
+        }
+      }
       let shouldForce = refreshTracker.isDirty || refreshTracker.needsTabReload
       let decision = refreshTracker.handleVisibilityChange(
         isNowVisible: visible,
@@ -1104,6 +1510,34 @@ private struct NativeTabBarBridge: UIViewControllerRepresentable {
         observation.invalidate()
       }
       observations.removeAll()
+    }
+
+    private func clearScrollViewObservers() {
+      for observation in scrollObservations {
+        observation.invalidate()
+      }
+      scrollObservations.removeAll()
+      observedScrollView = nil
+    }
+
+    private func installScrollPanObserverIfNeeded(on tabBarController: UITabBarController) {
+      guard let hostView = tabBarController.view else { return }
+      if scrollPanHostView === hostView, let existing = scrollPanRecognizer {
+        existing.isEnabled = (syncConfig.tabBarScrollBehavior == .compactShrink)
+        return
+      }
+      if let existing = scrollPanRecognizer, let oldHost = scrollPanHostView {
+        oldHost.removeGestureRecognizer(existing)
+      }
+      let pan = UIPanGestureRecognizer(target: self, action: #selector(handleContentPan(_:)))
+      pan.cancelsTouchesInView = false
+      pan.delaysTouchesBegan = false
+      pan.delaysTouchesEnded = false
+      pan.delegate = self
+      pan.isEnabled = (syncConfig.tabBarScrollBehavior == .compactShrink)
+      hostView.addGestureRecognizer(pan)
+      scrollPanHostView = hostView
+      scrollPanRecognizer = pan
     }
 
     private func installVisibilityObservers(on tabBar: UITabBar) {
@@ -1127,17 +1561,319 @@ private struct NativeTabBarBridge: UIViewControllerRepresentable {
           self?.handleObservedTabBarVisibilityChange()
         }
       }
-      observations = [isHiddenObs, alphaObs, windowObs]
+      let boundsObs = tabBar.observe(\.bounds, options: [.old, .new]) { [weak self] _, change in
+        guard let oldSize = change.oldValue?.size, let newSize = change.newValue?.size else {
+          return
+        }
+        guard abs(oldSize.width - newSize.width) > 0.5 || abs(oldSize.height - newSize.height) > 0.5
+        else {
+          return
+        }
+        Task { @MainActor [weak self] in
+          self?.resetScrollShrinkToExpanded(animated: false)
+        }
+      }
+      observations = [isHiddenObs, alphaObs, windowObs, boundsObs]
     }
 
     private func handleObservedTabBarVisibilityChange() {
       let visible = currentTabBarIsVisible()
+      if !visible {
+        clearScrollViewObservers()
+        resetScrollShrinkToExpanded(animated: false)
+      } else {
+        resetScrollShrinkToExpanded(animated: false)
+        if syncConfig.tabBarScrollBehavior == .compactShrink {
+          scheduleScrollViewRebind()
+        }
+      }
       let decision = refreshTracker.handleVisibilityChange(
         isNowVisible: visible,
         isTransitioningSearchMode: syncConfig.isTransitioningSearchMode
       )
       guard decision.shouldSync else { return }
       performSyncAndScheduleRechecks(forceTabReload: decision.shouldReloadTabs)
+    }
+
+    private func syncScrollShrinkMode(animatedRestore: Bool) {
+      let isCompactShrink = syncConfig.tabBarScrollBehavior == .compactShrink
+      scrollPanRecognizer?.isEnabled = isCompactShrink
+      if !isCompactShrink {
+        scrollRebindTask?.cancel()
+        scrollRebindTask = nil
+        clearScrollViewObservers()
+        resetScrollShrinkToExpanded(animated: animatedRestore)
+        return
+      }
+      resetScrollShrinkToExpanded(animated: animatedRestore)
+      scheduleScrollViewRebind()
+    }
+
+    private func scheduleScrollViewRebind() {
+      guard syncConfig.tabBarScrollBehavior == .compactShrink else { return }
+      rebindPrimaryScrollView(preferredTouchPointInControllerView: nil)
+
+      DispatchQueue.main.async { [weak self] in
+        guard let self, self.syncConfig.tabBarScrollBehavior == .compactShrink else { return }
+        self.rebindPrimaryScrollView(preferredTouchPointInControllerView: nil)
+      }
+
+      scrollRebindTask?.cancel()
+      scrollRebindTask = Task { @MainActor [weak self] in
+        try? await Task.sleep(for: .milliseconds(180))
+        guard !Task.isCancelled, let self,
+          self.syncConfig.tabBarScrollBehavior == .compactShrink
+        else { return }
+        self.rebindPrimaryScrollView(preferredTouchPointInControllerView: nil)
+      }
+    }
+
+    private func rebindPrimaryScrollView(preferredTouchPointInControllerView: CGPoint?) {
+      guard syncConfig.tabBarScrollBehavior == .compactShrink else {
+        clearScrollViewObservers()
+        return
+      }
+      guard currentTabBarIsVisible() else {
+        clearScrollViewObservers()
+        resetScrollShrinkToExpanded(animated: false)
+        return
+      }
+
+      let discovery = NativeTabBarBridge.findPrimaryVerticalScrollView(
+        in: attachedTabBarController,
+        preferredTouchPointInControllerView: preferredTouchPointInControllerView
+      )
+      if discovery.isInSecondaryPage {
+        clearScrollViewObservers()
+        resetScrollShrinkToExpanded(animated: true)
+        return
+      }
+      guard let target = discovery.scrollView else {
+        clearScrollViewObservers()
+        return
+      }
+      if observedScrollView === target, !scrollObservations.isEmpty {
+        return
+      }
+
+      clearScrollViewObservers()
+      observedScrollView = target
+      scrollShrinkStateMachine.seedOffset(target.contentOffset.y)
+
+      let offsetObs = target.observe(\.contentOffset, options: [.old, .new]) {
+        [weak self, weak target] _, change in
+        guard let oldY = change.oldValue?.y, let newY = change.newValue?.y else { return }
+        guard abs(newY - oldY) > 0.0001 else { return }
+        if Thread.isMainThread {
+          MainActor.assumeIsolated {
+            guard let self, let target else { return }
+            self.handleObservedScrollOffsetChange(in: target, oldOffsetY: oldY, newOffsetY: newY)
+          }
+        } else {
+          Task { @MainActor [weak self, weak target] in
+            guard let self, let target else { return }
+            self.handleObservedScrollOffsetChange(in: target, oldOffsetY: oldY, newOffsetY: newY)
+          }
+        }
+      }
+
+      let windowObs = target.observe(\.window, options: [.old, .new]) { [weak self, weak target] _, change in
+        let becameDetached = (change.newValue ?? nil) == nil
+        guard becameDetached else { return }
+        Task { @MainActor [weak self, weak target] in
+          guard let self, self.observedScrollView === target else { return }
+          self.clearScrollViewObservers()
+          if self.syncConfig.tabBarScrollBehavior == .compactShrink {
+            self.scheduleScrollViewRebind()
+          }
+        }
+      }
+
+      scrollObservations = [offsetObs, windowObs]
+    }
+
+    private func handleObservedScrollOffsetChange(
+      in scrollView: UIScrollView,
+      oldOffsetY: CGFloat,
+      newOffsetY: CGFloat
+    ) {
+      guard syncConfig.tabBarScrollBehavior == .compactShrink else {
+        resetScrollShrinkToExpanded(animated: true)
+        return
+      }
+      guard observedScrollView === scrollView, currentTabBarIsVisible() else { return }
+      guard NativeTabBarBridge.isScrollViewInRootNavigationContext(scrollView) else {
+        resetScrollShrinkToExpanded(animated: true)
+        return
+      }
+
+      if scrollShrinkStateMachine.lastOffsetY == nil {
+        scrollShrinkStateMachine.seedOffset(oldOffsetY)
+      }
+
+      let minOffsetY = -scrollView.adjustedContentInset.top
+      let maxOffsetY = max(
+        minOffsetY,
+        scrollView.contentSize.height - scrollView.bounds.height + scrollView.adjustedContentInset.bottom
+      )
+      let isUserDragging = scrollView.isDragging || scrollView.isTracking
+
+      let nextPhase = scrollShrinkStateMachine.processScroll(
+        contentOffsetY: newOffsetY,
+        minOffsetY: minOffsetY,
+        maxOffsetY: maxOffsetY,
+        isUserDragging: isUserDragging
+      )
+      if nextPhase != appliedShrinkPhase {
+        applyShrinkPhase(nextPhase, animated: true)
+      }
+    }
+
+    @objc
+    private func handleContentPan(_ sender: UIPanGestureRecognizer) {
+      guard syncConfig.tabBarScrollBehavior == .compactShrink, sender.state == .began else {
+        return
+      }
+      guard let hostView = scrollPanHostView else { return }
+      let touchPoint = sender.location(in: hostView)
+      if let tabBar = attachedTabBar {
+        let pointInTabBar = tabBar.convert(touchPoint, from: hostView)
+        if tabBar.bounds.contains(pointInTabBar) {
+          return
+        }
+      }
+      if let current = observedScrollView,
+        current.window != nil,
+        !current.isHidden,
+        current.alpha > 0.01,
+        NativeTabBarBridge.isScrollViewInRootNavigationContext(current)
+      {
+        let localPoint = current.convert(touchPoint, from: hostView)
+        if current.bounds.contains(localPoint) {
+          return
+        }
+      }
+      rebindPrimaryScrollView(preferredTouchPointInControllerView: touchPoint)
+    }
+
+    private func resetScrollShrinkToExpanded(animated: Bool) {
+      scrollShrinkStateMachine.reset(offsetY: observedScrollView?.contentOffset.y)
+      applyShrinkPhase(.expanded, animated: animated)
+    }
+
+    private func stopShrinkAnimator() {
+      guard let existing = shrinkAnimator else { return }
+      shrinkAnimator = nil
+      if existing.state == .active {
+        existing.stopAnimation(false)
+        existing.finishAnimation(at: .current)
+      } else if existing.state == .stopped {
+        existing.finishAnimation(at: .current)
+      }
+    }
+
+    private func applyShrinkPhase(
+      _ targetPhase: TabBarScrollShrinkStateMachine.Phase,
+      animated: Bool
+    ) {
+      guard let tabBar = attachedTabBar else {
+        appliedShrinkPhase = targetPhase
+        return
+      }
+      let targets = Self.shrinkTargetSubviews(in: tabBar, phase: targetPhase)
+      let tabBarBounds = tabBar.bounds
+      let desiredPairs: [(view: UIView, transform: CGAffineTransform)] = targets.map { subview in
+        (
+          view: subview,
+          transform: TabBarScrollShrinkStateMachine.subviewTransform(
+            for: targetPhase,
+            subviewCenter: subview.center,
+            tabBarBounds: tabBarBounds
+          )
+        )
+      }
+
+      if appliedShrinkPhase == targetPhase {
+        if animated && shrinkAnimator != nil {
+          return
+        }
+        if shrinkAnimator == nil,
+          Self.transformsApproximatelyEqual(tabBar.transform, .identity),
+          desiredPairs.allSatisfy({
+            Self.transformsApproximatelyEqual($0.view.transform, $0.transform)
+          })
+        {
+          return
+        }
+      }
+      appliedShrinkPhase = targetPhase
+      stopShrinkAnimator()
+
+      let shouldAnimate = animated && currentTabBarIsVisible()
+      guard shouldAnimate else {
+        UIView.performWithoutAnimation {
+          if !Self.transformsApproximatelyEqual(tabBar.transform, .identity) {
+            tabBar.transform = .identity
+          }
+          for pair in desiredPairs {
+            pair.view.transform = pair.transform
+          }
+        }
+        return
+      }
+
+      let animator: UIViewPropertyAnimator
+      if UIAccessibility.isReduceMotionEnabled {
+        animator = UIViewPropertyAnimator(duration: 0.22, curve: .easeInOut)
+      } else {
+        let timing = UISpringTimingParameters(dampingRatio: 0.84)
+        animator = UIViewPropertyAnimator(duration: 0.38, timingParameters: timing)
+      }
+      animator.addAnimations { [weak tabBar] in
+        if let tabBar, !Self.transformsApproximatelyEqual(tabBar.transform, .identity) {
+          tabBar.transform = .identity
+        }
+        for pair in desiredPairs {
+          pair.view.transform = pair.transform
+        }
+      }
+      animator.addCompletion { [weak self, weak animator] _ in
+        if let self, let animator, self.shrinkAnimator === animator {
+          self.shrinkAnimator = nil
+        }
+      }
+      shrinkAnimator = animator
+      animator.startAnimation()
+    }
+
+    private static func shrinkTargetSubviews(
+      in tabBar: UITabBar,
+      phase: TabBarScrollShrinkStateMachine.Phase
+    ) -> [UIView] {
+      switch phase {
+      case .expanded:
+        return tabBar.subviews
+      case .shrunk:
+        return tabBar.subviews.filter { subview in
+          !subview.isHidden
+            && subview.alpha > 0.01
+            && subview.bounds.width > 1
+            && subview.bounds.height > 1
+        }
+      }
+    }
+
+    private static func transformsApproximatelyEqual(
+      _ lhs: CGAffineTransform,
+      _ rhs: CGAffineTransform,
+      tolerance: CGFloat = 0.001
+    ) -> Bool {
+      abs(lhs.a - rhs.a) <= tolerance
+        && abs(lhs.b - rhs.b) <= tolerance
+        && abs(lhs.c - rhs.c) <= tolerance
+        && abs(lhs.d - rhs.d) <= tolerance
+        && abs(lhs.tx - rhs.tx) <= tolerance
+        && abs(lhs.ty - rhs.ty) <= tolerance
     }
 
     private func currentTabBarIsVisible() -> Bool {
@@ -1228,6 +1964,10 @@ private struct NativeTabBarBridge: UIViewControllerRepresentable {
 
     @objc
     private func handleTabBarTap(_ sender: UITapGestureRecognizer) {
+      let wasShrunk = scrollShrinkStateMachine.phase == .shrunk || appliedShrinkPhase == .shrunk
+      if wasShrunk {
+        resetScrollShrinkToExpanded(animated: true)
+      }
       guard syncConfig.showSearch, syncConfig.selectedSection == .search,
         let tabBar = attachedTabBar
       else {
@@ -1235,8 +1975,12 @@ private struct NativeTabBarBridge: UIViewControllerRepresentable {
       }
       let location = sender.location(in: tabBar)
       guard tabBar.bounds.width > 0 else { return }
+      let effectiveX =
+        wasShrunk
+        ? (tabBar.bounds.midX + (location.x - tabBar.bounds.midX) / TabBarScrollShrinkStateMachine.shrinkScale)
+        : location.x
       // 搜索入口固定位于底栏最右侧（iOS 26/27 独立搜索圆钮或第 5 个 Tab 槽位）。
-      if location.x >= tabBar.bounds.width * 0.78 {
+      if effectiveX >= tabBar.bounds.width * 0.78 {
         onRetapSearch()
       }
     }

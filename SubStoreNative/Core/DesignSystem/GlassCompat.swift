@@ -119,14 +119,27 @@ extension View {
     }
   }
 
-  /// 兼容 iOS 26 向下滚动收起底栏；iOS 18–25 透传。
+  /// 兼容 iOS 26/27 原生底栏滚动收起策略；iOS 18–25 透传。
+  /// - `.systemMinimize`：应用系统原生 `.tabBarMinimizeBehavior(.onScrollDown)`；
+  /// - `.compactShrink` / `.alwaysExpanded`：锁定 `.tabBarMinimizeBehavior(.never)`，由桥接器执行居中缩小或保持常驻展开。
   @ViewBuilder
-  func subStoreTabBarMinimizeOnScrollDown() -> some View {
+  func subStoreTabBarScrollBehavior(_ behavior: TabBarScrollBehavior) -> some View {
     if #available(iOS 26.0, *) {
-      tabBarMinimizeBehavior(.onScrollDown)
+      switch behavior {
+      case .systemMinimize:
+        tabBarMinimizeBehavior(.onScrollDown)
+      case .compactShrink, .alwaysExpanded:
+        tabBarMinimizeBehavior(.never)
+      }
     } else {
       self
     }
+  }
+
+  /// 兼容 iOS 26 向下滚动收起底栏；iOS 18–25 透传。
+  @ViewBuilder
+  func subStoreTabBarMinimizeOnScrollDown() -> some View {
+    subStoreTabBarScrollBehavior(.systemMinimize)
   }
 }
 
