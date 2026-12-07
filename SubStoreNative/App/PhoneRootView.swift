@@ -595,7 +595,7 @@ nonisolated struct TabBarScrollShrinkStateMachine: Equatable, Sendable {
   static let shrinkUpwardDistanceThreshold: CGFloat = 72
   static let expandDownwardDistanceThreshold: CGFloat = 40
 
-  static let shrinkScale: CGFloat = 0.65
+  static let shrinkScale: CGFloat = 0.75
   static let dropHeightRatio: CGFloat = 0.38
   static let minimumDropY: CGFloat = 4
 
@@ -603,7 +603,7 @@ nonisolated struct TabBarScrollShrinkStateMachine: Equatable, Sendable {
   private(set) var accumulatedDelta: CGFloat = 0
   private(set) var lastOffsetY: CGFloat?
 
-  /// 计算目标状态对应的 `UITabBar` 居中底边收拢变换（水平严格居中、等比缩至 65% 并向底边轻微下沉）。
+  /// 计算目标状态对应的 `UITabBar` 居中底边收拢变换（水平严格居中、等比缩至 75% 并向底边轻微下沉）。
   static func transform(for phase: Phase, tabBarHeight: CGFloat) -> CGAffineTransform {
     switch phase {
     case .expanded:

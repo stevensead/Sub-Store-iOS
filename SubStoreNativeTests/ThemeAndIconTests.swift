@@ -897,34 +897,34 @@ struct ThemeAndIconTests {
 
   @Test
   func tabBarScrollShrinkStateMachine居中缩小变换参数准确() {
-    #expect(TabBarScrollShrinkStateMachine.shrinkScale == 0.65)
+    #expect(TabBarScrollShrinkStateMachine.shrinkScale == 0.75)
     #expect(TabBarScrollShrinkStateMachine.transform(for: .expanded, tabBarHeight: 83) == .identity)
     #expect(TabBarScrollShrinkStateMachine.transform(for: .expanded, tabBarHeight: 0) == .identity)
 
     let standard = TabBarScrollShrinkStateMachine.transform(for: .shrunk, tabBarHeight: 80)
-    #expect(abs(standard.a - 0.65) < 0.0001)
-    #expect(abs(standard.d - 0.65) < 0.0001)
+    #expect(abs(standard.a - 0.75) < 0.0001)
+    #expect(abs(standard.d - 0.75) < 0.0001)
     #expect(abs(standard.b) < 0.0001)
     #expect(abs(standard.c) < 0.0001)
     #expect(abs(standard.tx) < 0.0001)
-    #expect(abs(standard.ty - (80 * 0.35 * 0.38)) < 0.0001)
+    #expect(abs(standard.ty - (80 * 0.25 * 0.38)) < 0.0001)
 
     let compact = TabBarScrollShrinkStateMachine.transform(for: .shrunk, tabBarHeight: 62)
-    #expect(abs(compact.a - 0.65) < 0.0001)
-    #expect(abs(compact.d - 0.65) < 0.0001)
+    #expect(abs(compact.a - 0.75) < 0.0001)
+    #expect(abs(compact.d - 0.75) < 0.0001)
     #expect(abs(compact.tx) < 0.0001)
-    #expect(abs(compact.ty - (62 * 0.35 * 0.38)) < 0.0001)
+    #expect(abs(compact.ty - (62 * 0.25 * 0.38)) < 0.0001)
 
     // 极小/异常高度钳制至最小下沉量 4pt
     for edgeHeight in [CGFloat(0), 10, -12, .nan] {
       let edge = TabBarScrollShrinkStateMachine.transform(for: .shrunk, tabBarHeight: edgeHeight)
-      #expect(abs(edge.a - 0.65) < 0.0001)
-      #expect(abs(edge.d - 0.65) < 0.0001)
+      #expect(abs(edge.a - 0.75) < 0.0001)
+      #expect(abs(edge.d - 0.75) < 0.0001)
       #expect(abs(edge.tx) < 0.0001)
       #expect(abs(edge.ty - 4.0) < 0.0001)
     }
 
-    // 子视图居中投影变换：单胶囊与「主胶囊 + 独立搜索圆钮」双子视图均严格围绕 UITabBar 中心等比收拢至 65%
+    // 子视图居中投影变换：单胶囊与「主胶囊 + 独立搜索圆钮」双子视图均严格围绕 UITabBar 中心等比收拢至 75%
     let tabBarBounds = CGRect(x: 0, y: 0, width: 402, height: 83)
     #expect(
       TabBarScrollShrinkStateMachine.subviewTransform(
@@ -957,9 +957,9 @@ struct ThemeAndIconTests {
       subviewCenter: CGPoint(x: searchOrbFrame.midX, y: searchOrbFrame.midY),
       tabBarBounds: tabBarBounds
     )
-    let shrunkPlatterMinX = platterFrame.midX + platterT.tx - platterFrame.width * 0.65 / 2
-    let shrunkOrbMaxX = searchOrbFrame.midX + orbT.tx + searchOrbFrame.width * 0.65 / 2
+    let shrunkPlatterMinX = platterFrame.midX + platterT.tx - platterFrame.width * 0.75 / 2
+    let shrunkOrbMaxX = searchOrbFrame.midX + orbT.tx + searchOrbFrame.width * 0.75 / 2
     #expect(abs((shrunkPlatterMinX + shrunkOrbMaxX) / 2 - tabBarBounds.midX) < 0.01)
-    #expect(abs((shrunkOrbMaxX - shrunkPlatterMinX) - 360 * 0.65) < 0.01)
+    #expect(abs((shrunkOrbMaxX - shrunkPlatterMinX) - 360 * 0.75) < 0.01)
   }
 }

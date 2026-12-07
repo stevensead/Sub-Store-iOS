@@ -222,7 +222,7 @@ final class AppPreferences {
       defaults.set(separateTabBarSearchOrb, forKey: Keys.separateTabBarSearchOrb)
     }
   }
-  /// 底栏在页面滚动时的收起策略（默认居中缩小至 65% 并保留全部 Tab）。
+  /// 底栏在页面滚动时的收起策略（默认居中缩小至 75% 并保留全部 Tab）。
   var tabBarScrollBehavior: TabBarScrollBehavior {
     didSet {
       defaults.set(tabBarScrollBehavior.rawValue, forKey: Keys.tabBarScrollBehavior)
