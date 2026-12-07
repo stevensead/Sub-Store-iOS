@@ -187,7 +187,7 @@ final class AppPreferences {
       defaults.set(showResourceIcons, forKey: Keys.showResourceIcons)
     }
   }
-  /// 是否启用悬浮液态玻璃纯图标底栏（无文字标签 + 定制线性图标）；关闭后恢复原生系统 TabView。
+  /// 是否启用系统原生底栏极简纯图标模式（隐藏文字标签、使用更大比例定制线性图标）；关闭后显示文字标签。
   var useMinimalIconTabBar: Bool {
     didSet {
       defaults.set(useMinimalIconTabBar, forKey: Keys.useMinimalIconTabBar)
@@ -199,7 +199,7 @@ final class AppPreferences {
       defaults.set(showTabBarSearch, forKey: Keys.showTabBarSearch)
     }
   }
-  /// 当开启底栏全局搜索时，是否将搜索按钮独立单列在右侧悬浮圆钮中；关闭时并入主底栏末尾。
+  /// 当开启底栏全局搜索时，是否将搜索按钮以系统原生 `.search` 角色独立单列在右侧；关闭时并入主底栏末尾。
   var separateTabBarSearchOrb: Bool {
     didSet {
       defaults.set(separateTabBarSearchOrb, forKey: Keys.separateTabBarSearchOrb)

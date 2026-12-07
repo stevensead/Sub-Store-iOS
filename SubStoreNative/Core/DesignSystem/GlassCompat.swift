@@ -121,9 +121,9 @@ extension View {
 
   /// 兼容 iOS 26 向下滚动收起底栏；iOS 18–25 透传。
   @ViewBuilder
-  func subStoreTabBarMinimizeOnScrollDown(enabled: Bool = true) -> some View {
+  func subStoreTabBarMinimizeOnScrollDown() -> some View {
     if #available(iOS 26.0, *) {
-      tabBarMinimizeBehavior(enabled ? .onScrollDown : .automatic)
+      tabBarMinimizeBehavior(.onScrollDown)
     } else {
       self
     }

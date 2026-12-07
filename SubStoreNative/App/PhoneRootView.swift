@@ -1,26 +1,48 @@
 import SwiftUI
 import UIKit
+import os
 
 struct PhoneRootView: View {
   @Environment(AppState.self) private var appState
   @Environment(AppPreferences.self) private var preferences
   @Environment(NavigationCoordinator.self) private var coordinator
   @Environment(\.colorScheme) private var colorScheme
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
+  @Environment(\.displayScale) private var displayScale
+  @Environment(\.locale) private var locale
 
-  /// 记录各 Tab 对应 `NavigationStack` 是否已推入二级或更深页面，用于自动平滑隐藏悬浮底栏。
-  @State private var pushedSections: Set<AppSection> = []
+  /// 切换「搜索按钮独立单列」时短暂卸载再重建第 5 个搜索 Tab（仅影响搜索槽位，绝不重建前 4 个主 Tab 的 `NavigationStack`），
+  /// 规避 iOS 26 `UITabBarController` 同帧原地将 `UISearchTab` 替换为普通 `UITab` 时不收起独立搜索圆钮的系统缓存。
+  @State private var isReconfiguringSearchTab = false
+  @State private var searchReconfigureTask: Task<Void, Never>?
+
+  /// 内部 Tab 选择标识：将独立搜索圆钮（`role: .search`）与合并搜索 Tab 拆分为不同选择值，
+  /// 这样切换「搜索按钮独立单列」时 SwiftUI 会精准替换第 5 个 `UITab`/`UISearchTab`，
+  /// 而 4 个主 Tab（含设置二级页的 `NavigationStack`）身份保持不变，彻底不掉栈、不闪退。
+  private enum PhoneTabValue: Hashable {
+    case section(AppSection)
+    case standaloneSearch
+    case inlineSearch
+  }
 
   init() {
     Self.configureTabBarAppearance()
   }
 
-  private var nativeTabBarVisibility: Visibility {
-    preferences.useMinimalIconTabBar ? .hidden : .automatic
+  private var visibleSections: [AppSection] {
+    (preferences.showTabBarSearch && !isReconfiguringSearchTab)
+      ? AppSection.phoneTabs + [.search]
+      : AppSection.phoneTabs
   }
 
-  private var isFloatingTabBarHidden: Bool {
-    pushedSections.contains(coordinator.selectedSection)
+  private var currentTabBarConfig: NativeTabBarSyncConfiguration {
+    NativeTabBarSyncConfiguration(
+      visibleSections: visibleSections,
+      useMinimalIconTabBar: preferences.useMinimalIconTabBar,
+      separateSearchOrb: preferences.separateTabBarSearchOrb,
+      displayScale: displayScale,
+      locale: locale,
+      tintColor: preferences.themePalette.resolvedControlUIColor(dark: colorScheme == .dark)
+    )
   }
 
   var body: some View {
@@ -29,47 +51,56 @@ struct PhoneRootView: View {
       for: colorScheme,
       palette: preferences.themePalette
     )
-    let tabSelection = Binding<AppSection>(
-      get: { coordinator.selectedSection },
-      set: { next in
-        if next == .search && coordinator.selectedSection == .search {
-          coordinator.requestSearchFocus()
+    let tabSelection = Binding<PhoneTabValue>(
+      get: {
+        if coordinator.selectedSection == .search {
+          if preferences.showTabBarSearch {
+            return preferences.separateTabBarSearchOrb ? .standaloneSearch : .inlineSearch
+          }
+          return .section(.subscriptions)
         }
-        coordinator.selectedSection = next
+        return .section(coordinator.selectedSection)
+      },
+      set: { next in
+        switch next {
+        case .section(let section):
+          coordinator.selectedSection = section
+        case .standaloneSearch, .inlineSearch:
+          if coordinator.selectedSection == .search {
+            coordinator.requestSearchFocus()
+          }
+          coordinator.selectedSection = .search
+        }
       }
     )
 
+    let tabBarConfig = currentTabBarConfig
+
     TabView(selection: tabSelection) {
       ForEach(AppSection.phoneTabs) { section in
-        Tab(value: section) {
+        Tab(value: PhoneTabValue.section(section)) {
           NavigationStack {
             AppSectionView(section: section)
-              .background {
-                NavigationStackDepthObserver { isPushed in
-                  updatePushedState(for: section, isPushed: isPushed)
-                }
-                .allowsHitTesting(false)
-              }
-              .toolbar(nativeTabBarVisibility, for: .tabBar)
           }
           .tint(activeTint)
-          .toolbar(nativeTabBarVisibility, for: .tabBar)
         } label: {
-          Label(section.title, systemImage: section.systemImage)
+          tabLabel(for: section, minimal: preferences.useMinimalIconTabBar)
         }
         .badge(section == .settings && appState.hasAvailableUpdate ? Text("新") : nil)
       }
 
-      if preferences.showTabBarSearch {
-        if !preferences.useMinimalIconTabBar && preferences.separateTabBarSearchOrb {
-          Tab(value: AppSection.search, role: .search) {
-            searchTabContent(activeTint: activeTint)
-          }
-        } else {
-          Tab(value: AppSection.search) {
+      if preferences.showTabBarSearch && !isReconfiguringSearchTab {
+        if preferences.separateTabBarSearchOrb {
+          Tab(value: PhoneTabValue.standaloneSearch, role: .search) {
             searchTabContent(activeTint: activeTint)
           } label: {
-            Label(AppSection.search.title, systemImage: AppSection.search.systemImage)
+            tabLabel(for: .search, minimal: preferences.useMinimalIconTabBar)
+          }
+        } else {
+          Tab(value: PhoneTabValue.inlineSearch) {
+            searchTabContent(activeTint: activeTint)
+          } label: {
+            tabLabel(for: .search, minimal: preferences.useMinimalIconTabBar)
           }
         }
       }
@@ -77,59 +108,49 @@ struct PhoneRootView: View {
     // 显式按当前 colorScheme 与 themePalette 提供静态高对比强调色，且外层不施加 foregroundStyle，
     // 完整保留 iOS 26 Liquid Glass TabBar 原生模板着色：选中态图标与文字均高亮清晰、未选中态自然降灰。
     .tint(activeTint)
-    .subStoreTabBarMinimizeOnScrollDown(enabled: !preferences.useMinimalIconTabBar)
-    .overlay {
-      if preferences.useMinimalIconTabBar {
-        VStack(spacing: 0) {
-          Spacer(minLength: 0)
-          FloatingIconTabBar(
-            selectedSection: coordinator.selectedSection,
-            showSearch: preferences.showTabBarSearch,
-            separateSearchOrb: preferences.separateTabBarSearchOrb,
-            hasSettingsUpdate: appState.hasAvailableUpdate,
-            themePalette: preferences.themePalette,
-            onSelect: handleMinimalTabSelection
-          )
-          .padding(.horizontal, 18)
-          .padding(.bottom, 6)
-          .opacity(isFloatingTabBarHidden ? 0 : 1)
-          .offset(y: isFloatingTabBarHidden ? 28 : 0)
-          .scaleEffect(isFloatingTabBarHidden && !reduceMotion ? 0.96 : 1)
-          .allowsHitTesting(!isFloatingTabBarHidden)
-          .accessibilityHidden(isFloatingTabBarHidden)
-          .animation(
-            reduceMotion
-              ? .easeOut(duration: 0.16)
-              : .spring(response: 0.30, dampingFraction: 0.86),
-            value: isFloatingTabBarHidden
-          )
-        }
-        .ignoresSafeArea(.keyboard, edges: .bottom)
-      }
-    }
+    .subStoreTabBarMinimizeOnScrollDown()
     .onAppear {
-      Self.syncActiveTabBarTint(for: colorScheme, palette: preferences.themePalette)
+      Self.syncActiveTabBar(with: currentTabBarConfig)
     }
-    .onChange(of: preferences.themePalette) { _, next in
-      Self.syncActiveTabBarTint(for: colorScheme, palette: next)
+    .onDisappear {
+      searchReconfigureTask?.cancel()
+      searchReconfigureTask = nil
     }
-    .onChange(of: colorScheme) { _, next in
-      Self.syncActiveTabBarTint(for: next, palette: preferences.themePalette)
+    .onChange(of: preferences.themePalette) { _, _ in
+      Self.syncActiveTabBar(with: currentTabBarConfig)
+    }
+    .onChange(of: colorScheme) { _, _ in
+      Self.syncActiveTabBar(with: currentTabBarConfig)
     }
     .onChange(of: coordinator.selectedSection) { _, _ in
-      Self.syncActiveTabBarTint(for: colorScheme, palette: preferences.themePalette)
+      Self.syncActiveTabBar(with: currentTabBarConfig)
     }
     .onChange(of: preferences.useMinimalIconTabBar) { _, _ in
-      Self.syncActiveTabBarTint(for: colorScheme, palette: preferences.themePalette)
+      Self.scheduleTabBarSync(with: currentTabBarConfig)
+    }
+    .onChange(of: preferences.separateTabBarSearchOrb) { _, _ in
+      guard preferences.showTabBarSearch else { return }
+      searchReconfigureTask?.cancel()
+      isReconfiguringSearchTab = true
+      searchReconfigureTask = Task { @MainActor in
+        try? await Task.sleep(for: .milliseconds(50))
+        guard !Task.isCancelled else { return }
+        isReconfiguringSearchTab = false
+        Self.scheduleTabBarSync(with: currentTabBarConfig)
+      }
     }
     .onChange(of: preferences.showTabBarSearch) { _, showSearch in
+      searchReconfigureTask?.cancel()
+      isReconfiguringSearchTab = false
       if !showSearch && coordinator.selectedSection == .search {
         coordinator.selectedSection = .subscriptions
       }
+      Self.scheduleTabBarSync(with: currentTabBarConfig)
     }
     .background {
-      SearchTabRetapObserver(
-        isEnabled: !preferences.useMinimalIconTabBar && preferences.showTabBarSearch,
+      NativeTabBarBridge(
+        syncConfig: tabBarConfig,
+        isSearchRetapEnabled: preferences.showTabBarSearch,
         isSearchSelected: coordinator.selectedSection == .search,
         onRetapSearch: {
           coordinator.requestSearchFocus()
@@ -140,69 +161,234 @@ struct PhoneRootView: View {
   }
 
   @ViewBuilder
+  private func tabLabel(for section: AppSection, minimal: Bool) -> some View {
+    let icon = MinimalTabIconRenderer.image(
+      for: section,
+      useMinimalIconTabBar: minimal,
+      scale: displayScale
+    )
+    if minimal {
+      Image(uiImage: icon)
+        .renderingMode(.template)
+        .accessibilityLabel(section.title)
+    } else {
+      Label {
+        Text(section.title)
+      } icon: {
+        Image(uiImage: icon)
+          .renderingMode(.template)
+      }
+    }
+  }
+
+  @ViewBuilder
   private func searchTabContent(activeTint: Color) -> some View {
     NavigationStack {
       GlobalSearchView()
-        .background {
-          NavigationStackDepthObserver { isPushed in
-            updatePushedState(for: .search, isPushed: isPushed)
-          }
-          .allowsHitTesting(false)
-        }
-        .toolbar(nativeTabBarVisibility, for: .tabBar)
     }
     .tint(activeTint)
-    .toolbar(nativeTabBarVisibility, for: .tabBar)
   }
 
-  private func updatePushedState(for section: AppSection, isPushed: Bool) {
-    if isPushed {
-      pushedSections.insert(section)
-    } else {
-      pushedSections.remove(section)
-    }
-  }
-
-  private func handleMinimalTabSelection(_ section: AppSection) {
-    if section == .search && coordinator.selectedSection == .search {
-      triggerSelectionFeedback()
-      coordinator.requestSearchFocus()
-      return
-    }
-    guard coordinator.selectedSection != section else { return }
-    triggerSelectionFeedback()
-    coordinator.selectedSection = section
-  }
-
-  private func triggerSelectionFeedback() {
-    let generator = UISelectionFeedbackGenerator()
-    generator.prepare()
-    generator.selectionChanged()
-  }
-
-  /// 同步刷新当前窗口内活跃 `UITabBar` 实例的 `tintColor`（不触碰全局 `UITabBar.appearance()`），
-  /// 彻底避免在隐藏 TabBar 的二级设置页切换主题配色返回首页时，底栏仍残留旧主题强调色。
+  /// 兼容历史调用入口：同步刷新当前窗口内活跃 `UITabBar` 实例的 `tintColor`。
   @MainActor
   static func syncActiveTabBarTint(for colorScheme: ColorScheme, palette: SubStoreThemePalette) {
     let tint = palette.resolvedControlUIColor(dark: colorScheme == .dark)
     let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
     for scene in scenes {
       for window in scene.windows {
-        updateTabBars(in: window, tintColor: tint)
+        updateTabBarTint(in: window, tintColor: tint)
+      }
+    }
+  }
+
+  /// 在 SwiftUI 完成当帧 diff 提交后异步再同步一次，确保有字/无字与搜索单列热切换即时生效。
+  @MainActor
+  private static func scheduleTabBarSync(with config: NativeTabBarSyncConfiguration) {
+    syncActiveTabBar(with: config)
+    DispatchQueue.main.async {
+      syncActiveTabBar(with: config)
+    }
+  }
+
+  @MainActor
+  fileprivate static func syncActiveTabBar(with config: NativeTabBarSyncConfiguration) {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    for scene in scenes {
+      for window in scene.windows {
+        syncTabBars(in: window, config: config)
       }
     }
   }
 
   @MainActor
-  private static func updateTabBars(in view: UIView, tintColor: UIColor) {
+  private static func updateTabBarTint(in view: UIView, tintColor: UIColor) {
     if let tabBar = view as? UITabBar {
       if tabBar.tintColor != tintColor {
         tabBar.tintColor = tintColor
       }
     }
     for subview in view.subviews {
-      updateTabBars(in: subview, tintColor: tintColor)
+      updateTabBarTint(in: subview, tintColor: tintColor)
     }
+  }
+
+  @MainActor
+  fileprivate static func syncTabBars(in view: UIView, config: NativeTabBarSyncConfiguration) {
+    if let tabBar = view as? UITabBar {
+      apply(config: config, to: tabBar, tabBarController: owningTabBarController(for: tabBar))
+    }
+    for subview in view.subviews {
+      syncTabBars(in: subview, config: config)
+    }
+  }
+
+  @MainActor
+  fileprivate static func apply(
+    config: NativeTabBarSyncConfiguration,
+    to tabBar: UITabBar,
+    tabBarController: UITabBarController?
+  ) {
+    if tabBar.tintColor != config.tintColor {
+      tabBar.tintColor = config.tintColor
+    }
+
+    var needsRelayout = false
+    let sections = config.visibleSections
+    let isLiquidGlassOS: Bool
+    if #available(iOS 26.0, *) {
+      isLiquidGlassOS = true
+    } else {
+      isLiquidGlassOS = false
+    }
+
+    // 1. 同步 iOS 18+ `UITabBarController.tabs`（解决 SwiftUI 从 Label 切回纯 Image 不清空 UITab.title 的系统复用缓存问题）
+    if let tabs = tabBarController?.tabs, !tabs.isEmpty {
+      let count = min(tabs.count, sections.count)
+      for index in 0..<count {
+        let section = sections[index]
+        let tab = tabs[index]
+        let localizedTitle = Self.localizedTabTitle(for: section, locale: config.locale)
+        let isStandaloneSearchTab = tab is UISearchTab
+        let desiredTitle =
+          (config.useMinimalIconTabBar && !isStandaloneSearchTab) ? "" : localizedTitle
+        let desiredIcon = MinimalTabIconRenderer.image(
+          for: section,
+          useMinimalIconTabBar: config.useMinimalIconTabBar,
+          scale: config.displayScale
+        )
+
+        if tab.title != desiredTitle {
+          tab.title = desiredTitle
+          needsRelayout = true
+        }
+        if tab.image !== desiredIcon {
+          tab.image = desiredIcon
+          needsRelayout = true
+        }
+        if tab.accessibilityLabel != localizedTitle {
+          tab.accessibilityLabel = localizedTitle
+        }
+      }
+    }
+
+    // 2. 同步 `UITabBar.items`（覆盖模板图标、标题、无障碍标签及 iOS 18–25 垂直居中偏移）
+    if let items = tabBar.items, !items.isEmpty {
+      let count = min(items.count, sections.count)
+      let desiredInsets: UIEdgeInsets =
+        (!isLiquidGlassOS && config.useMinimalIconTabBar)
+        ? UIEdgeInsets(top: 6, left: 0, bottom: -6, right: 0)
+        : .zero
+      let desiredTitleAdjustment: UIOffset =
+        (!isLiquidGlassOS && config.useMinimalIconTabBar)
+        ? UIOffset(horizontal: 0, vertical: 100)
+        : .zero
+
+      for index in 0..<count {
+        let section = sections[index]
+        let item = items[index]
+        let localizedTitle = Self.localizedTabTitle(for: section, locale: config.locale)
+        let isStandaloneSearchItem =
+          isLiquidGlassOS && config.separateSearchOrb && section == .search
+        let desiredTitle: String? =
+          (config.useMinimalIconTabBar && !isStandaloneSearchItem) ? nil : localizedTitle
+        let desiredIcon = MinimalTabIconRenderer.image(
+          for: section,
+          useMinimalIconTabBar: config.useMinimalIconTabBar,
+          scale: config.displayScale
+        )
+
+        if item.title != desiredTitle {
+          item.title = desiredTitle
+          needsRelayout = true
+        }
+        if item.image !== desiredIcon {
+          item.image = desiredIcon
+          needsRelayout = true
+        }
+        if item.selectedImage !== desiredIcon {
+          item.selectedImage = desiredIcon
+          needsRelayout = true
+        }
+        if item.imageInsets != desiredInsets {
+          item.imageInsets = desiredInsets
+          needsRelayout = true
+        }
+        if item.titlePositionAdjustment != desiredTitleAdjustment {
+          item.titlePositionAdjustment = desiredTitleAdjustment
+          needsRelayout = true
+        }
+        if item.accessibilityLabel != localizedTitle {
+          item.accessibilityLabel = localizedTitle
+        }
+      }
+    }
+
+    if needsRelayout {
+      tabBar.setNeedsLayout()
+    }
+  }
+
+  @MainActor
+  fileprivate static func owningTabBarController(for tabBar: UITabBar) -> UITabBarController? {
+    var responder: UIResponder? = tabBar.next
+    while let current = responder {
+      if let controller = current as? UITabBarController {
+        return controller
+      }
+      responder = current.next
+    }
+    if let root = tabBar.window?.rootViewController {
+      return findTabBarController(in: root)
+    }
+    return nil
+  }
+
+  @MainActor
+  private static func findTabBarController(in controller: UIViewController) -> UITabBarController? {
+    if let tabBarController = controller as? UITabBarController {
+      return tabBarController
+    }
+    for child in controller.children {
+      if let found = findTabBarController(in: child) {
+        return found
+      }
+    }
+    return nil
+  }
+
+  nonisolated static func localizedTabTitle(for section: AppSection, locale: Locale) -> String {
+    let key: String.LocalizationValue
+    switch section {
+    case .subscriptions: key = "订阅"
+    case .files: key = "文件"
+    case .distribution: key = "分发"
+    case .sync: key = "同步"
+    case .shares: key = "分享"
+    case .archives: key = "归档"
+    case .settings: key = "设置"
+    case .search: key = "搜索"
+    }
+    return String(localized: key, bundle: .main, locale: locale)
   }
 
   /// 仅为 iOS 18–25 配置 `UITabBarAppearance` 降灰样式；
@@ -230,9 +416,18 @@ struct PhoneRootView: View {
   }
 }
 
-// MARK: - 定制流畅线性矢量图标体系（24×24 归一化画布）
+private struct NativeTabBarSyncConfiguration {
+  let visibleSections: [AppSection]
+  let useMinimalIconTabBar: Bool
+  let separateSearchOrb: Bool
+  let displayScale: CGFloat
+  let locale: Locale
+  let tintColor: UIColor
+}
 
-/// 极简悬浮底栏定制几何线性矢量图标（基于 `24×24` 归一化画布等比缩放）。
+// MARK: - 定制流畅线性矢量图标体系（24×24 归一化画布 + 原生模板 UIImage 渲染器）
+
+/// 原生底栏定制几何线性矢量图标（基于 `24×24` 归一化画布等比缩放）。
 nonisolated struct MinimalTabIconShape: Shape, Sendable {
   enum Kind: String, CaseIterable, Hashable, Sendable {
     case subscriptions
@@ -401,387 +596,110 @@ nonisolated struct MinimalTabIconShape: Shape, Sendable {
   }
 }
 
-struct MinimalTabIcon: View {
-  let kind: MinimalTabIconShape.Kind
-  let size: CGFloat
-  let lineWidth: CGFloat
-  let color: Color
+/// 原生底栏双模式图标规格：无字模式采用饱满大图标，有字模式贴合原生标签文字比例。
+nonisolated enum MinimalTabIconStyle: String, CaseIterable, Hashable, Sendable {
+  case minimal
+  case labeled
 
-  var body: some View {
-    MinimalTabIconShape(kind: kind)
-      .stroke(
-        color,
-        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round, lineJoin: .round)
-      )
-      .frame(width: size, height: size)
-      .accessibilityHidden(true)
-  }
-}
-
-// MARK: - 悬浮液态玻璃纯图标底栏
-
-struct FloatingIconTabBar: View {
-  let selectedSection: AppSection
-  let showSearch: Bool
-  let separateSearchOrb: Bool
-  let hasSettingsUpdate: Bool
-  let themePalette: SubStoreThemePalette
-  let onSelect: (AppSection) -> Void
-
-  @Environment(\.colorScheme) private var colorScheme
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-  @Namespace private var selectionNamespace
-
-  private var mainCapsuleTabs: [AppSection] {
-    if showSearch && !separateSearchOrb {
-      return AppSection.phoneTabs + [.search]
-    }
-    return AppSection.phoneTabs
-  }
-
-  private var showsStandaloneSearchOrb: Bool {
-    showSearch && separateSearchOrb
-  }
-
-  private var activeTint: Color {
-    SubStorePalette.tabBarSelectionTint(for: colorScheme, palette: themePalette)
-  }
-
-  private var selectedIconColor: Color {
-    if themePalette == .system {
-      return colorScheme == .dark ? Color(hex: 0xFFFFFF) : Color(hex: 0x18181B)
-    }
-    return activeTint
-  }
-
-  private var unselectedIconColor: Color {
-    let base = colorScheme == .dark ? Color(hex: 0xFFFFFF) : Color(hex: 0x18181B)
-    return base.opacity(0.74)
-  }
-
-  private var selectionPillFill: Color {
-    if themePalette == .system {
-      return colorScheme == .dark
-        ? Color.white.opacity(0.14)
-        : Color.primary.opacity(0.08)
-    }
-    return activeTint.opacity(colorScheme == .dark ? 0.22 : 0.13)
-  }
-
-  private var selectionAnimation: Animation {
-    reduceMotion
-      ? .easeInOut(duration: 0.16)
-      : .spring(response: 0.32, dampingFraction: 0.82)
-  }
-
-  var body: some View {
-    barContainer
-      .animation(selectionAnimation, value: selectedSection)
-      .animation(selectionAnimation, value: showSearch)
-      .animation(selectionAnimation, value: separateSearchOrb)
-  }
-
-  @ViewBuilder
-  private var barContainer: some View {
-    if !reduceTransparency, #available(iOS 26.0, *) {
-      GlassEffectContainer(spacing: 11) {
-        barRow
-      }
-    } else {
-      barRow
+  var pointSize: CGFloat {
+    switch self {
+    case .minimal: 28
+    case .labeled: 24
     }
   }
 
-  private var barRow: some View {
-    HStack(spacing: 11) {
-      mainCapsule
-
-      if showsStandaloneSearchOrb {
-        standaloneSearchOrb
-          .transition(.scale(scale: 0.72).combined(with: .opacity))
-      }
-    }
-  }
-
-  private var mainCapsule: some View {
-    HStack(spacing: 0) {
-      ForEach(mainCapsuleTabs) { section in
-        mainCapsuleButton(for: section)
-      }
-    }
-    .padding(4)
-    .frame(maxWidth: .infinity)
-    .frame(height: 60)
-    .floatingTabBarGlass(in: Capsule())
-  }
-
-  private func mainCapsuleButton(for section: AppSection) -> some View {
-    let isSelected = selectedSection == section
-    let showUpdateDot = section == .settings && hasSettingsUpdate
-    let iconKind = MinimalTabIconShape.Kind(section: section) ?? .subscriptions
-
-    return Button {
-      onSelect(section)
-    } label: {
-      ZStack {
-        if isSelected {
-          Capsule()
-            .fill(selectionPillFill)
-            .frame(height: 52)
-            .matchedGeometryEffect(id: "floatingActiveTab", in: selectionNamespace)
-        }
-
-        MinimalTabIcon(
-          kind: iconKind,
-          size: 28,
-          lineWidth: 2.3,
-          color: isSelected ? selectedIconColor : unselectedIconColor
-        )
-        .overlay(alignment: .topTrailing) {
-          if showUpdateDot {
-            Circle()
-              .fill(SubStorePalette.attentionDot)
-              .frame(width: 7.5, height: 7.5)
-              .offset(x: 3, y: -1)
-              .accessibilityHidden(true)
-          }
-        }
-      }
-      .frame(maxWidth: .infinity)
-      .frame(height: 52)
-      .contentShape(Capsule())
-    }
-    .buttonStyle(FloatingTabItemButtonStyle())
-    .accessibilityLabel(section.title)
-    .accessibilityValue(showUpdateDot ? Text("新") : Text(""))
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
-    .accessibilityIdentifier("floating-tab-\(section.rawValue)")
-  }
-
-  private var standaloneSearchOrb: some View {
-    let isSelected = selectedSection == .search
-    return Button {
-      onSelect(.search)
-    } label: {
-      ZStack {
-        if isSelected {
-          Circle()
-            .fill(selectionPillFill)
-            .frame(width: 52, height: 52)
-            .transition(.scale(scale: 0.88).combined(with: .opacity))
-        }
-
-        MinimalTabIcon(
-          kind: .search,
-          size: 27,
-          lineWidth: 2.35,
-          color: isSelected ? selectedIconColor : unselectedIconColor
-        )
-      }
-      .frame(width: 60, height: 60)
-      .contentShape(Circle())
-    }
-    .buttonStyle(FloatingTabItemButtonStyle())
-    .floatingTabBarGlass(in: Circle())
-    .accessibilityLabel(AppSection.search.title)
-    .accessibilityAddTraits(isSelected ? .isSelected : [])
-    .accessibilityIdentifier("floating-tab-search-orb")
-  }
-}
-
-private struct FloatingTabItemButtonStyle: ButtonStyle {
-  @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-  func makeBody(configuration: Configuration) -> some View {
-    configuration.label
-      .scaleEffect(configuration.isPressed && !reduceMotion ? 0.93 : 1)
-      .animation(
-        reduceMotion ? nil : .easeOut(duration: 0.12),
-        value: configuration.isPressed
-      )
-  }
-}
-
-extension View {
-  fileprivate func floatingTabBarGlass<S: InsettableShape>(in shape: S) -> some View {
-    modifier(FloatingTabBarGlassModifier(shape: shape))
-  }
-}
-
-private struct FloatingTabBarGlassModifier<S: InsettableShape>: ViewModifier {
-  let shape: S
-
-  @Environment(\.colorScheme) private var colorScheme
-  @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-  @ViewBuilder
-  func body(content: Content) -> some View {
-    if reduceTransparency {
-      content
-        .background {
-          shape
-            .fill(SubStorePalette.card)
-            .overlay {
-              shape.strokeBorder(SubStorePalette.lineStrong, lineWidth: 0.75)
-            }
-            .shadow(
-              color: Color.black.opacity(colorScheme == .dark ? 0.42 : 0.10),
-              radius: 14,
-              y: 6
-            )
-        }
-        .contentShape(shape)
-    } else if #available(iOS 26.0, *) {
-      content
-        .glassEffect(.regular.interactive(), in: shape)
-    } else {
-      content
-        .background {
-          ZStack {
-            shape.fill(.ultraThinMaterial)
-            shape.fill(
-              colorScheme == .dark
-                ? Color.white.opacity(0.05)
-                : Color.white.opacity(0.45)
-            )
-          }
-          .overlay {
-            shape.strokeBorder(
-              LinearGradient(
-                colors: colorScheme == .dark
-                  ? [Color.white.opacity(0.24), Color.white.opacity(0.08)]
-                  : [Color.white.opacity(0.85), Color.black.opacity(0.08)],
-                startPoint: .top,
-                endPoint: .bottom
-              ),
-              lineWidth: 0.75
-            )
-          }
-          .shadow(
-            color: Color.black.opacity(colorScheme == .dark ? 0.44 : 0.11),
-            radius: 16,
-            y: 7
-          )
-        }
-        .contentShape(shape)
+  var lineWidth: CGFloat {
+    switch self {
+    case .minimal: 2.3
+    case .labeled: 2.05
     }
   }
 }
 
-// MARK: - 导航栈深度监听（进入二级页自动平滑隐藏悬浮底栏）
-
-/// 轻量无侵入监听当前 Tab 所在 `UINavigationController` 的视图栈深度，
-/// 精准处理常规 push/pop 及交互式侧滑返回中途取消与完成，避免悬浮底栏遮挡二级页底部内容。
-private struct NavigationStackDepthObserver: UIViewControllerRepresentable {
-  let onPushedChange: @MainActor (Bool) -> Void
-
-  func makeUIViewController(context: Context) -> ObserverController {
-    let controller = ObserverController()
-    controller.onPushedChange = onPushedChange
-    return controller
+/// 将 5 枚 `MinimalTabIconShape` 光栅化为高分辨率 `.alwaysTemplate` `UIImage` 并带内存缓存。
+enum MinimalTabIconRenderer {
+  private struct CacheKey: Hashable, Sendable {
+    let kind: MinimalTabIconShape.Kind
+    let style: MinimalTabIconStyle
+    let scaleCentis: Int
+    let verticalOffsetCentis: Int
   }
 
-  func updateUIViewController(_ uiViewController: ObserverController, context: Context) {
-    uiViewController.onPushedChange = onPushedChange
+  nonisolated private static let cache = OSAllocatedUnfairLock(initialState: [CacheKey: UIImage]())
+
+  nonisolated static func image(
+    for kind: MinimalTabIconShape.Kind,
+    style: MinimalTabIconStyle,
+    scale: CGFloat = 3.0,
+    verticalOffset: CGFloat = 0
+  ) -> UIImage {
+    let resolvedScale = scale > 0 ? scale : 3.0
+    let key = CacheKey(
+      kind: kind,
+      style: style,
+      scaleCentis: Int((resolvedScale * 100).rounded()),
+      verticalOffsetCentis: Int((verticalOffset * 100).rounded())
+    )
+    if let cached = cache.withLock({ $0[key] }) {
+      return cached
+    }
+
+    let side = style.pointSize
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = resolvedScale
+    format.opaque = false
+    format.preferredRange = .standard
+
+    let renderer = UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format)
+    let rendered = renderer.image { context in
+      let drawRect = CGRect(x: 0, y: verticalOffset, width: side, height: side)
+      let cgPath = MinimalTabIconShape(kind: kind).path(in: drawRect).cgPath
+      let cgContext = context.cgContext
+      cgContext.addPath(cgPath)
+      cgContext.setStrokeColor(UIColor.black.cgColor)
+      cgContext.setLineWidth(style.lineWidth)
+      cgContext.setLineCap(.round)
+      cgContext.setLineJoin(.round)
+      cgContext.strokePath()
+    }
+    .withRenderingMode(.alwaysTemplate)
+
+    cache.withLock { $0[key] = rendered }
+    return rendered
   }
 
-  final class ObserverController: UIViewController {
-    var onPushedChange: (@MainActor (Bool) -> Void)?
-
-    private var desiredIsPushed: Bool?
-    private var lastDeliveredIsPushed: Bool?
-
-    override func didMove(toParent parent: UIViewController?) {
-      super.didMove(toParent: parent)
-      syncDepth()
-    }
-
-    override func viewWillAppear(_ animated: Bool) {
-      super.viewWillAppear(animated)
-      syncDepth()
-      observeTransitionCoordinator(isAppearing: true)
-    }
-
-    override func viewDidAppear(_ animated: Bool) {
-      super.viewDidAppear(animated)
-      syncDepth()
-    }
-
-    override func viewWillDisappear(_ animated: Bool) {
-      super.viewWillDisappear(animated)
-      syncDepth()
-      observeTransitionCoordinator(isAppearing: false)
-    }
-
-    override func viewDidDisappear(_ animated: Bool) {
-      super.viewDidDisappear(animated)
-      syncDepth()
-    }
-
-    private func observeTransitionCoordinator(isAppearing: Bool) {
-      guard let coordinator = transitionCoordinator else { return }
-      coordinator.notifyWhenInteractionChanges { [weak self] context in
-        guard let self else { return }
-        if context.isCancelled {
-          self.report(isPushed: isAppearing)
-        } else {
-          self.syncDepth()
-        }
-      }
-      coordinator.animate(alongsideTransition: nil) { [weak self] _ in
-        self?.syncDepth()
-      }
-    }
-
-    private func syncDepth() {
-      let depth = enclosingNavigationController?.viewControllers.count ?? 1
-      report(isPushed: depth > 1)
-    }
-
-    private func report(isPushed: Bool) {
-      desiredIsPushed = isPushed
-      guard isPushed != lastDeliveredIsPushed else { return }
-      Task { @MainActor [weak self] in
-        guard let self, let target = self.desiredIsPushed else { return }
-        guard target != self.lastDeliveredIsPushed else { return }
-        self.lastDeliveredIsPushed = target
-        self.onPushedChange?(target)
-      }
-    }
-
-    private var enclosingNavigationController: UINavigationController? {
-      if let nav = navigationController {
-        return nav
-      }
-      var responder: UIResponder? = view.next
-      while let current = responder {
-        if let nav = current as? UINavigationController {
-          return nav
-        }
-        if let vc = current as? UIViewController, let nav = vc.navigationController {
-          return nav
-        }
-        responder = current.next
-      }
-      return nil
-    }
+  nonisolated static func image(
+    for section: AppSection,
+    useMinimalIconTabBar: Bool,
+    scale: CGFloat = 3.0,
+    verticalOffset: CGFloat = 0
+  ) -> UIImage {
+    let kind = MinimalTabIconShape.Kind(section: section) ?? .subscriptions
+    return image(
+      for: kind,
+      style: useMinimalIconTabBar ? .minimal : .labeled,
+      scale: scale,
+      verticalOffset: verticalOffset
+    )
   }
 }
 
-// MARK: - 经典原生 TabBar 二次点击搜索监听
+// MARK: - 原生 TabBar 桥接同步与二次点击搜索监听
 
-/// 监听已处于「搜索」Tab 时再次点击底栏右侧搜索按钮（包括从其他 Tab 双击搜索按钮的第二下），
-/// 使用非拦截（`cancelsTouchesInView = false`）并存手势识别，零侵入 `UITabBarController.delegate`。
-private struct SearchTabRetapObserver: UIViewControllerRepresentable {
-  let isEnabled: Bool
+/// 1. 幂等同步活跃 `UITabBarController.tabs` / `UITabBar.items` 的标题、模板图标、着色及 iOS 18–25 居中 inset，
+///    确保在设置二级页热切换无字/有字与搜索独立单列返回主页面时立即生效且绝不掉栈。
+/// 2. 监听已处于「搜索」Tab 时再次点击底栏右侧搜索按钮（包括从其他 Tab 双击搜索按钮的第二下），
+///    使用非拦截（`cancelsTouchesInView = false`）并存手势识别，零侵入 `UITabBarController.delegate`。
+private struct NativeTabBarBridge: UIViewControllerRepresentable {
+  let syncConfig: NativeTabBarSyncConfiguration
+  let isSearchRetapEnabled: Bool
   let isSearchSelected: Bool
   let onRetapSearch: @MainActor () -> Void
 
   func makeCoordinator() -> Coordinator {
     Coordinator(
-      isEnabled: isEnabled,
+      syncConfig: syncConfig,
+      isEnabled: isSearchRetapEnabled,
       isSearchSelected: isSearchSelected,
       onRetapSearch: onRetapSearch
     )
@@ -789,21 +707,27 @@ private struct SearchTabRetapObserver: UIViewControllerRepresentable {
 
   func makeUIViewController(context: Context) -> ObserverController {
     let controller = ObserverController()
-    controller.onAttach = { [weak coordinator = context.coordinator] tabBar in
-      coordinator?.attach(to: tabBar)
+    controller.onAttach = { [weak coordinator = context.coordinator] tabBar, tabBarController in
+      coordinator?.attach(to: tabBar, tabBarController: tabBarController)
     }
     return controller
   }
 
   func updateUIViewController(_ uiViewController: ObserverController, context: Context) {
-    context.coordinator.isEnabled = isEnabled
+    context.coordinator.syncConfig = syncConfig
+    context.coordinator.isEnabled = isSearchRetapEnabled
     context.coordinator.isSearchSelected = isSearchSelected
     context.coordinator.onRetapSearch = onRetapSearch
     uiViewController.attachTabBarIfAvailable()
+    context.coordinator.syncAttachedTabBar()
+    DispatchQueue.main.async { [weak coordinator = context.coordinator, weak uiViewController] in
+      uiViewController?.attachTabBarIfAvailable()
+      coordinator?.syncAttachedTabBar()
+    }
   }
 
   final class ObserverController: UIViewController {
-    var onAttach: ((UITabBar) -> Void)?
+    var onAttach: ((UITabBar, UITabBarController?) -> Void)?
 
     override func viewDidAppear(_ animated: Bool) {
       super.viewDidAppear(animated)
@@ -816,12 +740,13 @@ private struct SearchTabRetapObserver: UIViewControllerRepresentable {
     }
 
     func attachTabBarIfAvailable() {
-      if let tabBar = tabBarController?.tabBar {
-        onAttach?(tabBar)
+      if let tabBarController {
+        onAttach?(tabBarController.tabBar, tabBarController)
         return
       }
       if let window = view.window, let tabBar = Self.findTabBar(in: window) {
-        onAttach?(tabBar)
+        let controller = PhoneRootView.owningTabBarController(for: tabBar)
+        onAttach?(tabBar, controller)
       }
     }
 
@@ -836,36 +761,50 @@ private struct SearchTabRetapObserver: UIViewControllerRepresentable {
 
   @MainActor
   final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+    var syncConfig: NativeTabBarSyncConfiguration
     var isEnabled: Bool
     var isSearchSelected: Bool
     var onRetapSearch: @MainActor () -> Void
 
     private weak var attachedTabBar: UITabBar?
+    private weak var attachedTabBarController: UITabBarController?
     private weak var recognizer: UITapGestureRecognizer?
 
     init(
+      syncConfig: NativeTabBarSyncConfiguration,
       isEnabled: Bool,
       isSearchSelected: Bool,
       onRetapSearch: @MainActor @escaping () -> Void
     ) {
+      self.syncConfig = syncConfig
       self.isEnabled = isEnabled
       self.isSearchSelected = isSearchSelected
       self.onRetapSearch = onRetapSearch
     }
 
-    func attach(to tabBar: UITabBar) {
-      guard attachedTabBar !== tabBar else { return }
-      if let existing = recognizer, let oldBar = attachedTabBar {
-        oldBar.removeGestureRecognizer(existing)
+    func attach(to tabBar: UITabBar, tabBarController: UITabBarController?) {
+      attachedTabBarController = tabBarController
+      if attachedTabBar !== tabBar {
+        if let existing = recognizer, let oldBar = attachedTabBar {
+          oldBar.removeGestureRecognizer(existing)
+        }
+        let tap = UITapGestureRecognizer(target: self, action: #selector(handleTabBarTap(_:)))
+        tap.cancelsTouchesInView = false
+        tap.delaysTouchesBegan = false
+        tap.delaysTouchesEnded = false
+        tap.delegate = self
+        tabBar.addGestureRecognizer(tap)
+        attachedTabBar = tabBar
+        recognizer = tap
       }
-      let tap = UITapGestureRecognizer(target: self, action: #selector(handleTabBarTap(_:)))
-      tap.cancelsTouchesInView = false
-      tap.delaysTouchesBegan = false
-      tap.delaysTouchesEnded = false
-      tap.delegate = self
-      tabBar.addGestureRecognizer(tap)
-      attachedTabBar = tabBar
-      recognizer = tap
+      syncAttachedTabBar()
+    }
+
+    func syncAttachedTabBar() {
+      guard let tabBar = attachedTabBar else { return }
+      let controller = attachedTabBarController ?? PhoneRootView.owningTabBarController(for: tabBar)
+      attachedTabBarController = controller
+      PhoneRootView.apply(config: syncConfig, to: tabBar, tabBarController: controller)
     }
 
     @objc
@@ -873,7 +812,7 @@ private struct SearchTabRetapObserver: UIViewControllerRepresentable {
       guard isEnabled, isSearchSelected, let tabBar = attachedTabBar else { return }
       let location = sender.location(in: tabBar)
       guard tabBar.bounds.width > 0 else { return }
-      // 搜索入口固定位于底栏最右侧（iOS 26 独立搜索圆钮或 iOS 18 第 5 个 Tab 槽位）。
+      // 搜索入口固定位于底栏最右侧（iOS 26 独立搜索圆钮或第 5 个 Tab 槽位）。
       if location.x >= tabBar.bounds.width * 0.78 {
         onRetapSearch()
       }

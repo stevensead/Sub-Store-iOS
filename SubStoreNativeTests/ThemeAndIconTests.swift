@@ -279,18 +279,68 @@ struct ThemeAndIconTests {
     #expect(MinimalTabIconShape.Kind(section: .archives) == nil)
 
     for kind in MinimalTabIconShape.Kind.allCases {
-      let side: CGFloat = kind == .search ? 27 : 28
-      let rect = CGRect(x: 0, y: 0, width: side, height: side)
-      let path = MinimalTabIconShape(kind: kind).path(in: rect)
-      #expect(!path.isEmpty, "图标 \(kind.rawValue) 的矢量路径不应为空")
+      for style in MinimalTabIconStyle.allCases {
+        let side = style.pointSize
+        let rect = CGRect(x: 0, y: 0, width: side, height: side)
+        let path = MinimalTabIconShape(kind: kind).path(in: rect)
+        #expect(!path.isEmpty, "图标 \(kind.rawValue) 在 \(style.rawValue) 模式下矢量路径不应为空")
 
-      let bounds = path.boundingRect
-      #expect(bounds.width > 0 && bounds.height > 0)
-      #expect(bounds.minX >= 0 && bounds.minY >= 0)
-      #expect(bounds.maxX <= side && bounds.maxY <= side)
+        let bounds = path.boundingRect
+        #expect(bounds.width > 0 && bounds.height > 0)
+        #expect(bounds.minX >= 0 && bounds.minY >= 0)
+        #expect(bounds.maxX <= side && bounds.maxY <= side)
+      }
 
       let zeroPath = MinimalTabIconShape(kind: kind).path(in: .zero)
       #expect(zeroPath.isEmpty)
+    }
+  }
+
+  @Test
+  func 原生底栏模板图标渲染器在无字与有字双模式下尺寸着色及缓存均正确() throws {
+    #expect(MinimalTabIconStyle.minimal.pointSize == 28)
+    #expect(MinimalTabIconStyle.minimal.lineWidth == 2.3)
+    #expect(MinimalTabIconStyle.labeled.pointSize == 24)
+    #expect(MinimalTabIconStyle.labeled.lineWidth == 2.05)
+
+    for kind in MinimalTabIconShape.Kind.allCases {
+      let minimalImage = MinimalTabIconRenderer.image(for: kind, style: .minimal)
+      let labeledImage = MinimalTabIconRenderer.image(for: kind, style: .labeled)
+
+      #expect(minimalImage.renderingMode == .alwaysTemplate)
+      #expect(labeledImage.renderingMode == .alwaysTemplate)
+      #expect(minimalImage.size == CGSize(width: 28, height: 28))
+      #expect(labeledImage.size == CGSize(width: 24, height: 24))
+      #expect(minimalImage.scale == 3.0)
+      #expect(labeledImage.scale == 3.0)
+
+      let minimalCG = try #require(minimalImage.cgImage)
+      let labeledCG = try #require(labeledImage.cgImage)
+      #expect(minimalCG.width == 84 && minimalCG.height == 84)
+      #expect(labeledCG.width == 72 && labeledCG.height == 72)
+
+      // 同一规格命中内存缓存应返回同一对象，避免重复光栅化
+      let minimalCached = MinimalTabIconRenderer.image(for: kind, style: .minimal, scale: 3.0)
+      #expect(minimalImage === minimalCached)
+      #expect(minimalImage !== labeledImage)
+
+      // 2x 屏幕与非法 scale 回退默认 3x
+      let twoX = MinimalTabIconRenderer.image(for: kind, style: .labeled, scale: 2.0)
+      #expect(twoX.scale == 2.0)
+      #expect(twoX.size == CGSize(width: 24, height: 24))
+      #expect(try #require(twoX.cgImage).width == 48)
+
+      let fallbackScale = MinimalTabIconRenderer.image(for: kind, style: .minimal, scale: 0)
+      #expect(fallbackScale === minimalImage)
+    }
+
+    for section in AppSection.phoneTabs + [.search] {
+      let minimalBySection = MinimalTabIconRenderer.image(for: section, useMinimalIconTabBar: true)
+      let labeledBySection = MinimalTabIconRenderer.image(for: section, useMinimalIconTabBar: false)
+      #expect(minimalBySection.renderingMode == .alwaysTemplate)
+      #expect(labeledBySection.renderingMode == .alwaysTemplate)
+      #expect(minimalBySection.size == CGSize(width: 28, height: 28))
+      #expect(labeledBySection.size == CGSize(width: 24, height: 24))
     }
   }
 }
