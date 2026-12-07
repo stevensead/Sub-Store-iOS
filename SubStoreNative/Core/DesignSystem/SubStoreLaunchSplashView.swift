@@ -104,13 +104,8 @@ struct SubStoreLaunchSplashView: View {
                 .font(SubStoreTypography.scaled(19, .semibold, relativeTo: .title3))
                 .foregroundStyle(SubStorePalette.ink)
 
-              HStack(spacing: 6) {
-                Circle()
-                  .fill(Color(hex: 0x7AF3D4))
-                  .frame(width: 6, height: 6)
-                  .opacity(reduceMotion ? 0.9 : 0.45 + 0.55 * (0.5 + 0.5 * sin(phase * .pi * 4)))
-
-                Text(verbatim: statusText)
+              if let name = trimmedBackendName {
+                Text(verbatim: name)
                   .font(SubStoreTypography.facts)
                   .foregroundStyle(SubStorePalette.ink3)
               }
@@ -120,15 +115,22 @@ struct SubStoreLaunchSplashView: View {
       }
     }
     .accessibilityElement(children: .combine)
-    .accessibilityLabel(statusText)
+    .accessibilityLabel(splashAccessibilityLabel)
     .accessibilityIdentifier("冷启动品牌动画页")
   }
 
-  private var statusText: String {
-    if let trimmed = backendName?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty {
-      return "正在连接 \(trimmed)…"
+  private var trimmedBackendName: String? {
+    guard let trimmed = backendName?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else {
+      return nil
     }
-    return "正在启动…"
+    return trimmed
+  }
+
+  private var splashAccessibilityLabel: String {
+    if let name = trimmedBackendName {
+      return "Sub-Store \(name)"
+    }
+    return "Sub-Store"
   }
 
   private var brandGradient: LinearGradient {
