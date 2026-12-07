@@ -187,10 +187,22 @@ final class AppPreferences {
       defaults.set(showResourceIcons, forKey: Keys.showResourceIcons)
     }
   }
+  /// 是否启用悬浮液态玻璃纯图标底栏（无文字标签 + 定制线性图标）；关闭后恢复原生系统 TabView。
+  var useMinimalIconTabBar: Bool {
+    didSet {
+      defaults.set(useMinimalIconTabBar, forKey: Keys.useMinimalIconTabBar)
+    }
+  }
   /// 是否在底栏 TabBar（及 iPad 侧栏）显示全局搜索入口（iOS 26 呈现为独立液态玻璃搜索圆钮）。
   var showTabBarSearch: Bool {
     didSet {
       defaults.set(showTabBarSearch, forKey: Keys.showTabBarSearch)
+    }
+  }
+  /// 当开启底栏全局搜索时，是否将搜索按钮独立单列在右侧悬浮圆钮中；关闭时并入主底栏末尾。
+  var separateTabBarSearchOrb: Bool {
+    didSet {
+      defaults.set(separateTabBarSearchOrb, forKey: Keys.separateTabBarSearchOrb)
     }
   }
   var defaultResourceIconColor: Bool {
@@ -303,8 +315,12 @@ final class AppPreferences {
       defaults.object(forKey: Keys.exportNoFlow) as? Bool ?? false
     showResourceIcons =
       defaults.object(forKey: Keys.showResourceIcons) as? Bool ?? true
+    useMinimalIconTabBar =
+      defaults.object(forKey: Keys.useMinimalIconTabBar) as? Bool ?? true
     showTabBarSearch =
       defaults.object(forKey: Keys.showTabBarSearch) as? Bool ?? true
+    separateTabBarSearchOrb =
+      defaults.object(forKey: Keys.separateTabBarSearchOrb) as? Bool ?? true
     defaultResourceIconColor =
       defaults.object(forKey: Keys.defaultResourceIconColor) as? Bool ?? true
     defaultResourceIconFit =
@@ -420,7 +436,9 @@ final class AppPreferences {
     subscriptionsSectionCollapsed = false
     collectionsSectionCollapsed = false
     showResourceIcons = true
+    useMinimalIconTabBar = true
     showTabBarSearch = true
+    separateTabBarSearchOrb = true
     defaultResourceIconColor = true
     defaultResourceIconFit = .contain
     hasExplicitQuotaDisplayModeOverride = false
@@ -467,7 +485,9 @@ final class AppPreferences {
     static let exportPrettyYaml = "app.export.pretty-yaml"
     static let exportNoFlow = "app.export.no-flow"
     static let showResourceIcons = "app.show-resource-icons"
+    static let useMinimalIconTabBar = "app.use-minimal-icon-tab-bar"
     static let showTabBarSearch = "app.show-tab-bar-search"
+    static let separateTabBarSearchOrb = "app.separate-tab-bar-search-orb"
     static let defaultResourceIconColor = "app.default-resource-icon-color"
     static let defaultResourceIconFit = "app.default-resource-icon-fit"
     static let quotaDisplayMode = "app.quota-display-mode"

@@ -76,8 +76,16 @@ struct AppearanceSettingsView: View {
 
       // 区块 2：本机显示与图标（统一无图标列对齐，说明文案作为标准 FormFootnote 置于卡片外下方）
       Section {
+        Toggle("极简纯图标底栏", isOn: $preferences.useMinimalIconTabBar)
+          .accessibilityIdentifier("极简纯图标底栏")
+
         Toggle("底栏显示全局搜索", isOn: $preferences.showTabBarSearch)
           .accessibilityIdentifier("底栏显示全局搜索")
+
+        if preferences.showTabBarSearch {
+          Toggle("搜索按钮独立单列", isOn: $preferences.separateTabBarSearchOrb)
+            .accessibilityIdentifier("搜索按钮独立单列")
+        }
 
         Picker("订阅流量配额显示", selection: $preferences.quotaDisplayMode) {
           ForEach(AppPreferences.QuotaDisplayMode.allCases) { mode in

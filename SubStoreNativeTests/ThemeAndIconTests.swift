@@ -1,4 +1,6 @@
+import CoreGraphics
 import Foundation
+import SwiftUI
 import Testing
 import UIKit
 
@@ -233,5 +235,62 @@ struct ThemeAndIconTests {
     )
     #expect(unsupportedWithSystemName.effectiveIcon == .seal)
     #expect(unsupportedWithSystemName.needsSystemRestore == false)
+  }
+
+  @Test
+  @MainActor
+  func 极简纯图标底栏与搜索按钮独立单列偏好默认开启且持久化与重置正确() throws {
+    let suiteName = "org.substore.tests.floating-tab-bar.\(UUID().uuidString)"
+    let defaults = try #require(UserDefaults(suiteName: suiteName))
+    defer { defaults.removePersistentDomain(forName: suiteName) }
+
+    let prefs = AppPreferences(defaults: defaults)
+    #expect(prefs.useMinimalIconTabBar == true)
+    #expect(prefs.separateTabBarSearchOrb == true)
+
+    prefs.useMinimalIconTabBar = false
+    prefs.separateTabBarSearchOrb = false
+    #expect(defaults.object(forKey: "app.use-minimal-icon-tab-bar") as? Bool == false)
+    #expect(defaults.object(forKey: "app.separate-tab-bar-search-orb") as? Bool == false)
+
+    let reloaded = AppPreferences(defaults: defaults)
+    #expect(reloaded.useMinimalIconTabBar == false)
+    #expect(reloaded.separateTabBarSearchOrb == false)
+
+    reloaded.resetInterfacePreferences()
+    #expect(reloaded.useMinimalIconTabBar == true)
+    #expect(reloaded.separateTabBarSearchOrb == true)
+
+    let afterReset = AppPreferences(defaults: defaults)
+    #expect(afterReset.useMinimalIconTabBar == true)
+    #expect(afterReset.separateTabBarSearchOrb == true)
+  }
+
+  @Test
+  func 极简底栏5枚定制线性图标矢量路径均非空且映射完整() {
+    #expect(MinimalTabIconShape.Kind.allCases.count == 5)
+
+    let mappedKinds = (AppSection.phoneTabs + [.search])
+      .compactMap(MinimalTabIconShape.Kind.init(section:))
+    #expect(mappedKinds.count == 5)
+    #expect(Set(mappedKinds) == Set(MinimalTabIconShape.Kind.allCases))
+    #expect(MinimalTabIconShape.Kind(section: .sync) == nil)
+    #expect(MinimalTabIconShape.Kind(section: .shares) == nil)
+    #expect(MinimalTabIconShape.Kind(section: .archives) == nil)
+
+    for kind in MinimalTabIconShape.Kind.allCases {
+      let side: CGFloat = kind == .search ? 27 : 28
+      let rect = CGRect(x: 0, y: 0, width: side, height: side)
+      let path = MinimalTabIconShape(kind: kind).path(in: rect)
+      #expect(!path.isEmpty, "图标 \(kind.rawValue) 的矢量路径不应为空")
+
+      let bounds = path.boundingRect
+      #expect(bounds.width > 0 && bounds.height > 0)
+      #expect(bounds.minX >= 0 && bounds.minY >= 0)
+      #expect(bounds.maxX <= side && bounds.maxY <= side)
+
+      let zeroPath = MinimalTabIconShape(kind: kind).path(in: .zero)
+      #expect(zeroPath.isEmpty)
+    }
   }
 }

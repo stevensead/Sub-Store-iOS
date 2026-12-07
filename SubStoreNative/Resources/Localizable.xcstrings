@@ -6865,6 +6865,28 @@
         }
       }
     },
+    "搜索按钮独立单列": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Standalone Search Button"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отдельная кнопка поиска"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索按钮独立单列"
+          }
+        }
+      }
+    },
     "搜索文件": {
       "localizations": {
         "en": {
@@ -8401,6 +8423,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "来源类型"
+          }
+        }
+      }
+    },
+    "极简纯图标底栏": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minimal Icon-Only Tab Bar"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Минималистичная панель без текста"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "极简纯图标底栏"
           }
         }
       }
