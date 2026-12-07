@@ -242,6 +242,13 @@ struct AppearanceSettingsView: View {
         }
       }
     }
+    .onAppear {
+      PhoneRootView.markSecondarySettingsPresented(true)
+    }
+    .onDisappear {
+      PhoneRootView.markSecondarySettingsPresented(false)
+      PhoneRootView.notifyTabBarVisibilityTransition()
+    }
     .task {
       draft = store.draft
       preferences.applyRemoteAppearance(draft)

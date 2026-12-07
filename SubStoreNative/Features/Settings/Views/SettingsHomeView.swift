@@ -186,7 +186,9 @@ struct SettingsHomeView: View {
     }
     .onAppear {
       applyPendingSettingsRoute()
+      PhoneRootView.markSecondarySettingsPresented(false)
       PhoneRootView.syncActiveTabBarTint(for: colorScheme, palette: preferences.themePalette)
+      PhoneRootView.notifyTabBarVisibilityTransition()
     }
   }
 

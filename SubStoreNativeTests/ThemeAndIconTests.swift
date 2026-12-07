@@ -343,4 +343,176 @@ struct ThemeAndIconTests {
       #expect(labeledBySection.size == CGSize(width: 24, height: 24))
     }
   }
+
+  @Test
+  func 极简模式下包括搜索在内的全部Tab标题均清空且有字模式完整恢复() {
+    let locale = Locale(identifier: "zh_Hans")
+    for section in AppSection.phoneTabs + [.search] {
+      let localized = PhoneRootView.localizedTabTitle(for: section, locale: locale)
+      #expect(!localized.isEmpty)
+
+      #expect(
+        PhoneRootView.resolvedTabTitle(for: section, useMinimalIconTabBar: true, locale: locale)
+          == ""
+      )
+      #expect(
+        PhoneRootView.resolvedTabBarItemTitle(
+          for: section,
+          useMinimalIconTabBar: true,
+          locale: locale
+        ) == nil
+      )
+
+      #expect(
+        PhoneRootView.resolvedTabTitle(for: section, useMinimalIconTabBar: false, locale: locale)
+          == localized
+      )
+      #expect(
+        PhoneRootView.resolvedTabBarItemTitle(
+          for: section,
+          useMinimalIconTabBar: false,
+          locale: locale
+        ) == localized
+      )
+    }
+  }
+
+  @Test
+  func iOS27独立搜索圆钮角色与prominentTabIdentifier解析规则准确() {
+    #expect(PhoneRootView.usesProminentRoleForStandaloneSearch(majorOSVersion: 18) == false)
+    #expect(PhoneRootView.usesProminentRoleForStandaloneSearch(majorOSVersion: 26) == false)
+    #expect(PhoneRootView.usesProminentRoleForStandaloneSearch(majorOSVersion: 27) == true)
+    #expect(PhoneRootView.usesProminentRoleForStandaloneSearch(majorOSVersion: 28) == true)
+
+    let fiveSections = AppSection.phoneTabs + [.search]
+    let fiveIDs = ["tab.subs", "tab.files", "tab.dist", "tab.settings", "tab.search"]
+
+    // 开启独立单列且包含搜索槽位 -> 命中第 5 个搜索 Tab 标识
+    #expect(
+      PhoneRootView.resolvedProminentTabIdentifier(
+        tabIdentifiers: fiveIDs,
+        visibleSections: fiveSections,
+        separateSearchOrb: true
+      ) == "tab.search"
+    )
+
+    // 关闭独立单列 -> nil
+    #expect(
+      PhoneRootView.resolvedProminentTabIdentifier(
+        tabIdentifiers: fiveIDs,
+        visibleSections: fiveSections,
+        separateSearchOrb: false
+      ) == nil
+    )
+
+    // 隐藏底栏搜索（或短时卸载搜索槽位中）-> nil
+    #expect(
+      PhoneRootView.resolvedProminentTabIdentifier(
+        tabIdentifiers: Array(fiveIDs.prefix(4)),
+        visibleSections: AppSection.phoneTabs,
+        separateSearchOrb: true
+      ) == nil
+    )
+
+    // 底层 tabs 尚未追平 sections 数量时安全返回 nil 不越界
+    #expect(
+      PhoneRootView.resolvedProminentTabIdentifier(
+        tabIdentifiers: Array(fiveIDs.prefix(4)),
+        visibleSections: fiveSections,
+        separateSearchOrb: true
+      ) == nil
+    )
+  }
+
+  @Test
+  @MainActor
+  func apply在极简模式下清空包含UISearchTab在内的全部标题并保留无障碍标签与选中页() {
+    let sections = AppSection.phoneTabs + [.search]
+    let locale = Locale(identifier: "zh_Hans")
+
+    let controller = UITabBarController()
+    let regularTabs = AppSection.phoneTabs.map { section in
+      UITab(
+        title: PhoneRootView.localizedTabTitle(for: section, locale: locale),
+        image: nil,
+        identifier: "id.\(section.rawValue)"
+      ) { _ in UIViewController() }
+    }
+    let searchTab = UISearchTab { _ in UIViewController() }
+    searchTab.title = PhoneRootView.localizedTabTitle(for: .search, locale: locale)
+    controller.tabs = regularTabs + [searchTab]
+    controller.selectedTab = regularTabs[3]  // 停留在「设置」Tab
+
+    let tabBar = controller.tabBar
+    let minimalConfig = NativeTabBarSyncConfiguration(
+      visibleSections: sections,
+      useMinimalIconTabBar: true,
+      separateSearchOrb: true,
+      isReconfiguringSearchTab: false,
+      displayScale: 3.0,
+      locale: locale,
+      tintColor: .systemBlue
+    )
+
+    PhoneRootView.apply(
+      config: minimalConfig,
+      to: tabBar,
+      tabBarController: controller,
+      forceTabsReload: true,
+      forceLayout: true
+    )
+
+    // 强制重载 tabs 后必须仍停留在原「设置」Tab 不跳页
+    #expect(controller.selectedTab === regularTabs[3])
+
+    // 所有 UITab（含 UISearchTab）标题均为空串，无障碍标签保留本地化文案
+    for (index, section) in sections.enumerated() {
+      let expectedLocalized = PhoneRootView.localizedTabTitle(for: section, locale: locale)
+      #expect(controller.tabs[index].title == "")
+      #expect(controller.tabs[index].accessibilityLabel == expectedLocalized)
+      #expect(controller.tabs[index].image?.size == CGSize(width: 28, height: 28))
+    }
+
+    if let items = tabBar.items {
+      for (index, section) in sections.enumerated() where index < items.count {
+        let expectedLocalized = PhoneRootView.localizedTabTitle(for: section, locale: locale)
+        #expect(items[index].title == nil)
+        #expect(items[index].accessibilityLabel == expectedLocalized)
+        #expect(items[index].image?.size == CGSize(width: 28, height: 28))
+      }
+    }
+
+    // 切回有字模式后全部标题与 24pt 图标完整恢复
+    let labeledConfig = NativeTabBarSyncConfiguration(
+      visibleSections: sections,
+      useMinimalIconTabBar: false,
+      separateSearchOrb: false,
+      isReconfiguringSearchTab: false,
+      displayScale: 3.0,
+      locale: locale,
+      tintColor: .systemBlue
+    )
+    PhoneRootView.apply(
+      config: labeledConfig,
+      to: tabBar,
+      tabBarController: controller,
+      forceTabsReload: true,
+      forceLayout: true
+    )
+
+    #expect(controller.selectedTab === regularTabs[3])
+    for (index, section) in sections.enumerated() {
+      let expectedLocalized = PhoneRootView.localizedTabTitle(for: section, locale: locale)
+      #expect(controller.tabs[index].title == expectedLocalized)
+      #expect(controller.tabs[index].image?.size == CGSize(width: 24, height: 24))
+    }
+    if let items = tabBar.items {
+      for (index, section) in sections.enumerated() where index < items.count {
+        let expectedLocalized = PhoneRootView.localizedTabTitle(for: section, locale: locale)
+        #expect(items[index].title == expectedLocalized)
+        #expect(items[index].image?.size == CGSize(width: 24, height: 24))
+      }
+    }
+    #expect(minimalConfig.layoutSignature != labeledConfig.layoutSignature)
+  }
 }
