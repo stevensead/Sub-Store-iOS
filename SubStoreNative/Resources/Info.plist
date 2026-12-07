@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Sub Store</string>
+	<string>Sub-Store</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
@@ -21,7 +21,7 @@
 	<array>
 		<dict>
 			<key>CFBundleTypeName</key>
-			<string>Sub Store 定义</string>
+			<string>Sub-Store 定义</string>
 			<key>CFBundleTypeRole</key>
 			<string>Viewer</string>
 			<key>LSHandlerRank</key>
@@ -67,7 +67,7 @@
 				<string>public.json</string>
 			</array>
 			<key>UTTypeDescription</key>
-			<string>Sub Store 资源定义</string>
+			<string>Sub-Store 资源定义</string>
 			<key>UTTypeIdentifier</key>
 			<string>org.substore.definition</string>
 			<key>UTTypeTagSpecification</key>
@@ -85,7 +85,7 @@
 		<true/>
 	</dict>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>连接您配置的局域网 Sub Store 后端</string>
+	<string>连接您配置的局域网 Sub-Store 后端</string>
 	<key>UIApplicationSceneManifest</key>
 	<dict>
 		<key>UIApplicationSupportsMultipleScenes</key>

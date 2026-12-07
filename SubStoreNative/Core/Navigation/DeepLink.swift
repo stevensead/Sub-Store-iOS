@@ -19,7 +19,7 @@ enum DeepLinkError: Error, Equatable, LocalizedError {
   var errorDescription: String? {
     switch self {
     case .unsupportedScheme:
-      "此链接不是 Sub Store 支持的链接"
+      "此链接不是 Sub-Store 支持的链接"
     case .missingResourceName:
       "链接缺少资源名称"
     case .unsupportedPath:

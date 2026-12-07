@@ -13,7 +13,7 @@ enum AppDiagnostics {
       ? "未配置" : appState.currentProfile?.usesInsecureHTTP == true ? "HTTP" : "HTTPS"
 
     return """
-      Sub Store 诊断摘要
+      Sub-Store 诊断摘要
       App: \(version) (\(build))
       System: \(ProcessInfo.processInfo.operatingSystemVersionString)
       Locale: \(Locale.current.identifier)

@@ -74,6 +74,30 @@ struct SubStoreNativeTests {
       russianBundle.localizedString(forKey: "选择语言", value: nil, table: nil)
         == "Выбор языка"
     )
+    #expect(
+      englishBundle.localizedString(forKey: "关于 Sub-Store", value: nil, table: nil)
+        == "About Sub-Store"
+    )
+    #expect(
+      russianBundle.localizedString(forKey: "关于 Sub-Store", value: nil, table: nil)
+        == "О Sub-Store"
+    )
+    #expect(
+      russianBundle.localizedString(forKey: "Sub-Store", value: nil, table: nil)
+        == "Sub-Store"
+    )
+    #expect(
+      englishBundle.localizedString(
+        forKey: "Sub-Store 各上游项目的版权与许可归其作者所有。", value: nil, table: nil
+      )
+        == "The copyright and license of each upstream project in Sub-Store belongs to its author."
+    )
+  }
+
+  @Test
+  func 主应用显示名与深度链接文案统一为SubStore带连字符() {
+    #expect(Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String == "Sub-Store")
+    #expect(DeepLinkError.unsupportedScheme.errorDescription == "此链接不是 Sub-Store 支持的链接")
   }
 
   private func localizedBundle(language: String) throws -> Bundle {

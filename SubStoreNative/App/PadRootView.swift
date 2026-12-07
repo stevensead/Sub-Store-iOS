@@ -31,7 +31,7 @@ struct PadRootView: View {
         Label(section.title, systemImage: section.systemImage)
           .tag(section)
       }
-      .navigationTitle("Sub Store")
+      .navigationTitle("Sub-Store")
       .safeAreaInset(edge: .bottom) {
         backendStatusFooter
       }

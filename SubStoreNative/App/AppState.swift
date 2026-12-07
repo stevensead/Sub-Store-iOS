@@ -60,7 +60,7 @@ final class AppState {
 
   static func resolvedBackendName(_ name: String?, fallbackURL url: URL) -> String {
     let trimmed = name?.trimmingCharacters(in: .whitespacesAndNewlines)
-    return (trimmed?.isEmpty == false ? trimmed : nil) ?? (url.host ?? "Sub Store")
+    return (trimmed?.isEmpty == false ? trimmed : nil) ?? (url.host ?? "Sub-Store")
   }
 
   init(
@@ -305,7 +305,7 @@ final class AppState {
   var backendDisplayTitle: String {
     if let profile = currentProfile {
       let trimmed = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
-      return trimmed.isEmpty ? (profile.baseURL.host ?? "Sub Store") : trimmed
+      return trimmed.isEmpty ? (profile.baseURL.host ?? "Sub-Store") : trimmed
     }
     return "未连接"
   }
@@ -326,7 +326,7 @@ final class AppState {
       }
       return environment.backend
     }
-    return "Sub Store"
+    return "Sub-Store"
   }
 
   /// 顶栏胶囊 8pt 连接状态圆点语义色。

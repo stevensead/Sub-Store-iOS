@@ -265,7 +265,7 @@ struct AppIconPickerView: View {
 
   private var homeScreenPreview: some View {
     HStack(spacing: 0) {
-      previewDockItem(name: "Sub Store", bold: true) {
+      previewDockItem(name: "Sub-Store", bold: true) {
         iconTile(focusedIcon, size: 52, radius: 13)
       }
       previewDockItem(name: "Safari", bold: false) {

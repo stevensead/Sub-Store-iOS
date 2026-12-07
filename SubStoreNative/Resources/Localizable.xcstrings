@@ -705,68 +705,68 @@
         }
       }
     },
-    "Sub Store": {
+    "Sub-Store": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sub Store"
+            "value": "Sub-Store"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Дополнительный магазин"
+            "value": "Sub-Store"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sub Store"
+            "value": "Sub-Store"
           }
         }
       }
     },
-    "Sub Store iOS 原生客户端": {
+    "Sub-Store iOS 原生客户端": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sub Store iOS native client"
+            "value": "Sub-Store iOS native client"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Собственный клиент Sub Store для iOS"
+            "value": "Собственный клиент Sub-Store для iOS"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sub Store iOS 原生客户端"
+            "value": "Sub-Store iOS 原生客户端"
           }
         }
       }
     },
-    "Sub Store 各上游项目的版权与许可归其作者所有。": {
+    "Sub-Store 各上游项目的版权与许可归其作者所有。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "The copyright and license of each upstream project in Sub Store belongs to its author."
+            "value": "The copyright and license of each upstream project in Sub-Store belongs to its author."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Авторские права и лицензия на каждый вышедший проект в Sub Store принадлежат его автору."
+            "value": "Авторские права и лицензия на каждый вышедший проект в Sub-Store принадлежат его автору."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sub Store 各上游项目的版权与许可归其作者所有。"
+            "value": "Sub-Store 各上游项目的版权与许可归其作者所有。"
           }
         }
       }
@@ -1783,24 +1783,24 @@
         }
       }
     },
-    "使用 Sub Store JSON 定义": {
+    "使用 Sub-Store JSON 定义": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Use a Sub Store JSON Definition"
+            "value": "Use a Sub-Store JSON Definition"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Используйте определение JSON Sub Store"
+            "value": "Используйте определение JSON Sub-Store"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用 Sub Store JSON 定义"
+            "value": "使用 Sub-Store JSON 定义"
           }
         }
       }
@@ -2289,24 +2289,24 @@
         }
       }
     },
-    "关于 Sub Store": {
+    "关于 Sub-Store": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "About Sub Store"
+            "value": "About Sub-Store"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "О дополнительном магазине"
+            "value": "О Sub-Store"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "关于 Sub Store"
+            "value": "关于 Sub-Store"
           }
         }
       }
@@ -7063,46 +7063,46 @@
         }
       }
     },
-    "支持 Sub Store 导出的单条订阅、组合订阅，或由它们组成的 JSON 数组。": {
+    "支持 Sub-Store 导出的单条订阅、组合订阅，或由它们组成的 JSON 数组。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supports single subscriptions, collections, or JSON arrays of them exported by Sub Store."
+            "value": "Supports single subscriptions, collections, or JSON arrays of them exported by Sub-Store."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Поддерживаются отдельные подписки, коллекции и JSON-массивы, экспортированные из Sub Store."
+            "value": "Поддерживаются отдельные подписки, коллекции и JSON-массивы, экспортированные из Sub-Store."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "支持 Sub Store 导出的单条订阅、组合订阅，或由它们组成的 JSON 数组。"
+            "value": "支持 Sub-Store 导出的单条订阅、组合订阅，或由它们组成的 JSON 数组。"
           }
         }
       }
     },
-    "支持 Sub Store 导出的普通文件、Mihomo 配置，或由它们组成的 JSON 数组。": {
+    "支持 Sub-Store 导出的普通文件、Mihomo 配置，或由它们组成的 JSON 数组。": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Supports regular files, Mihomo configurations, or JSON arrays of them exported by Sub Store."
+            "value": "Supports regular files, Mihomo configurations, or JSON arrays of them exported by Sub-Store."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Поддерживаются обычные файлы, конфигурации Mihomo и JSON-массивы, экспортированные из Sub Store."
+            "value": "Поддерживаются обычные файлы, конфигурации Mihomo и JSON-массивы, экспортированные из Sub-Store."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "支持 Sub Store 导出的普通文件、Mihomo 配置，或由它们组成的 JSON 数组。"
+            "value": "支持 Sub-Store 导出的普通文件、Mihomo 配置，或由它们组成的 JSON 数组。"
           }
         }
       }
@@ -9384,7 +9384,7 @@
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Добавьте официальный или собственный бэкэнд дополнительного магазина."
+            "value": "Добавьте официальный или собственный бэкенд Sub-Store"
           }
         },
         "zh-Hans": {

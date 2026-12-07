@@ -16,9 +16,9 @@ enum ResourceImportHelpKind: String, Identifiable, Sendable {
   var sourceDescription: LocalizedStringResource {
     switch self {
     case .subscriptions:
-      "支持 Sub Store 导出的单条订阅、组合订阅，或由它们组成的 JSON 数组。"
+      "支持 Sub-Store 导出的单条订阅、组合订阅，或由它们组成的 JSON 数组。"
     case .files:
-      "支持 Sub Store 导出的普通文件、Mihomo 配置，或由它们组成的 JSON 数组。"
+      "支持 Sub-Store 导出的普通文件、Mihomo 配置，或由它们组成的 JSON 数组。"
     }
   }
 
@@ -76,7 +76,7 @@ struct ResourceImportHelpSheet: View {
         .background(.blue.opacity(0.16), in: .rect(cornerRadius: DesignToken.Radius.control))
 
       VStack(alignment: .leading, spacing: DesignToken.Spacing.extraSmall) {
-        Text("使用 Sub Store JSON 定义")
+        Text("使用 Sub-Store JSON 定义")
           .font(.headline)
         Text(kind.sourceDescription)
           .font(.subheadline)
