@@ -351,6 +351,7 @@ struct SubStoreLogsContentView: View {
   private func logCard(_ log: BackendLog) -> some View {
     let isSelected = store.selectedIDs.contains(log.id)
     let tags = LogsStore.extractTags(from: log.message)
+    let cardShape = RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.option, style: .continuous)
 
     return VStack(alignment: .leading, spacing: 8) {
       HStack(spacing: 8) {
@@ -400,22 +401,22 @@ struct SubStoreLogsContentView: View {
     }
     .padding(12)
     .subStoreCardMaterial(
-      in: RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.option, style: .continuous),
+      in: cardShape,
       solidFill: isSelected ? SubStorePalette.selected : SubStorePalette.card,
       allowsNativeGlass: true
     )
     .overlay {
       if isSelected {
-        RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.option, style: .continuous)
+        cardShape
           .fill(SubStorePalette.primaryBg.opacity(0.28))
           .overlay {
-            RoundedRectangle(cornerRadius: SubStoreMetrics.Radius.option, style: .continuous)
+            cardShape
               .strokeBorder(SubStorePalette.control, lineWidth: 1)
           }
           .allowsHitTesting(false)
       }
     }
-    .contentShape(Rectangle())
+    .contentShape(cardShape)
     .onTapGesture {
       if store.isSelectionMode {
         store.toggleSelection(log)
@@ -424,6 +425,7 @@ struct SubStoreLogsContentView: View {
       }
     }
     .accessibilityIdentifier("后端日志-\(log.id)")
+    .contentShape(.contextMenuPreview, cardShape)
     .contextMenu {
       Button("复制这条日志", systemImage: "doc.on.doc") {
         copy(log)

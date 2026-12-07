@@ -526,8 +526,13 @@ struct SubscriptionListView: View {
       .equatable()
     }
     .buttonStyle(.plain)
-    .subStoreVaporizeRemoval(store.vaporizingKeys.contains(selectionKey))
     .accessibilityIdentifier("订阅资源-\(subscription.name)")
+    .resourceListCardContextMenu(
+      draggable: "substore://subscriptions/\(encoded(subscription.name))"
+    ) {
+      subscriptionContextMenu(subscription)
+    }
+    .subStoreVaporizeRemoval(store.vaporizingKeys.contains(selectionKey))
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       Button("复制链接", systemImage: "doc.on.doc") {
         copyDownloadLink(kind: .subscription, name: subscription.name)
@@ -562,15 +567,11 @@ struct SubscriptionListView: View {
       }
       .tint(SubStorePalette.swipeControl)
     }
-    .contextMenu {
-      subscriptionContextMenu(subscription)
-    }
     .onAppear {
       if subscription.source == .remote {
         store.requestFlowIfNeeded(for: subscription.name)
       }
     }
-    .draggable("substore://subscriptions/\(encoded(subscription.name))")
   }
 
   private func collectionCell(_ collection: Collection) -> some View {
@@ -607,8 +608,13 @@ struct SubscriptionListView: View {
       .equatable()
     }
     .buttonStyle(.plain)
-    .subStoreVaporizeRemoval(store.vaporizingKeys.contains(selectionKey))
     .accessibilityIdentifier("组合订阅资源-\(collection.name)")
+    .resourceListCardContextMenu(
+      draggable: "substore://collections/\(encoded(collection.name))"
+    ) {
+      collectionContextMenu(collection)
+    }
+    .subStoreVaporizeRemoval(store.vaporizingKeys.contains(selectionKey))
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       Button("复制链接", systemImage: "doc.on.doc") {
         copyDownloadLink(kind: .collection, name: collection.name)
@@ -643,15 +649,11 @@ struct SubscriptionListView: View {
       }
       .tint(SubStorePalette.swipeControl)
     }
-    .contextMenu {
-      collectionContextMenu(collection)
-    }
     .onAppear {
       if collection.firstSubFlow != false, let first = collection.subscriptions.first {
         store.requestFlowIfNeeded(for: first)
       }
     }
-    .draggable("substore://collections/\(encoded(collection.name))")
   }
 
   @ViewBuilder

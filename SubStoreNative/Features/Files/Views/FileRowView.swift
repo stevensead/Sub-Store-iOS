@@ -74,7 +74,7 @@ struct FileRowView: View, Equatable {
           .accessibilityLabel("正在加载预览")
       }
     }
-    .resourceListCard()
+    .resourceListCardSurface()
   }
 
   private var subtitleText: String {

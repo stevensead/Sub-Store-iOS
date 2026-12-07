@@ -33,13 +33,18 @@ extension View {
       .listRowBackground(Color.clear)
   }
 
-  /// 一级资源列表统一圆角卡片容器（订阅、文件、分享、同步产物、归档共享）：
-  /// 14pt 连续圆角 + 16pt 水平外边距 + 8pt 卡片间距，外层统一承载当前卡片材质（纯色 / 轻度磨砂 / iOS 26 原生液态玻璃），
-  /// 可选 `overlayTint` 叠加在玻璃内部（如订阅剩余流量彩色进度条），完整保留 `List` 滑动/拖拽手势。
-  func resourceListCard<TintLayer: View>(
+  /// 一级资源列表卡片统一连续圆角几何（14pt），供卡片材质、长按预览与拖拽预览共享。
+  private static var resourceListCardShape: RoundedRectangle {
+    RoundedRectangle(cornerRadius: 14, style: .continuous)
+  }
+
+  /// 一级资源列表卡片纯视觉表面（14pt 连续圆角 + 14/11 内边距 + 当前卡片材质），不含外层列表透明间距。
+  /// 供外部需要在卡片本体上直接挂载 `Button` / `.contextMenu` / `.draggable` 的列表行使用，
+  /// 随后配合 `.resourceListCardContextMenu(...)` 或 `.resourceListCardRowPadding()` 施加外层列表间距。
+  func resourceListCardSurface<TintLayer: View>(
     @ViewBuilder background tintLayer: () -> TintLayer
   ) -> some View {
-    let cardShape = RoundedRectangle(cornerRadius: 14, style: .continuous)
+    let cardShape = Self.resourceListCardShape
     return self
       .padding(.horizontal, 14)
       .padding(.vertical, 11)
@@ -52,16 +57,84 @@ extension View {
         solidFill: SubStorePalette.card,
         allowsNativeGlass: true
       )
+      .contentShape(cardShape)
+  }
+
+  /// 一级资源列表卡片纯视觉表面（无额外叠加进度层，不含外层列表透明间距）。
+  func resourceListCardSurface() -> some View {
+    resourceListCardSurface {
+      Color.clear
+    }
+  }
+
+  /// 一级资源列表卡片外层列表透明间距（16pt 水平外边距 + 4pt 垂直外边距，相邻卡片 8pt 间距）。
+  /// 必须位于 `.contextMenu` 与 `.contentShape(.contextMenuPreview, ...)` 外侧，防止透明留白被卷入长按预览造成双层阴影。
+  func resourceListCardRowPadding() -> some View {
+    self
       .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
       .padding(.vertical, 4)
+  }
+
+  /// 为 `resourceListCardSurface` 挂接长按上下文菜单，并在外层施加 16pt / 4pt 列表透明间距。
+  /// `.contentShape(.contextMenuPreview, cardShape)` 与 `.contextMenu` 直接附着在 14pt 圆角卡片本体，
+  /// 确保系统抬起预览贴合卡片圆角、无双层阴影，且外层 `.swipeActions` / `.onMove` / `.plainRow()` 保持不变。
+  func resourceListCardContextMenu<MenuItems: View>(
+    @ViewBuilder menuItems: () -> MenuItems
+  ) -> some View {
+    self
+      .contentShape(.contextMenuPreview, Self.resourceListCardShape)
+      .contextMenu(menuItems: menuItems)
+      .resourceListCardRowPadding()
+  }
+
+  /// 为 `resourceListCardSurface` 挂接长按上下文菜单与系统拖拽载荷，并在外层施加 16pt / 4pt 列表透明间距。
+  /// 长按菜单预览与拖拽预览均严格贴合 14pt 圆角卡片本体，不包含外层透明留白。
+  func resourceListCardContextMenu<Payload: Transferable & Sendable, MenuItems: View>(
+    draggable payload: Payload,
+    @ViewBuilder menuItems: () -> MenuItems
+  ) -> some View {
+    let cardShape = Self.resourceListCardShape
+    return self
+      .contentShape(.contextMenuPreview, cardShape)
+      .contextMenu(menuItems: menuItems)
+      .contentShape(.dragPreview, cardShape)
+      .draggable(payload)
+      .resourceListCardRowPadding()
+  }
+
+  /// 一级资源列表统一圆角卡片容器（订阅、文件、分享、同步产物、归档共享）：
+  /// 14pt 连续圆角 + 16pt 水平外边距 + 8pt 卡片间距，外层统一承载当前卡片材质（纯色 / 轻度磨砂 / iOS 26 原生液态玻璃），
+  /// 可选 `background` 叠加在玻璃内部（如订阅剩余流量彩色进度条），完整保留 `List` 滑动/拖拽手势。
+  func resourceListCard<TintLayer: View>(
+    @ViewBuilder background tintLayer: () -> TintLayer
+  ) -> some View {
+    resourceListCardSurface(background: tintLayer)
+      .resourceListCardRowPadding()
       .contentShape(Rectangle())
   }
 
   /// 一级资源列表统一圆角卡片容器（自动响应当前卡片材质：纯色白卡 / 轻度磨砂 / iOS 26 原生液态玻璃）。
   func resourceListCard() -> some View {
-    resourceListCard {
+    resourceListCard(background: {
       Color.clear
-    }
+    })
+  }
+
+  /// 一级资源列表统一圆角卡片容器（带长按上下文菜单）：
+  /// `.contentShape(.contextMenuPreview, cardShape)` 与 `.contextMenu` 直接挂在 14pt 圆角卡片本体，位于外层 16pt/4pt 间距之前。
+  func resourceListCard<TintLayer: View, MenuItems: View>(
+    @ViewBuilder background tintLayer: () -> TintLayer,
+    @ViewBuilder contextMenu menuItems: () -> MenuItems
+  ) -> some View {
+    resourceListCardSurface(background: tintLayer)
+      .resourceListCardContextMenu(menuItems: menuItems)
+  }
+
+  /// 一级资源列表统一圆角卡片容器（无额外背景层，带长按上下文菜单）。
+  func resourceListCard<MenuItems: View>(
+    @ViewBuilder contextMenu menuItems: () -> MenuItems
+  ) -> some View {
+    resourceListCard(background: { Color.clear }, contextMenu: menuItems)
   }
 }
 

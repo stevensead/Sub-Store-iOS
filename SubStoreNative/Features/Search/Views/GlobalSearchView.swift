@@ -582,6 +582,24 @@ struct GlobalSearchView: View {
       .equatable()
     }
     .buttonStyle(.plain)
+    .resourceListCardContextMenu {
+      Button("导出 / 复制链接", systemImage: "square.and.arrow.up") {
+        openSubscriptionExport(subscription)
+      }
+      Button("预览节点", systemImage: "eye") {
+        previewSubscription(kind: .subscription, name: subscription.name)
+      }
+      Button("编辑订阅", systemImage: "pencil") {
+        activeSheet = .subscriptionEditor(.editSubscription(subscription.name))
+      }
+      Button("一键克隆", systemImage: "plus.square.on.square") {
+        cloneSubscription(subscription)
+      }
+      Button("前往订阅页", systemImage: "arrow.right.circle") {
+        subscriptionsStore.searchText = subscription.name
+        coordinator.select(.subscriptions)
+      }
+    }
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       Button("复制链接", systemImage: "doc.on.doc") {
         copySubscriptionLink(kind: .subscription, name: subscription.name)
@@ -622,24 +640,6 @@ struct GlobalSearchView: View {
       }
       .tint(SubStorePalette.swipeControl)
     }
-    .contextMenu {
-      Button("导出 / 复制链接", systemImage: "square.and.arrow.up") {
-        openSubscriptionExport(subscription)
-      }
-      Button("预览节点", systemImage: "eye") {
-        previewSubscription(kind: .subscription, name: subscription.name)
-      }
-      Button("编辑订阅", systemImage: "pencil") {
-        activeSheet = .subscriptionEditor(.editSubscription(subscription.name))
-      }
-      Button("一键克隆", systemImage: "plus.square.on.square") {
-        cloneSubscription(subscription)
-      }
-      Button("前往订阅页", systemImage: "arrow.right.circle") {
-        subscriptionsStore.searchText = subscription.name
-        coordinator.select(.subscriptions)
-      }
-    }
   }
 
   private func collectionResultRow(
@@ -670,6 +670,24 @@ struct GlobalSearchView: View {
       .equatable()
     }
     .buttonStyle(.plain)
+    .resourceListCardContextMenu {
+      Button("导出 / 复制链接", systemImage: "square.and.arrow.up") {
+        openCollectionExport(collection)
+      }
+      Button("预览节点", systemImage: "eye") {
+        previewSubscription(kind: .collection, name: collection.name)
+      }
+      Button("编辑组合订阅", systemImage: "pencil") {
+        activeSheet = .subscriptionEditor(.editCollection(collection.name))
+      }
+      Button("一键克隆", systemImage: "plus.square.on.square") {
+        cloneCollection(collection)
+      }
+      Button("前往订阅页", systemImage: "arrow.right.circle") {
+        subscriptionsStore.searchText = collection.name
+        coordinator.select(.subscriptions)
+      }
+    }
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       Button("复制链接", systemImage: "doc.on.doc") {
         copySubscriptionLink(kind: .collection, name: collection.name)
@@ -710,24 +728,6 @@ struct GlobalSearchView: View {
       }
       .tint(SubStorePalette.swipeControl)
     }
-    .contextMenu {
-      Button("导出 / 复制链接", systemImage: "square.and.arrow.up") {
-        openCollectionExport(collection)
-      }
-      Button("预览节点", systemImage: "eye") {
-        previewSubscription(kind: .collection, name: collection.name)
-      }
-      Button("编辑组合订阅", systemImage: "pencil") {
-        activeSheet = .subscriptionEditor(.editCollection(collection.name))
-      }
-      Button("一键克隆", systemImage: "plus.square.on.square") {
-        cloneCollection(collection)
-      }
-      Button("前往订阅页", systemImage: "arrow.right.circle") {
-        subscriptionsStore.searchText = collection.name
-        coordinator.select(.subscriptions)
-      }
-    }
   }
 
   private func fileResultRow(_ file: FileDefinition) -> some View {
@@ -744,6 +744,24 @@ struct GlobalSearchView: View {
       .equatable()
     }
     .buttonStyle(.plain)
+    .resourceListCardContextMenu {
+      Button("即时预览", systemImage: "eye") {
+        previewFile(file.name)
+      }
+      Button("复制直链", systemImage: "doc.on.doc") {
+        copyFileLink(file)
+      }
+      Button("编辑文件", systemImage: "pencil") {
+        activeSheet = .fileEditor(.edit(file.name))
+      }
+      Button("一键克隆", systemImage: "plus.square.on.square") {
+        cloneFile(file)
+      }
+      Button("前往文件页", systemImage: "arrow.right.circle") {
+        filesStore.searchText = file.name
+        coordinator.select(.files)
+      }
+    }
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       Button("复制链接", systemImage: "doc.on.doc") {
         copyFileLink(file)
@@ -778,24 +796,6 @@ struct GlobalSearchView: View {
       }
       .tint(SubStorePalette.swipeControl)
     }
-    .contextMenu {
-      Button("即时预览", systemImage: "eye") {
-        previewFile(file.name)
-      }
-      Button("复制直链", systemImage: "doc.on.doc") {
-        copyFileLink(file)
-      }
-      Button("编辑文件", systemImage: "pencil") {
-        activeSheet = .fileEditor(.edit(file.name))
-      }
-      Button("一键克隆", systemImage: "plus.square.on.square") {
-        cloneFile(file)
-      }
-      Button("前往文件页", systemImage: "arrow.right.circle") {
-        filesStore.searchText = file.name
-        coordinator.select(.files)
-      }
-    }
   }
 
   private func shareResultRow(_ share: ShareRecord) -> some View {
@@ -813,6 +813,31 @@ struct GlobalSearchView: View {
       .equatable()
     }
     .buttonStyle(.plain)
+    .resourceListCardContextMenu {
+      Button("导出 / 查看链接", systemImage: "square.and.arrow.up") {
+        activeSheet = .shareExport(share)
+      }
+      if let url = sharesStore.publicURL(for: share) {
+        Button("显示二维码", systemImage: "qrcode") {
+          activeSheet = .shareQR(title: share.displayTitle, url: url)
+        }
+        Button("复制分享链接", systemImage: "doc.on.doc") {
+          copyURL(url, title: "已复制「\(share.displayTitle)」分享链接", channel: "search.share.copy")
+        }
+        Button("在浏览器打开", systemImage: "safari") {
+          openURL(url)
+        }
+      }
+      if let token = share.token {
+        Button("编辑分享", systemImage: "pencil") {
+          activeSheet = .shareEditor(.edit(type: share.type, name: share.name, token: token))
+        }
+      }
+      Button("前往分享页", systemImage: "arrow.right.circle") {
+        sharesStore.searchText = share.name
+        coordinator.select(.shares)
+      }
+    }
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       if let url = sharesStore.publicURL(for: share) {
         Button("复制链接", systemImage: "doc.on.doc") {
@@ -839,31 +864,6 @@ struct GlobalSearchView: View {
         .tint(SubStorePalette.swipeControl)
       }
     }
-    .contextMenu {
-      Button("导出 / 查看链接", systemImage: "square.and.arrow.up") {
-        activeSheet = .shareExport(share)
-      }
-      if let url = sharesStore.publicURL(for: share) {
-        Button("显示二维码", systemImage: "qrcode") {
-          activeSheet = .shareQR(title: share.displayTitle, url: url)
-        }
-        Button("复制分享链接", systemImage: "doc.on.doc") {
-          copyURL(url, title: "已复制「\(share.displayTitle)」分享链接", channel: "search.share.copy")
-        }
-        Button("在浏览器打开", systemImage: "safari") {
-          openURL(url)
-        }
-      }
-      if let token = share.token {
-        Button("编辑分享", systemImage: "pencil") {
-          activeSheet = .shareEditor(.edit(type: share.type, name: share.name, token: token))
-        }
-      }
-      Button("前往分享页", systemImage: "arrow.right.circle") {
-        sharesStore.searchText = share.name
-        coordinator.select(.shares)
-      }
-    }
   }
 
   private func artifactResultRow(_ artifact: Artifact) -> some View {
@@ -887,6 +887,32 @@ struct GlobalSearchView: View {
         }
       }
     )
+    .resourceListCardContextMenu {
+      Button("立即同步", systemImage: "icloud.and.arrow.up") {
+        syncArtifact(artifact.name)
+      }
+      .disabled(artifactsStore.isSyncing)
+
+      if let remoteURL {
+        Button("复制远程直链", systemImage: "doc.on.doc") {
+          copyURL(
+            remoteURL,
+            title: "已复制「\(artifact.displayTitle)」远程直链",
+            channel: "search.artifact.copy"
+          )
+        }
+        Button("在浏览器打开远端", systemImage: "safari") {
+          openURL(remoteURL)
+        }
+      }
+      Button("编辑同步产物", systemImage: "pencil") {
+        activeSheet = .artifactEditor(.edit(artifact.name))
+      }
+      Button("前往同步页", systemImage: "arrow.right.circle") {
+        artifactsStore.searchText = artifact.name
+        coordinator.select(.sync)
+      }
+    }
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       Button("立即同步", systemImage: "icloud.and.arrow.up") {
         syncArtifact(artifact.name)
@@ -915,32 +941,6 @@ struct GlobalSearchView: View {
         activeSheet = .artifactEditor(.edit(artifact.name))
       }
       .tint(SubStorePalette.swipeControl)
-    }
-    .contextMenu {
-      Button("立即同步", systemImage: "icloud.and.arrow.up") {
-        syncArtifact(artifact.name)
-      }
-      .disabled(artifactsStore.isSyncing)
-
-      if let remoteURL {
-        Button("复制远程直链", systemImage: "doc.on.doc") {
-          copyURL(
-            remoteURL,
-            title: "已复制「\(artifact.displayTitle)」远程直链",
-            channel: "search.artifact.copy"
-          )
-        }
-        Button("在浏览器打开远端", systemImage: "safari") {
-          openURL(remoteURL)
-        }
-      }
-      Button("编辑同步产物", systemImage: "pencil") {
-        activeSheet = .artifactEditor(.edit(artifact.name))
-      }
-      Button("前往同步页", systemImage: "arrow.right.circle") {
-        artifactsStore.searchText = artifact.name
-        coordinator.select(.sync)
-      }
     }
   }
 

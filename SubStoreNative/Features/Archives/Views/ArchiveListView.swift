@@ -458,11 +458,23 @@ struct ArchiveListView: View {
             .foregroundStyle(SubStorePalette.faint)
         }
       }
-      .resourceListCard()
+      .resourceListCardSurface()
     }
     .buttonStyle(.plain)
-    .subStoreVaporizeRemoval(store.vaporizingIDs.contains(entry.id))
     .accessibilityIdentifier("归档-\(entry.displayTitle)")
+    .resourceListCardContextMenu {
+      Button("查看快照详情", systemImage: "doc.text.magnifyingglass") {
+        snapshotEntry = entry
+      }
+      Button("恢复此归档", systemImage: "arrow.uturn.backward") {
+        pendingAction = .restore(entry)
+      }
+      Divider()
+      Button("永久删除", systemImage: "trash", role: .destructive) {
+        pendingAction = .delete(entry)
+      }
+    }
+    .subStoreVaporizeRemoval(store.vaporizingIDs.contains(entry.id))
     .swipeActions(edge: .leading, allowsFullSwipe: true) {
       Button {
         pendingAction = .restore(entry)
@@ -478,18 +490,6 @@ struct ArchiveListView: View {
         Label("彻底删除", systemImage: "trash")
       }
       .tint(SubStorePalette.swipeDanger)
-    }
-    .contextMenu {
-      Button("查看快照详情", systemImage: "doc.text.magnifyingglass") {
-        snapshotEntry = entry
-      }
-      Button("恢复此归档", systemImage: "arrow.uturn.backward") {
-        pendingAction = .restore(entry)
-      }
-      Divider()
-      Button("永久删除", systemImage: "trash", role: .destructive) {
-        pendingAction = .delete(entry)
-      }
     }
   }
 

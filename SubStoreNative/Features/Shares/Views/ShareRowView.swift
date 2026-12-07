@@ -57,7 +57,7 @@ struct ShareRowView: View, Equatable {
           .foregroundStyle(SubStorePalette.faint)
       }
     }
-    .resourceListCard()
+    .resourceListCardSurface()
   }
 
   private var statusTone: SubStoreTone {

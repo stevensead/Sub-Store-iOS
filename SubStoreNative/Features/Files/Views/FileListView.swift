@@ -443,8 +443,13 @@ struct FileListView: View {
       .equatable()
     }
     .buttonStyle(.plain)
-    .subStoreVaporizeRemoval(store.vaporizingNames.contains(file.name))
     .accessibilityIdentifier("文件资源-\(file.name)")
+    .resourceListCardContextMenu(
+      draggable: "substore://files/\(encoded(file.name))"
+    ) {
+      fileContextMenu(for: file)
+    }
+    .subStoreVaporizeRemoval(store.vaporizingNames.contains(file.name))
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       Button("复制链接", systemImage: "doc.on.doc") {
         copyDirectLink(for: file)
@@ -483,10 +488,6 @@ struct FileListView: View {
       }
       .tint(SubStorePalette.swipeControl)
     }
-    .contextMenu {
-      fileContextMenu(for: file)
-    }
-    .draggable("substore://files/\(encoded(file.name))")
   }
 
   @ViewBuilder

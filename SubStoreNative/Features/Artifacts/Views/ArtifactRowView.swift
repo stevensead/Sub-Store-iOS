@@ -109,7 +109,7 @@ struct ArtifactRowView: View {
         .accessibilityIdentifier("Artifact同步开关-\(artifact.name)")
       }
     }
-    .resourceListCard()
+    .resourceListCardSurface()
   }
 
   private var subtitleText: String {

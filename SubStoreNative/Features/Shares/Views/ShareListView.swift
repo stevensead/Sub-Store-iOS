@@ -445,8 +445,13 @@ struct ShareListView: View {
       .equatable()
     }
     .buttonStyle(.plain)
-    .subStoreVaporizeRemoval(store.vaporizingIDs.contains(share.id))
     .accessibilityIdentifier("分享-\(share.name)")
+    .resourceListCardContextMenu(
+      draggable: store.publicURL(for: share)?.absoluteString ?? "substore://shares"
+    ) {
+      shareContextMenu(share)
+    }
+    .subStoreVaporizeRemoval(store.vaporizingIDs.contains(share.id))
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       if let url = store.publicURL(for: share) {
         Button("复制链接", systemImage: "doc.on.doc") {
@@ -473,10 +478,6 @@ struct ShareListView: View {
         .tint(SubStorePalette.swipeControl)
       }
     }
-    .contextMenu {
-      shareContextMenu(share)
-    }
-    .draggable(store.publicURL(for: share)?.absoluteString ?? "substore://shares")
   }
 
   @ViewBuilder

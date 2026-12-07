@@ -114,7 +114,7 @@ struct SubscriptionRowView: View, Equatable {
 
   var body: some View {
     rowContent
-      .resourceListCard {
+      .resourceListCardSurface {
         if usesProgressBackground {
           SubscriptionFlowProgressBackground(key: flowKey, flowStates: flowStates)
         } else {

@@ -434,33 +434,9 @@ struct ArtifactListView: View {
         }
       }
     )
-    .subStoreVaporizeRemoval(store.vaporizingNames.contains(artifact.name))
-    .swipeActions(edge: .leading, allowsFullSwipe: false) {
-      Button("立即同步", systemImage: "icloud.and.arrow.up") {
-        startSyncOne(artifact.name)
-      }
-      .tint(SubStorePalette.swipeControl)
-      .disabled(store.isSyncing)
-
-      if let remoteURL = remoteURL(for: artifact) {
-        Button("复制链接", systemImage: "doc.on.doc") {
-          copyRemoteURL(remoteURL, title: artifact.displayTitle)
-        }
-        .tint(SubStorePalette.swipeViolet)
-      }
-    }
-    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-      Button("删除", systemImage: "trash") {
-        confirmSheet = .delete(ArtifactDeletion(artifact: artifact))
-      }
-      .tint(SubStorePalette.swipeDanger)
-
-      Button("编辑", systemImage: "pencil") {
-        activeSheet = .editor(.edit(artifact.name))
-      }
-      .tint(SubStorePalette.swipeControl)
-    }
-    .contextMenu {
+    .resourceListCardContextMenu(
+      draggable: "substore://artifacts/\(encoded(artifact.name))"
+    ) {
       Button("立即同步", systemImage: "icloud.and.arrow.up") {
         startSyncOne(artifact.name)
       }
@@ -500,7 +476,32 @@ struct ArtifactListView: View {
         confirmSheet = .delete(ArtifactDeletion(artifact: artifact))
       }
     }
-    .draggable("substore://artifacts/\(encoded(artifact.name))")
+    .subStoreVaporizeRemoval(store.vaporizingNames.contains(artifact.name))
+    .swipeActions(edge: .leading, allowsFullSwipe: false) {
+      Button("立即同步", systemImage: "icloud.and.arrow.up") {
+        startSyncOne(artifact.name)
+      }
+      .tint(SubStorePalette.swipeControl)
+      .disabled(store.isSyncing)
+
+      if let remoteURL = remoteURL(for: artifact) {
+        Button("复制链接", systemImage: "doc.on.doc") {
+          copyRemoteURL(remoteURL, title: artifact.displayTitle)
+        }
+        .tint(SubStorePalette.swipeViolet)
+      }
+    }
+    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+      Button("删除", systemImage: "trash") {
+        confirmSheet = .delete(ArtifactDeletion(artifact: artifact))
+      }
+      .tint(SubStorePalette.swipeDanger)
+
+      Button("编辑", systemImage: "pencil") {
+        activeSheet = .editor(.edit(artifact.name))
+      }
+      .tint(SubStorePalette.swipeControl)
+    }
   }
 
   // MARK: - 多选底部玻璃托盘
