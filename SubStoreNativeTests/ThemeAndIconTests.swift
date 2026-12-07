@@ -345,174 +345,334 @@ struct ThemeAndIconTests {
   }
 
   @Test
-  func 极简模式下包括搜索在内的全部Tab标题均清空且有字模式完整恢复() {
-    let locale = Locale(identifier: "zh_Hans")
-    for section in AppSection.phoneTabs + [.search] {
-      let localized = PhoneRootView.localizedTabTitle(for: section, locale: locale)
-      #expect(!localized.isEmpty)
-
-      #expect(
-        PhoneRootView.resolvedTabTitle(for: section, useMinimalIconTabBar: true, locale: locale)
-          == ""
-      )
-      #expect(
-        PhoneRootView.resolvedTabBarItemTitle(
-          for: section,
-          useMinimalIconTabBar: true,
-          locale: locale
-        ) == nil
-      )
-
-      #expect(
-        PhoneRootView.resolvedTabTitle(for: section, useMinimalIconTabBar: false, locale: locale)
-          == localized
-      )
-      #expect(
-        PhoneRootView.resolvedTabBarItemTitle(
-          for: section,
-          useMinimalIconTabBar: false,
-          locale: locale
-        ) == localized
-      )
+  func tabBarSelectionTint返回纯静态sRGB颜色且覆盖全部15套主题浅深色() {
+    let env = EnvironmentValues()
+    for palette in SubStoreThemePalette.allCases {
+      for scheme in [ColorScheme.light, .dark] {
+        let tint = SubStorePalette.tabBarSelectionTint(for: scheme, palette: palette)
+        let resolved = tint.resolve(in: env)
+        let expected = palette.resolvedControlUIColor(dark: scheme == .dark).srgbComponents
+        #expect(abs(Double(resolved.red) - Double(expected.r)) < 0.02)
+        #expect(abs(Double(resolved.green) - Double(expected.g)) < 0.02)
+        #expect(abs(Double(resolved.blue) - Double(expected.b)) < 0.02)
+        #expect(abs(Double(resolved.opacity) - Double(expected.a)) < 0.01)
+      }
     }
   }
 
   @Test
-  func iOS27独立搜索圆钮角色与prominentTabIdentifier解析规则准确() {
-    #expect(PhoneRootView.usesProminentRoleForStandaloneSearch(majorOSVersion: 18) == false)
-    #expect(PhoneRootView.usesProminentRoleForStandaloneSearch(majorOSVersion: 26) == false)
-    #expect(PhoneRootView.usesProminentRoleForStandaloneSearch(majorOSVersion: 27) == true)
-    #expect(PhoneRootView.usesProminentRoleForStandaloneSearch(majorOSVersion: 28) == true)
+  func iOS27独立搜索圆钮角色prominentTabIdentifier与items槽位映射边界准确() {
+    #expect(NativeTabBarPolicy.standaloneSearchRoleKind(iosMajorVersion: 18) == .search)
+    #expect(NativeTabBarPolicy.standaloneSearchRoleKind(iosMajorVersion: 26) == .search)
+    #expect(NativeTabBarPolicy.standaloneSearchRoleKind(iosMajorVersion: 27) == .prominent)
+    #expect(NativeTabBarPolicy.standaloneSearchRoleKind(iosMajorVersion: 28) == .prominent)
 
     let fiveSections = AppSection.phoneTabs + [.search]
-    let fiveIDs = ["tab.subs", "tab.files", "tab.dist", "tab.settings", "tab.search"]
-
-    // 开启独立单列且包含搜索槽位 -> 命中第 5 个搜索 Tab 标识
     #expect(
-      PhoneRootView.resolvedProminentTabIdentifier(
+      NativeTabBarPolicy.sections(showSearch: true, isTransitioningSearchMode: false)
+        == fiveSections
+    )
+    #expect(
+      NativeTabBarPolicy.sections(showSearch: true, isTransitioningSearchMode: true)
+        == AppSection.phoneTabs
+    )
+    #expect(
+      NativeTabBarPolicy.sections(showSearch: false, isTransitioningSearchMode: false)
+        == AppSection.phoneTabs
+    )
+
+    let fiveIDs = ["tab.subs", "tab.files", "tab.dist", "tab.settings", "tab.search"]
+    let fourIDs = Array(fiveIDs.prefix(4))
+
+    // 开启独立单列且包含 5 个槽位 -> 命中第 5 个搜索 Tab 标识
+    #expect(
+      NativeTabBarPolicy.resolvedProminentTabIdentifier(
         tabIdentifiers: fiveIDs,
-        visibleSections: fiveSections,
-        separateSearchOrb: true
+        showSearch: true,
+        separateSearchOrb: true,
+        isTransitioningSearchMode: false
       ) == "tab.search"
     )
 
-    // 关闭独立单列 -> nil
+    // 关闭独立单列 / 隐藏搜索 / 过渡期 / 槽位未追平 -> 全部返回 nil
     #expect(
-      PhoneRootView.resolvedProminentTabIdentifier(
+      NativeTabBarPolicy.resolvedProminentTabIdentifier(
         tabIdentifiers: fiveIDs,
-        visibleSections: fiveSections,
-        separateSearchOrb: false
+        showSearch: true,
+        separateSearchOrb: false,
+        isTransitioningSearchMode: false
+      ) == nil
+    )
+    #expect(
+      NativeTabBarPolicy.resolvedProminentTabIdentifier(
+        tabIdentifiers: fiveIDs,
+        showSearch: false,
+        separateSearchOrb: true,
+        isTransitioningSearchMode: false
+      ) == nil
+    )
+    #expect(
+      NativeTabBarPolicy.resolvedProminentTabIdentifier(
+        tabIdentifiers: fiveIDs,
+        showSearch: true,
+        separateSearchOrb: true,
+        isTransitioningSearchMode: true
+      ) == nil
+    )
+    #expect(
+      NativeTabBarPolicy.resolvedProminentTabIdentifier(
+        tabIdentifiers: fourIDs,
+        showSearch: true,
+        separateSearchOrb: true,
+        isTransitioningSearchMode: false
       ) == nil
     )
 
-    // 隐藏底栏搜索（或短时卸载搜索槽位中）-> nil
+    // tabBar.items 边界匹配：5 对 5 全部映射；5 对 4 仅映射前 4 主 Tab；错位数量返回 nil
+    #expect(NativeTabBarPolicy.itemSections(itemCount: 5, sections: fiveSections) == fiveSections)
     #expect(
-      PhoneRootView.resolvedProminentTabIdentifier(
-        tabIdentifiers: Array(fiveIDs.prefix(4)),
-        visibleSections: AppSection.phoneTabs,
-        separateSearchOrb: true
-      ) == nil
+      NativeTabBarPolicy.itemSections(itemCount: 4, sections: fiveSections) == AppSection.phoneTabs
     )
+    #expect(
+      NativeTabBarPolicy.itemSections(itemCount: 4, sections: AppSection.phoneTabs)
+        == AppSection.phoneTabs
+    )
+    #expect(NativeTabBarPolicy.itemSections(itemCount: 3, sections: fiveSections) == nil)
+    #expect(NativeTabBarPolicy.itemSections(itemCount: 5, sections: AppSection.phoneTabs) == nil)
+  }
 
-    // 底层 tabs 尚未追平 sections 数量时安全返回 nil 不越界
-    #expect(
-      PhoneRootView.resolvedProminentTabIdentifier(
-        tabIdentifiers: Array(fiveIDs.prefix(4)),
-        visibleSections: fiveSections,
-        separateSearchOrb: true
-      ) == nil
+  @Test
+  func nativeTabBarRefreshTracker在隐藏期变更与返回可见第一帧刷新状态机准确() {
+    var tracker = NativeTabBarRefreshTracker()
+    #expect(!tracker.isDirty)
+    #expect(!tracker.needsTabReload)
+
+    // 二级设置页底栏隐藏时修改开关 -> 记录脏状态
+    tracker.markConfigurationChanged(isTabBarVisible: false, requiresTabReload: true)
+    #expect(tracker.isDirty)
+    #expect(tracker.needsTabReload)
+
+    // 底栏仍隐藏时不提前清空脏标记
+    tracker.markSynced(
+      isTabBarVisible: false,
+      isTransitioningSearchMode: false,
+      tabCountMatched: true
     )
+    #expect(tracker.isDirty)
+    #expect(tracker.needsTabReload)
+
+    let stillHidden = tracker.handleVisibilityChange(
+      isNowVisible: false,
+      isTransitioningSearchMode: false
+    )
+    #expect(!stillHidden.shouldSync)
+    #expect(!stillHidden.shouldReloadTabs)
+
+    // 返回设置根页第一帧底栏变可见 -> 立即要求同步与重载 tabs 并清理脏标记
+    let revealed = tracker.handleVisibilityChange(
+      isNowVisible: true,
+      isTransitioningSearchMode: false
+    )
+    #expect(revealed.shouldSync)
+    #expect(revealed.shouldReloadTabs)
+    #expect(!tracker.isDirty)
+    #expect(!tracker.needsTabReload)
+
+    // 搜索形态 50ms 过渡期间返回 -> 保留脏标记直至过渡完成且槽位数对齐
+    tracker.markConfigurationChanged(isTabBarVisible: false, requiresTabReload: true)
+    let revealedMidTransition = tracker.handleVisibilityChange(
+      isNowVisible: true,
+      isTransitioningSearchMode: true
+    )
+    #expect(revealedMidTransition.shouldSync)
+    #expect(revealedMidTransition.shouldReloadTabs)
+    #expect(tracker.isDirty)
+
+    tracker.markSynced(
+      isTabBarVisible: true,
+      isTransitioningSearchMode: true,
+      tabCountMatched: true
+    )
+    #expect(tracker.isDirty)
+
+    tracker.markSynced(
+      isTabBarVisible: true,
+      isTransitioningSearchMode: false,
+      tabCountMatched: false
+    )
+    #expect(tracker.isDirty)
+
+    tracker.markSynced(
+      isTabBarVisible: true,
+      isTransitioningSearchMode: false,
+      tabCountMatched: true
+    )
+    #expect(!tracker.isDirty)
+    #expect(!tracker.needsTabReload)
+
+    // 未修改配置普通离开再返回 -> 仅轻量校验不强制 reload
+    _ = tracker.handleVisibilityChange(isNowVisible: false, isTransitioningSearchMode: false)
+    let cleanReveal = tracker.handleVisibilityChange(
+      isNowVisible: true,
+      isTransitioningSearchMode: false
+    )
+    #expect(cleanReveal.shouldSync)
+    #expect(!cleanReveal.shouldReloadTabs)
   }
 
   @Test
   @MainActor
-  func apply在极简模式下清空包含UISearchTab在内的全部标题并保留无障碍标签与选中页() {
+  func syncActiveTabBar在极简与有字双模式下正确处理prominent与UISearchTab标题图标及选中页() {
     let sections = AppSection.phoneTabs + [.search]
     let locale = Locale(identifier: "zh_Hans")
 
-    let controller = UITabBarController()
-    let regularTabs = AppSection.phoneTabs.map { section in
+    // 1) 普通 UITab（含 iOS 27 role: .prominent 与合并搜索）：极简模式全部清空标题、保留无障碍标签、保留选中页
+    let tabs: [UITab] = sections.map { section in
       UITab(
         title: PhoneRootView.localizedTabTitle(for: section, locale: locale),
         image: nil,
         identifier: "id.\(section.rawValue)"
       ) { _ in UIViewController() }
     }
-    let searchTab = UISearchTab { _ in UIViewController() }
-    searchTab.title = PhoneRootView.localizedTabTitle(for: .search, locale: locale)
-    controller.tabs = regularTabs + [searchTab]
-    controller.selectedTab = regularTabs[3]  // 停留在「设置」Tab
+    let controller = UITabBarController(tabs: tabs)
+    controller.selectedTab = tabs[3]  // 停留在「设置」Tab
 
-    let tabBar = controller.tabBar
-    let minimalConfig = NativeTabBarSyncConfiguration(
-      visibleSections: sections,
+    let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 393, height: 852))
+    window.rootViewController = controller
+    window.makeKeyAndVisible()
+    window.layoutIfNeeded()
+    defer {
+      window.isHidden = true
+      window.rootViewController = nil
+    }
+
+    var isReloadingTabs = false
+    let minimalConfig = NativeTabBarSyncConfig(
+      colorScheme: .light,
+      palette: .lake,
       useMinimalIconTabBar: true,
+      showSearch: true,
       separateSearchOrb: true,
-      isReconfiguringSearchTab: false,
+      isTransitioningSearchMode: false,
+      selectedSection: .settings,
       displayScale: 3.0,
-      locale: locale,
-      tintColor: .systemBlue
+      locale: locale
     )
 
-    PhoneRootView.apply(
-      config: minimalConfig,
-      to: tabBar,
+    PhoneRootView.syncActiveTabBar(
       tabBarController: controller,
-      forceTabsReload: true,
-      forceLayout: true
+      tabBar: controller.tabBar,
+      config: minimalConfig,
+      forceTabReload: true,
+      isReloadingTabs: &isReloadingTabs
     )
 
-    // 强制重载 tabs 后必须仍停留在原「设置」Tab 不跳页
-    #expect(controller.selectedTab === regularTabs[3])
+    #expect(!isReloadingTabs)
+    #expect(controller.selectedTab === tabs[3])
 
-    // 所有 UITab（含 UISearchTab）标题均为空串，无障碍标签保留本地化文案
+    let scale = controller.tabBar.traitCollection.displayScale > 0
+      ? controller.tabBar.traitCollection.displayScale
+      : 3.0
     for (index, section) in sections.enumerated() {
       let expectedLocalized = PhoneRootView.localizedTabTitle(for: section, locale: locale)
+      let expectedIcon = MinimalTabIconRenderer.image(
+        for: section,
+        useMinimalIconTabBar: true,
+        scale: scale
+      )
       #expect(controller.tabs[index].title == "")
       #expect(controller.tabs[index].accessibilityLabel == expectedLocalized)
-      #expect(controller.tabs[index].image?.size == CGSize(width: 28, height: 28))
-    }
-
-    if let items = tabBar.items {
-      for (index, section) in sections.enumerated() where index < items.count {
-        let expectedLocalized = PhoneRootView.localizedTabTitle(for: section, locale: locale)
-        #expect(items[index].title == nil)
-        #expect(items[index].accessibilityLabel == expectedLocalized)
-        #expect(items[index].image?.size == CGSize(width: 28, height: 28))
+      #expect(controller.tabs[index].image === expectedIcon)
+      if #available(iOS 26.1, *) {
+        #expect(controller.tabs[index].selectedImage === expectedIcon)
       }
     }
 
-    // 切回有字模式后全部标题与 24pt 图标完整恢复
-    let labeledConfig = NativeTabBarSyncConfiguration(
-      visibleSections: sections,
+    if #available(iOS 27.0, *) {
+      #expect(PhoneRootView.standaloneSearchTabRole == .prominent)
+      #expect(controller.prominentTabIdentifier == tabs[4].identifier)
+    } else {
+      #expect(PhoneRootView.standaloneSearchTabRole == .search)
+    }
+
+    // 2) 切回有字 + 合并搜索：恢复全部本地化标题、清空 accessibilityLabel、24pt 图标、prominentTabIdentifier 归零
+    let labeledInlineConfig = NativeTabBarSyncConfig(
+      colorScheme: .dark,
+      palette: .blue,
       useMinimalIconTabBar: false,
+      showSearch: true,
       separateSearchOrb: false,
-      isReconfiguringSearchTab: false,
+      isTransitioningSearchMode: false,
+      selectedSection: .settings,
       displayScale: 3.0,
-      locale: locale,
-      tintColor: .systemBlue
+      locale: locale
     )
-    PhoneRootView.apply(
-      config: labeledConfig,
-      to: tabBar,
+    #expect(labeledInlineConfig.requiresStructuralSync(comparedTo: minimalConfig))
+
+    PhoneRootView.syncActiveTabBar(
       tabBarController: controller,
-      forceTabsReload: true,
-      forceLayout: true
+      tabBar: controller.tabBar,
+      config: labeledInlineConfig,
+      forceTabReload: true,
+      isReloadingTabs: &isReloadingTabs
     )
 
-    #expect(controller.selectedTab === regularTabs[3])
+    #expect(!isReloadingTabs)
+    #expect(controller.selectedTab === tabs[3])
     for (index, section) in sections.enumerated() {
       let expectedLocalized = PhoneRootView.localizedTabTitle(for: section, locale: locale)
+      let expectedIcon = MinimalTabIconRenderer.image(
+        for: section,
+        useMinimalIconTabBar: false,
+        scale: scale
+      )
       #expect(controller.tabs[index].title == expectedLocalized)
-      #expect(controller.tabs[index].image?.size == CGSize(width: 24, height: 24))
-    }
-    if let items = tabBar.items {
-      for (index, section) in sections.enumerated() where index < items.count {
-        let expectedLocalized = PhoneRootView.localizedTabTitle(for: section, locale: locale)
-        #expect(items[index].title == expectedLocalized)
-        #expect(items[index].image?.size == CGSize(width: 24, height: 24))
+      #expect(controller.tabs[index].accessibilityLabel == nil)
+      #expect(controller.tabs[index].image === expectedIcon)
+      if #available(iOS 26.1, *) {
+        #expect(controller.tabs[index].selectedImage === expectedIcon)
       }
     }
-    #expect(minimalConfig.layoutSignature != labeledConfig.layoutSignature)
+    if #available(iOS 27.0, *) {
+      #expect(controller.prominentTabIdentifier == nil)
+    }
+
+    // 3) 仅切换 selectedSection 不应触发结构变更
+    let switchedSectionConfig = NativeTabBarSyncConfig(
+      colorScheme: .dark,
+      palette: .blue,
+      useMinimalIconTabBar: false,
+      showSearch: true,
+      separateSearchOrb: false,
+      isTransitioningSearchMode: false,
+      selectedSection: .subscriptions,
+      displayScale: 3.0,
+      locale: locale
+    )
+    #expect(!switchedSectionConfig.requiresStructuralSync(comparedTo: labeledInlineConfig))
+
+    // 4) iOS 26 UISearchTab 在无字模式下保留非空本地化标题（保障 VoiceOver 且独立圆钮本身无视觉文字），前 4 主 Tab 清空标题
+    let regularTabs = AppSection.phoneTabs.map { section in
+      UITab(
+        title: PhoneRootView.localizedTabTitle(for: section, locale: locale),
+        image: nil,
+        identifier: "mix.\(section.rawValue)"
+      ) { _ in UIViewController() }
+    }
+    let searchTab = UISearchTab { _ in UIViewController() }
+    controller.setTabs(regularTabs + [searchTab], animated: false)
+    PhoneRootView.syncActiveTabBar(
+      tabBarController: controller,
+      tabBar: controller.tabBar,
+      config: minimalConfig,
+      forceTabReload: true,
+      isReloadingTabs: &isReloadingTabs
+    )
+    for index in 0..<4 {
+      #expect(regularTabs[index].title == "")
+    }
+    let expectedSearchTitle = PhoneRootView.localizedTabTitle(for: .search, locale: locale)
+    #expect(searchTab.title == expectedSearchTitle)
+    #expect(searchTab.accessibilityLabel == expectedSearchTitle)
   }
 }

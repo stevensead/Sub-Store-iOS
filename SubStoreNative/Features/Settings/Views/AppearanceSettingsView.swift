@@ -242,12 +242,8 @@ struct AppearanceSettingsView: View {
         }
       }
     }
-    .onAppear {
-      PhoneRootView.markSecondarySettingsPresented(true)
-    }
     .onDisappear {
-      PhoneRootView.markSecondarySettingsPresented(false)
-      PhoneRootView.notifyTabBarVisibilityTransition()
+      NotificationCenter.default.post(name: .subStoreNativeTabBarRevealRequested, object: nil)
     }
     .task {
       draft = store.draft

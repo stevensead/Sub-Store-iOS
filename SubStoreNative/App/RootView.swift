@@ -15,6 +15,11 @@ struct RootView: View {
 
   var body: some View {
     @Bindable var backendMenu = appState.backendMenu
+    let _ = preferences.themeRevision
+    let activeTint = SubStorePalette.tabBarSelectionTint(
+      for: colorScheme,
+      palette: preferences.themePalette
+    )
 
     ZStack(alignment: .bottom) {
       phaseContent
@@ -30,12 +35,7 @@ struct RootView: View {
       }
     }
     .environment(tabStores)
-    .tint(
-      SubStorePalette.tabBarSelectionTint(
-        for: colorScheme,
-        palette: preferences.themePalette
-      )
-    )
+    .tint(activeTint)
     .onChange(of: syncBus.subscriptionsRevision) { _, _ in
       tabStores.handleSubscriptionsChanged(source: syncBus.lastSubscriptionsSource)
     }

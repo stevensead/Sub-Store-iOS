@@ -390,13 +390,23 @@ nonisolated enum SubStorePalette {
     ]
   }
 
-  /// 按 SwiftUI `ColorScheme` 显式解析的 TabBar 选中强调色（静态 RGB，规避 iOS 26 Liquid Glass TabBar 下 `UIColor` 动态回调深色 trait 反置）。
+  private static func staticSRGBColor(_ color: UIColor) -> Color {
+    let c = color.srgbComponents
+    return Color(
+      .sRGB,
+      red: min(max(Double(c.r), 0), 1),
+      green: min(max(Double(c.g), 0), 1),
+      blue: min(max(Double(c.b), 0), 1),
+      opacity: min(max(Double(c.a), 0), 1)
+    )
+  }
+
+  /// 按 SwiftUI `ColorScheme` 显式解析的 TabBar 选中强调色（纯静态 sRGB `Color`，规避 iOS 26/27 Liquid Glass TabBar 下 `UIColor` 桥接动态 trait 反置与 prominent 按钮失焦残留）。
   static func tabBarSelectionTint(
     for colorScheme: ColorScheme,
     palette: SubStoreThemePalette = SubStoreThemeRuntime.snapshot.palette
   ) -> Color {
-    let dark = colorScheme == .dark
-    return Color(uiColor: palette.resolvedControlUIColor(dark: dark))
+    staticSRGBColor(palette.resolvedControlUIColor(dark: colorScheme == .dark))
   }
 
   /// 实心强调色上的高对比前景文字色（深墨或纯白）。
@@ -405,7 +415,7 @@ nonisolated enum SubStorePalette {
     palette: SubStoreThemePalette = SubStoreThemeRuntime.snapshot.palette
   ) -> Color {
     let bg = palette.resolvedControlUIColor(dark: colorScheme == .dark)
-    return Color(uiColor: SubStoreThemePalette.contrastInk(on: bg))
+    return staticSRGBColor(SubStoreThemePalette.contrastInk(on: bg))
   }
 
   /// 实心筛选胶囊选中态底色（15 套主题均稳重饱满，兼顾浅/深色辨识度）。
@@ -413,7 +423,7 @@ nonisolated enum SubStorePalette {
     for colorScheme: ColorScheme,
     palette: SubStoreThemePalette = SubStoreThemeRuntime.snapshot.palette
   ) -> Color {
-    Color(uiColor: palette.resolvedSolidChipUIColor(dark: colorScheme == .dark))
+    staticSRGBColor(palette.resolvedSolidChipUIColor(dark: colorScheme == .dark))
   }
 
   /// 实心筛选胶囊选中态文字色（抹茶绿、青黛绿、樱花粉等均呈现清晰锐利纯白字）。
@@ -422,7 +432,7 @@ nonisolated enum SubStorePalette {
     palette: SubStoreThemePalette = SubStoreThemeRuntime.snapshot.palette
   ) -> Color {
     let bg = palette.resolvedSolidChipUIColor(dark: colorScheme == .dark)
-    return Color(uiColor: SubStoreThemePalette.contrastInk(on: bg))
+    return staticSRGBColor(SubStoreThemePalette.contrastInk(on: bg))
   }
 
   // MARK: - UIKit 动态色（TabBar iOS 18–25 回退与 UIKit 控件对齐）

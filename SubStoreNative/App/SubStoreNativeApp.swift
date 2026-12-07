@@ -38,18 +38,10 @@ struct SubStoreNativeApp: App {
 
 private struct LocalizedAppContentView: View {
   @Environment(AppPreferences.self) private var preferences
-  @Environment(\.colorScheme) private var colorScheme
 
   var body: some View {
-    let _ = preferences.themeRevision
     RootView()
       .environment(\.locale, preferences.language.locale)
-      .tint(
-        SubStorePalette.tabBarSelectionTint(
-          for: colorScheme,
-          palette: preferences.themePalette
-        )
-      )
       .id(preferences.language)
   }
 }

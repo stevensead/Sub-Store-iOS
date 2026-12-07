@@ -26,6 +26,7 @@ struct GlobalSearchView: View {
   @State private var previewError: String?
   @State private var previewTask: Task<Void, Never>?
   @State private var syncTask: Task<Void, Never>?
+  @State private var focusTask: Task<Void, Never>?
   @State private var copyFeedbackTrigger = 0
   @State private var isLoadingSources = false
 
@@ -147,14 +148,14 @@ struct GlobalSearchView: View {
     }
     .plainList(bottomMargin: SubStoreMetrics.Spacing.tabBottomClearance)
     .scrollDismissesKeyboard(.interactively)
+    .navigationTitle("搜索")
+    .navigationBarTitleDisplayMode(.large)
     .searchable(
       text: $query,
       isPresented: $isSearchPresented,
       placement: .navigationBarDrawer(displayMode: .always),
       prompt: "搜索订阅、文件、分享或同步产物"
     )
-    .navigationTitle("搜索")
-    .navigationBarTitleDisplayMode(.large)
     .sensoryFeedback(.selection, trigger: copyFeedbackTrigger)
     .refreshable {
       await loadAllSources(force: true)
@@ -167,7 +168,13 @@ struct GlobalSearchView: View {
       guard isSearchActive else { return }
       focusSearchBar()
     }
+    .onChange(of: isSearchActive) { _, active in
+      if !active {
+        deactivateSearchPresentation()
+      }
+    }
     .onDisappear {
+      deactivateSearchPresentation()
       previewTask?.cancel()
       syncTask?.cancel()
     }
@@ -947,11 +954,22 @@ struct GlobalSearchView: View {
   // MARK: - 搜索框聚焦与动作处理
 
   private func focusSearchBar() {
+    focusTask?.cancel()
     isSearchPresented = true
-    Task { @MainActor in
+    focusTask = Task { @MainActor in
       try? await Task.sleep(for: .milliseconds(60))
+      guard !Task.isCancelled, isSearchActive else { return }
       Self.focusActiveSearchField()
     }
+  }
+
+  private func deactivateSearchPresentation() {
+    focusTask?.cancel()
+    focusTask = nil
+    if isSearchPresented {
+      isSearchPresented = false
+    }
+    Self.resignActiveSearchField()
   }
 
   @MainActor
@@ -961,6 +979,19 @@ struct GlobalSearchView: View {
       for window in scene.windows where window.isKeyWindow || !window.isHidden {
         if let searchBar = findSearchBar(in: window) {
           searchBar.searchTextField.becomeFirstResponder()
+          return
+        }
+      }
+    }
+  }
+
+  @MainActor
+  private static func resignActiveSearchField() {
+    let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+    for scene in scenes {
+      for window in scene.windows where window.isKeyWindow || !window.isHidden {
+        if let searchBar = findSearchBar(in: window), searchBar.searchTextField.isFirstResponder {
+          searchBar.searchTextField.resignFirstResponder()
           return
         }
       }

@@ -17,7 +17,6 @@ struct SettingsHomeView: View {
   @Environment(AppNotificationCenter.self) private var notifications
   @Environment(ResourceSyncBus.self) private var syncBus
   @Environment(AppTabStores.self) private var tabStores
-  @Environment(\.colorScheme) private var colorScheme
 
   private var store: SettingsStore { tabStores.settings }
   private var isTabActive: Bool { coordinator.isActive(logicalSection: .settings) }
@@ -186,9 +185,7 @@ struct SettingsHomeView: View {
     }
     .onAppear {
       applyPendingSettingsRoute()
-      PhoneRootView.markSecondarySettingsPresented(false)
-      PhoneRootView.syncActiveTabBarTint(for: colorScheme, palette: preferences.themePalette)
-      PhoneRootView.notifyTabBarVisibilityTransition()
+      NotificationCenter.default.post(name: .subStoreNativeTabBarRevealRequested, object: nil)
     }
   }
 
