@@ -316,111 +316,184 @@ struct SubscriptionListView: View {
 
   private var subscriptionList: some View {
     @Bindable var store = store
-    return List {
-      // 顶部大标题、搜索框与筛选胶囊自然随列表滚动
-      VStack(alignment: .leading, spacing: 12) {
-        TabHello("订阅") {
-          Text(
-            verbatim:
-              "\(store.subscriptions.count) 条单条 · \(store.collections.count) 个组合"
-          )
-          .monospacedDigit()
-        }
-        .accessibilityIdentifier("订阅页面标题")
+    return ScrollViewReader { scrollProxy in
+      List {
+        // 顶部大标题、搜索框与筛选胶囊自然随列表滚动
+        VStack(alignment: .leading, spacing: 12) {
+          TabHello("订阅") {
+            Text(
+              verbatim:
+                "\(store.subscriptions.count) 条单条 · \(store.collections.count) 个组合"
+            )
+            .monospacedDigit()
+          }
+          .accessibilityIdentifier("订阅页面标题")
 
-        SubStoreSearchField("搜索订阅名称、备注或标签", text: $store.searchText)
+          SubStoreSearchField("搜索订阅名称、备注或标签", text: $store.searchText)
+            .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+            .accessibilityIdentifier("搜索订阅")
+
+          filterChipsRow
+        }
+        .padding(.bottom, 2)
+        .plainRow()
+
+        if store.subscriptions.isEmpty && store.collections.isEmpty {
+          EmptyStateCard(
+            systemImage: "rectangle.stack.badge.plus",
+            title: "还没有订阅",
+            message: "新建远程或本地订阅，或直接导入 Sub-Store JSON 定义。",
+            tone: .blue,
+            actionTitle: "新建订阅",
+            actionSystemImage: "plus"
+          ) {
+            activeSheet = .createType
+          }
           .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-          .accessibilityIdentifier("搜索订阅")
+          .padding(.top, 16)
+          .plainRow()
+        } else if store.filteredSubscriptions.isEmpty && store.filteredCollections.isEmpty {
+          EmptyStateCard(
+            systemImage: "magnifyingglass",
+            title: "没有匹配的订阅",
+            message: "尝试更改搜索词或清除当前筛选条件。",
+            tone: .neutral,
+            actionTitle: "清除筛选",
+            actionSystemImage: "xmark.circle"
+          ) {
+            store.clearFilters()
+          }
+          .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+          .padding(.top, 16)
+          .plainRow()
+        } else {
+          if !store.filteredSubscriptions.isEmpty {
+            Section {
+              if !preferences.subscriptionsSectionCollapsed {
+                ForEach(store.filteredSubscriptions) { subscription in
+                  subscriptionCell(subscription)
+                    .plainRow()
+                    .id(Self.subscriptionScrubberID(subscription.name))
+                }
+                .onMove { offsets, destination in
+                  Task { await store.moveSubscriptions(from: offsets, to: destination) }
+                }
+              }
+            } header: {
+              collapsibleSectionHeader(
+                title: "单条订阅",
+                count: store.filteredSubscriptions.count,
+                collapsed: preferences.subscriptionsSectionCollapsed,
+                topPadding: SubStoreMetrics.Spacing.sectionTopFirst
+              ) {
+                withAnimation(.snappy(duration: 0.2)) {
+                  preferences.subscriptionsSectionCollapsed.toggle()
+                }
+              }
+            }
+          }
 
-        filterChipsRow
+          if !store.filteredCollections.isEmpty {
+            Section {
+              if !preferences.collectionsSectionCollapsed {
+                ForEach(store.filteredCollections) { collection in
+                  collectionCell(collection)
+                    .plainRow()
+                    .id(Self.collectionScrubberID(collection.name))
+                }
+                .onMove { offsets, destination in
+                  Task { await store.moveCollections(from: offsets, to: destination) }
+                }
+              }
+            } header: {
+              collapsibleSectionHeader(
+                title: "组合订阅",
+                count: store.filteredCollections.count,
+                collapsed: preferences.collectionsSectionCollapsed,
+                topPadding: store.filteredSubscriptions.isEmpty
+                  ? SubStoreMetrics.Spacing.sectionTopFirst
+                  : SubStoreMetrics.Spacing.sectionTopSubsequent
+              ) {
+                withAnimation(.snappy(duration: 0.2)) {
+                  preferences.collectionsSectionCollapsed.toggle()
+                }
+              }
+            }
+          }
+        }
       }
-      .padding(.bottom, 2)
-      .plainRow()
+      .plainList(bottomMargin: SubStoreMetrics.Spacing.tabBottomClearance)
+      .scrollDismissesKeyboard(.interactively)
+      .subStoreListQuickScrubber(items: scrubberItems, scrollProxy: scrollProxy)
+    }
+  }
 
-      if store.subscriptions.isEmpty && store.collections.isEmpty {
-        EmptyStateCard(
-          systemImage: "rectangle.stack.badge.plus",
-          title: "还没有订阅",
-          message: "新建远程或本地订阅，或直接导入 Sub-Store JSON 定义。",
-          tone: .blue,
-          actionTitle: "新建订阅",
-          actionSystemImage: "plus"
-        ) {
-          activeSheet = .createType
-        }
-        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-        .padding(.top, 16)
-        .plainRow()
-      } else if store.filteredSubscriptions.isEmpty && store.filteredCollections.isEmpty {
-        EmptyStateCard(
-          systemImage: "magnifyingglass",
-          title: "没有匹配的订阅",
-          message: "尝试更改搜索词或清除当前筛选条件。",
-          tone: .neutral,
-          actionTitle: "清除筛选",
-          actionSystemImage: "xmark.circle"
-        ) {
-          store.clearFilters()
-        }
-        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-        .padding(.top, 16)
-        .plainRow()
-      } else {
-        if !store.filteredSubscriptions.isEmpty {
-          Section {
-            if !preferences.subscriptionsSectionCollapsed {
-              ForEach(store.filteredSubscriptions) { subscription in
-                subscriptionCell(subscription)
-                  .plainRow()
-              }
-              .onMove { offsets, destination in
-                Task { await store.moveSubscriptions(from: offsets, to: destination) }
-              }
-            }
-          } header: {
-            collapsibleSectionHeader(
-              title: "单条订阅",
-              count: store.filteredSubscriptions.count,
-              collapsed: preferences.subscriptionsSectionCollapsed,
-              topPadding: SubStoreMetrics.Spacing.sectionTopFirst
-            ) {
-              withAnimation(.snappy(duration: 0.2)) {
-                preferences.subscriptionsSectionCollapsed.toggle()
-              }
-            }
-          }
-        }
-
-        if !store.filteredCollections.isEmpty {
-          Section {
-            if !preferences.collectionsSectionCollapsed {
-              ForEach(store.filteredCollections) { collection in
-                collectionCell(collection)
-                  .plainRow()
-              }
-              .onMove { offsets, destination in
-                Task { await store.moveCollections(from: offsets, to: destination) }
-              }
-            }
-          } header: {
-            collapsibleSectionHeader(
-              title: "组合订阅",
-              count: store.filteredCollections.count,
-              collapsed: preferences.collectionsSectionCollapsed,
-              topPadding: store.filteredSubscriptions.isEmpty
-                ? SubStoreMetrics.Spacing.sectionTopFirst
-                : SubStoreMetrics.Spacing.sectionTopSubsequent
-            ) {
-              withAnimation(.snappy(duration: 0.2)) {
-                preferences.collectionsSectionCollapsed.toggle()
-              }
-            }
-          }
-        }
+  private var scrubberItems: [ListQuickScrubberItem] {
+    guard !store.subscriptions.isEmpty || !store.collections.isEmpty else { return [] }
+    guard !store.filteredSubscriptions.isEmpty || !store.filteredCollections.isEmpty else {
+      return []
+    }
+    var result: [ListQuickScrubberItem] = []
+    if !store.filteredSubscriptions.isEmpty && !preferences.subscriptionsSectionCollapsed {
+      result.reserveCapacity(
+        store.filteredSubscriptions.count
+          + (preferences.collectionsSectionCollapsed ? 0 : store.filteredCollections.count)
+      )
+      for subscription in store.filteredSubscriptions {
+        let title =
+          subscription.displayName?
+          .trimmingCharacters(in: .whitespacesAndNewlines)
+          .nilIfEmpty ?? subscription.name
+        result.append(
+          ListQuickScrubberItem(
+            id: Self.subscriptionScrubberID(subscription.name),
+            title: title,
+            meta: scrubberMeta(for: subscription)
+          )
+        )
       }
     }
-    .plainList(bottomMargin: SubStoreMetrics.Spacing.tabBottomClearance)
-    .scrollDismissesKeyboard(.interactively)
+    if !store.filteredCollections.isEmpty && !preferences.collectionsSectionCollapsed {
+      for collection in store.filteredCollections {
+        let title =
+          collection.displayName?
+          .trimmingCharacters(in: .whitespacesAndNewlines)
+          .nilIfEmpty ?? collection.name
+        result.append(
+          ListQuickScrubberItem(
+            id: Self.collectionScrubberID(collection.name),
+            title: title,
+            meta: scrubberMeta(for: collection)
+          )
+        )
+      }
+    }
+    return result
+  }
+
+  private func scrubberMeta(for subscription: Subscription) -> String {
+    if let firstTag = orderedUniqueTags([subscription.tag ?? []]).first {
+      return "单条 · \(firstTag)"
+    }
+    return subscription.source == .remote ? "单条 · 远程" : "单条 · 本地"
+  }
+
+  private func scrubberMeta(for collection: Collection) -> String {
+    if !collection.subscriptions.isEmpty {
+      return "组合 · \(collection.subscriptions.count) 条"
+    }
+    if let firstTag = orderedUniqueTags([collection.tag ?? []]).first {
+      return "组合 · \(firstTag)"
+    }
+    return "组合订阅"
+  }
+
+  private static func subscriptionScrubberID(_ name: String) -> String {
+    "sub:\(name)"
+  }
+
+  private static func collectionScrubberID(_ name: String) -> String {
+    "col:\(name)"
   }
 
   private var filterChipsRow: some View {

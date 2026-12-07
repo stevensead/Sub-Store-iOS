@@ -313,76 +313,88 @@ struct ArtifactListView: View {
 
   private var artifactList: some View {
     @Bindable var store = store
-    return List {
-      VStack(alignment: .leading, spacing: 12) {
-        headerTitleBlock
+    return ScrollViewReader { scrollProxy in
+      List {
+        VStack(alignment: .leading, spacing: 12) {
+          headerTitleBlock
 
-        SubStoreSearchField("搜索产物名称、备注或来源", text: $store.searchText)
-          .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-          .accessibilityIdentifier("搜索 Artifact")
+          SubStoreSearchField("搜索产物名称、备注或来源", text: $store.searchText)
+            .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+            .accessibilityIdentifier("搜索 Artifact")
 
-        if !store.artifacts.isEmpty || !store.tags.isEmpty {
-          filterChipsRow
+          if !store.artifacts.isEmpty || !store.tags.isEmpty {
+            filterChipsRow
+          }
+
+          if appState.environment?.backend == "Node" {
+            SubStoreBanner(tone: .blue, systemImage: "clock.badge.checkmark") {
+              Text("当前为 Node 后端，支持为每项同步产物配置独立 Cron 定时表达式。")
+            }
+            .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+          }
         }
+        .padding(.bottom, 2)
+        .plainRow()
 
-        if appState.environment?.backend == "Node" {
-          SubStoreBanner(tone: .blue, systemImage: "clock.badge.checkmark") {
-            Text("当前为 Node 后端，支持为每项同步产物配置独立 Cron 定时表达式。")
+        if store.artifacts.isEmpty {
+          EmptyStateCard(
+            systemImage: "arrow.triangle.2.circlepath",
+            title: "还没有同步配置",
+            message: "新建 Artifact 将订阅或文件自动同步至云端 Gist，或从已有 Gist 恢复。",
+            tone: .blue,
+            actionTitle: "新建 Artifact",
+            actionSystemImage: "plus"
+          ) {
+            activeSheet = .editor(.create)
           }
           .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+          .padding(.top, 16)
+          .plainRow()
+        } else if store.filteredArtifacts.isEmpty {
+          EmptyStateCard(
+            systemImage: "magnifyingglass",
+            title: "没有匹配的同步产物",
+            message: "尝试更改搜索词或清除当前筛选条件。",
+            tone: .neutral,
+            actionTitle: "清除筛选",
+            actionSystemImage: "xmark.circle"
+          ) {
+            store.clearFilters()
+          }
+          .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+          .padding(.top, 16)
+          .plainRow()
+        } else {
+          Section {
+            ForEach(store.filteredArtifacts) { artifact in
+              artifactCell(artifact)
+                .plainRow()
+                .id(artifact.id)
+            }
+            .onMove { offsets, destination in
+              Task { await store.move(from: offsets, to: destination) }
+            }
+          } header: {
+            SubStoreSectionTitle(
+              "同步产物",
+              count: store.filteredArtifacts.count,
+              topPadding: SubStoreMetrics.Spacing.sectionTopFirst
+            )
+          }
         }
       }
-      .padding(.bottom, 2)
-      .plainRow()
-
-      if store.artifacts.isEmpty {
-        EmptyStateCard(
-          systemImage: "arrow.triangle.2.circlepath",
-          title: "还没有同步配置",
-          message: "新建 Artifact 将订阅或文件自动同步至云端 Gist，或从已有 Gist 恢复。",
-          tone: .blue,
-          actionTitle: "新建 Artifact",
-          actionSystemImage: "plus"
-        ) {
-          activeSheet = .editor(.create)
-        }
-        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-        .padding(.top, 16)
-        .plainRow()
-      } else if store.filteredArtifacts.isEmpty {
-        EmptyStateCard(
-          systemImage: "magnifyingglass",
-          title: "没有匹配的同步产物",
-          message: "尝试更改搜索词或清除当前筛选条件。",
-          tone: .neutral,
-          actionTitle: "清除筛选",
-          actionSystemImage: "xmark.circle"
-        ) {
-          store.clearFilters()
-        }
-        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-        .padding(.top, 16)
-        .plainRow()
-      } else {
-        Section {
-          ForEach(store.filteredArtifacts) { artifact in
-            artifactCell(artifact)
-              .plainRow()
-          }
-          .onMove { offsets, destination in
-            Task { await store.move(from: offsets, to: destination) }
-          }
-        } header: {
-          SubStoreSectionTitle(
-            "同步产物",
-            count: store.filteredArtifacts.count,
-            topPadding: SubStoreMetrics.Spacing.sectionTopFirst
-          )
-        }
-      }
+      .plainList(bottomMargin: SubStoreMetrics.Spacing.tabBottomClearance)
+      .scrollDismissesKeyboard(.interactively)
+      .subStoreListQuickScrubber(items: scrubberItems, scrollProxy: scrollProxy)
     }
-    .plainList(bottomMargin: SubStoreMetrics.Spacing.tabBottomClearance)
-    .scrollDismissesKeyboard(.interactively)
+  }
+
+  private var scrubberItems: [ListQuickScrubberItem] {
+    guard !store.artifacts.isEmpty, !store.filteredArtifacts.isEmpty else { return [] }
+    return store.filteredArtifacts.map { artifact in
+      let meta = artifact.platform?.title ?? artifact.type?.title ?? "同步产物"
+      return ListQuickScrubberItem(id: artifact.id, title: artifact.displayTitle, meta: meta)
+    }
   }
 
   private var filterChipsRow: some View {

@@ -300,98 +300,123 @@ struct ShareListView: View {
 
   private var shareList: some View {
     @Bindable var store = store
-    return List {
-      VStack(alignment: .leading, spacing: 12) {
-        headerTitleBlock
+    return ScrollViewReader { scrollProxy in
+      List {
+        VStack(alignment: .leading, spacing: 12) {
+          headerTitleBlock
 
-        SubStoreSearchField("搜索分享名称、备注或 Token", text: $store.searchText)
+          SubStoreSearchField("搜索分享名称、备注或 Token", text: $store.searchText)
+            .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+            .accessibilityIdentifier("搜索分享")
+
+          if !store.shares.isEmpty || !store.tags.isEmpty {
+            filterChipsRow
+          }
+        }
+        .padding(.bottom, 2)
+        .plainRow()
+
+        if store.shares.isEmpty {
+          EmptyStateCard(
+            systemImage: "square.and.arrow.up",
+            title: "还没有分享",
+            message: "为订阅或文件生成带过期时间或次数限制的独立分享链接。",
+            tone: .blue,
+            actionTitle: "新建分享",
+            actionSystemImage: "plus"
+          ) {
+            activeSheet = .editor(.create)
+          }
           .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-          .accessibilityIdentifier("搜索分享")
-
-        if !store.shares.isEmpty || !store.tags.isEmpty {
-          filterChipsRow
-        }
-      }
-      .padding(.bottom, 2)
-      .plainRow()
-
-      if store.shares.isEmpty {
-        EmptyStateCard(
-          systemImage: "square.and.arrow.up",
-          title: "还没有分享",
-          message: "为订阅或文件生成带过期时间或次数限制的独立分享链接。",
-          tone: .blue,
-          actionTitle: "新建分享",
-          actionSystemImage: "plus"
-        ) {
-          activeSheet = .editor(.create)
-        }
-        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-        .padding(.top, 16)
-        .plainRow()
-      } else if store.filteredShares.isEmpty {
-        EmptyStateCard(
-          systemImage: "magnifyingglass",
-          title: "没有匹配的分享",
-          message: "尝试更改搜索词或清除当前筛选条件。",
-          tone: .neutral,
-          actionTitle: "清除筛选",
-          actionSystemImage: "xmark.circle"
-        ) {
-          store.clearFilters()
-        }
-        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-        .padding(.top, 16)
-        .plainRow()
-      } else {
-        let visibleKnownTypes = ShareResourceType.knownCases.filter { type in
-          store.filteredShares.contains { $0.type == type }
-        }
-        ForEach(Array(visibleKnownTypes.enumerated()), id: \.element) { index, type in
-          let shares = store.filteredShares.filter { $0.type == type }
-          Section {
-            ForEach(shares) { share in
-              shareCell(share)
-                .plainRow()
-            }
-            .onMove { offsets, destination in
-              Task { await store.move(type: type, from: offsets, to: destination) }
-            }
-          } header: {
-            SubStoreSectionTitle(
-              verbatim: type.title,
-              count: shares.count,
-              topPadding: index == 0
-                ? SubStoreMetrics.Spacing.sectionTopFirst
-                : SubStoreMetrics.Spacing.sectionTopSubsequent
-            )
+          .padding(.top, 16)
+          .plainRow()
+        } else if store.filteredShares.isEmpty {
+          EmptyStateCard(
+            systemImage: "magnifyingglass",
+            title: "没有匹配的分享",
+            message: "尝试更改搜索词或清除当前筛选条件。",
+            tone: .neutral,
+            actionTitle: "清除筛选",
+            actionSystemImage: "xmark.circle"
+          ) {
+            store.clearFilters()
           }
-        }
-
-        let unknown = store.filteredShares.filter {
-          if case .unknown = $0.type { return true }
-          return false
-        }
-        if !unknown.isEmpty {
-          Section {
-            ForEach(unknown) { share in
-              shareCell(share)
-                .plainRow()
+          .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+          .padding(.top, 16)
+          .plainRow()
+        } else {
+          let visibleKnownTypes = ShareResourceType.knownCases.filter { type in
+            store.filteredShares.contains { $0.type == type }
+          }
+          ForEach(Array(visibleKnownTypes.enumerated()), id: \.element) { index, type in
+            let shares = store.filteredShares.filter { $0.type == type }
+            Section {
+              ForEach(shares) { share in
+                shareCell(share)
+                  .plainRow()
+                  .id(share.id)
+              }
+              .onMove { offsets, destination in
+                Task { await store.move(type: type, from: offsets, to: destination) }
+              }
+            } header: {
+              SubStoreSectionTitle(
+                verbatim: type.title,
+                count: shares.count,
+                topPadding: index == 0
+                  ? SubStoreMetrics.Spacing.sectionTopFirst
+                  : SubStoreMetrics.Spacing.sectionTopSubsequent
+              )
             }
-          } header: {
-            SubStoreSectionTitle(
-              "未知类型",
-              count: unknown.count,
-              topPadding: visibleKnownTypes.isEmpty
-                ? SubStoreMetrics.Spacing.sectionTopFirst
-                : SubStoreMetrics.Spacing.sectionTopSubsequent
-            )
+          }
+
+          let unknown = store.filteredShares.filter {
+            if case .unknown = $0.type { return true }
+            return false
+          }
+          if !unknown.isEmpty {
+            Section {
+              ForEach(unknown) { share in
+                shareCell(share)
+                  .plainRow()
+                  .id(share.id)
+              }
+            } header: {
+              SubStoreSectionTitle(
+                "未知类型",
+                count: unknown.count,
+                topPadding: visibleKnownTypes.isEmpty
+                  ? SubStoreMetrics.Spacing.sectionTopFirst
+                  : SubStoreMetrics.Spacing.sectionTopSubsequent
+              )
+            }
           }
         }
       }
+      .plainList(bottomMargin: SubStoreMetrics.Spacing.tabBottomClearance)
+      .scrollDismissesKeyboard(.interactively)
+      .subStoreListQuickScrubber(items: scrubberItems, scrollProxy: scrollProxy)
     }
-    .plainList(bottomMargin: SubStoreMetrics.Spacing.tabBottomClearance)
-    .scrollDismissesKeyboard(.interactively)
+  }
+
+  private var scrubberItems: [ListQuickScrubberItem] {
+    guard !store.shares.isEmpty, !store.filteredShares.isEmpty else { return [] }
+    var ordered: [ShareRecord] = []
+    ordered.reserveCapacity(store.filteredShares.count)
+    for type in ShareResourceType.knownCases {
+      ordered.append(contentsOf: store.filteredShares.filter { $0.type == type })
+    }
+    ordered.append(
+      contentsOf: store.filteredShares.filter {
+        if case .unknown = $0.type { return true }
+        return false
+      }
+    )
+    return ordered.map { share in
+      let status = share.expirationStatus
+      let meta = status == .valid ? share.type.title : "\(share.type.title) · \(status.title)"
+      return ListQuickScrubberItem(id: share.id, title: share.displayTitle, meta: meta)
+    }
   }
 
   private var filterChipsRow: some View {

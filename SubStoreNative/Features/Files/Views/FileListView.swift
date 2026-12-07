@@ -309,73 +309,90 @@ struct FileListView: View {
 
   private var fileList: some View {
     @Bindable var store = store
-    return List {
-      VStack(alignment: .leading, spacing: 12) {
-        TabHello("文件") {
-          let mihomoCount = store.files.filter { $0.normalizedType == .mihomo }.count
-          let regularCount = store.files.count - mihomoCount
-          Text(verbatim: "\(regularCount) 个普通文件 · \(mihomoCount) 个 Mihomo 配置")
-            .monospacedDigit()
-        }
-        .accessibilityIdentifier("文件页面标题")
+    return ScrollViewReader { scrollProxy in
+      List {
+        VStack(alignment: .leading, spacing: 12) {
+          TabHello("文件") {
+            let mihomoCount = store.files.filter { $0.normalizedType == .mihomo }.count
+            let regularCount = store.files.count - mihomoCount
+            Text(verbatim: "\(regularCount) 个普通文件 · \(mihomoCount) 个 Mihomo 配置")
+              .monospacedDigit()
+          }
+          .accessibilityIdentifier("文件页面标题")
 
-        SubStoreSearchField("搜索文件名称、备注或标签", text: $store.searchText)
+          SubStoreSearchField("搜索文件名称、备注或标签", text: $store.searchText)
+            .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+            .accessibilityIdentifier("搜索文件")
+
+          filterChipsRow
+        }
+        .padding(.bottom, 2)
+        .plainRow()
+
+        if store.files.isEmpty {
+          EmptyStateCard(
+            systemImage: "doc.badge.plus",
+            title: "还没有文件",
+            message: "新建普通文件、Mihomo 配置，或直接导入 Sub-Store JSON 定义。",
+            tone: .blue,
+            actionTitle: "新建文件",
+            actionSystemImage: "plus"
+          ) {
+            activeSheet = .createType
+          }
           .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-          .accessibilityIdentifier("搜索文件")
-
-        filterChipsRow
-      }
-      .padding(.bottom, 2)
-      .plainRow()
-
-      if store.files.isEmpty {
-        EmptyStateCard(
-          systemImage: "doc.badge.plus",
-          title: "还没有文件",
-          message: "新建普通文件、Mihomo 配置，或直接导入 Sub-Store JSON 定义。",
-          tone: .blue,
-          actionTitle: "新建文件",
-          actionSystemImage: "plus"
-        ) {
-          activeSheet = .createType
-        }
-        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-        .padding(.top, 16)
-        .plainRow()
-      } else if store.filteredFiles.isEmpty {
-        EmptyStateCard(
-          systemImage: "magnifyingglass",
-          title: "没有匹配的文件",
-          message: "尝试更改搜索词或清除当前筛选条件。",
-          tone: .neutral,
-          actionTitle: "清除筛选",
-          actionSystemImage: "xmark.circle"
-        ) {
-          store.clearFilters()
-        }
-        .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
-        .padding(.top, 16)
-        .plainRow()
-      } else {
-        Section {
-          ForEach(store.filteredFiles) { file in
-            fileCell(file)
-              .plainRow()
+          .padding(.top, 16)
+          .plainRow()
+        } else if store.filteredFiles.isEmpty {
+          EmptyStateCard(
+            systemImage: "magnifyingglass",
+            title: "没有匹配的文件",
+            message: "尝试更改搜索词或清除当前筛选条件。",
+            tone: .neutral,
+            actionTitle: "清除筛选",
+            actionSystemImage: "xmark.circle"
+          ) {
+            store.clearFilters()
           }
-          .onMove { offsets, destination in
-            Task { await store.move(from: offsets, to: destination) }
+          .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
+          .padding(.top, 16)
+          .plainRow()
+        } else {
+          Section {
+            ForEach(store.filteredFiles) { file in
+              fileCell(file)
+                .plainRow()
+                .id(file.id)
+            }
+            .onMove { offsets, destination in
+              Task { await store.move(from: offsets, to: destination) }
+            }
+          } header: {
+            SubStoreSectionTitle(
+              "全部文件",
+              count: store.filteredFiles.count,
+              topPadding: SubStoreMetrics.Spacing.sectionTopFirst
+            )
           }
-        } header: {
-          SubStoreSectionTitle(
-            "全部文件",
-            count: store.filteredFiles.count,
-            topPadding: SubStoreMetrics.Spacing.sectionTopFirst
-          )
         }
       }
+      .plainList(bottomMargin: SubStoreMetrics.Spacing.tabBottomClearance)
+      .scrollDismissesKeyboard(.interactively)
+      .subStoreListQuickScrubber(items: scrubberItems, scrollProxy: scrollProxy)
     }
-    .plainList(bottomMargin: SubStoreMetrics.Spacing.tabBottomClearance)
-    .scrollDismissesKeyboard(.interactively)
+  }
+
+  private var scrubberItems: [ListQuickScrubberItem] {
+    guard !store.files.isEmpty, !store.filteredFiles.isEmpty else { return [] }
+    return store.filteredFiles.map { file in
+      let meta: String =
+        if file.normalizedType == .mihomo {
+          "Mihomo 配置"
+        } else {
+          file.source == "remote" ? "远程文件" : "本地文件"
+        }
+      return ListQuickScrubberItem(id: file.id, title: file.displayTitle, meta: meta)
+    }
   }
 
   private var filterChipsRow: some View {
