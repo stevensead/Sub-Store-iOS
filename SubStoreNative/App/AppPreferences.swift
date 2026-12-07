@@ -204,19 +204,19 @@ final class AppPreferences {
       defaults.set(showResourceIcons, forKey: Keys.showResourceIcons)
     }
   }
-  /// 是否启用系统原生底栏极简纯图标模式（隐藏文字标签、使用更大比例定制线性图标）；关闭后显示文字标签。
+  /// 是否启用系统原生底栏极简纯图标模式（隐藏文字标签、使用更大比例定制线性图标）；关闭后显示文字标签。默认开启。
   var useMinimalIconTabBar: Bool {
     didSet {
       defaults.set(useMinimalIconTabBar, forKey: Keys.useMinimalIconTabBar)
     }
   }
-  /// 是否在底栏 TabBar（及 iPad 侧栏）显示全局搜索入口（iOS 26 呈现为独立液态玻璃搜索圆钮）。
+  /// 是否在底栏 TabBar（及 iPad 侧栏）显示全局搜索入口（默认开启，并入主底栏胶囊末尾；可按需切换为右侧独立单列圆钮）。
   var showTabBarSearch: Bool {
     didSet {
       defaults.set(showTabBarSearch, forKey: Keys.showTabBarSearch)
     }
   }
-  /// 当开启底栏全局搜索时，是否将搜索按钮以系统原生 `.search` 角色独立单列在右侧；关闭时并入主底栏末尾。
+  /// 当开启底栏全局搜索时，是否将搜索按钮以系统原生 `.search` 角色独立单列在右侧；默认关闭（并入主胶囊末尾，与居中缩小 75% 单胶囊视觉对称）。
   var separateTabBarSearchOrb: Bool {
     didSet {
       defaults.set(separateTabBarSearchOrb, forKey: Keys.separateTabBarSearchOrb)
@@ -343,7 +343,7 @@ final class AppPreferences {
     showTabBarSearch =
       defaults.object(forKey: Keys.showTabBarSearch) as? Bool ?? true
     separateTabBarSearchOrb =
-      defaults.object(forKey: Keys.separateTabBarSearchOrb) as? Bool ?? true
+      defaults.object(forKey: Keys.separateTabBarSearchOrb) as? Bool ?? false
     tabBarScrollBehavior =
       TabBarScrollBehavior(rawValue: defaults.string(forKey: Keys.tabBarScrollBehavior) ?? "")
       ?? .compactShrink
@@ -464,7 +464,7 @@ final class AppPreferences {
     showResourceIcons = true
     useMinimalIconTabBar = true
     showTabBarSearch = true
-    separateTabBarSearchOrb = true
+    separateTabBarSearchOrb = false
     tabBarScrollBehavior = .compactShrink
     defaultResourceIconColor = true
     defaultResourceIconFit = .contain

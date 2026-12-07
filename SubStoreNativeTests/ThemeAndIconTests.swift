@@ -239,31 +239,43 @@ struct ThemeAndIconTests {
 
   @Test
   @MainActor
-  func 极简纯图标底栏与搜索按钮独立单列偏好默认开启且持久化与重置正确() throws {
+  func 底栏默认偏好统一配置且持久化与重置正确() throws {
     let suiteName = "org.substore.tests.floating-tab-bar.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suiteName))
     defer { defaults.removePersistentDomain(forName: suiteName) }
 
     let prefs = AppPreferences(defaults: defaults)
     #expect(prefs.useMinimalIconTabBar == true)
-    #expect(prefs.separateTabBarSearchOrb == true)
+    #expect(prefs.showTabBarSearch == true)
+    #expect(prefs.separateTabBarSearchOrb == false)
+    #expect(prefs.tabBarScrollBehavior == .compactShrink)
 
     prefs.useMinimalIconTabBar = false
-    prefs.separateTabBarSearchOrb = false
+    prefs.showTabBarSearch = false
+    prefs.separateTabBarSearchOrb = true
+    prefs.tabBarScrollBehavior = .alwaysExpanded
     #expect(defaults.object(forKey: "app.use-minimal-icon-tab-bar") as? Bool == false)
-    #expect(defaults.object(forKey: "app.separate-tab-bar-search-orb") as? Bool == false)
+    #expect(defaults.object(forKey: "app.show-tab-bar-search") as? Bool == false)
+    #expect(defaults.object(forKey: "app.separate-tab-bar-search-orb") as? Bool == true)
+    #expect(defaults.string(forKey: "app.tab-bar-scroll-behavior") == "alwaysExpanded")
 
     let reloaded = AppPreferences(defaults: defaults)
     #expect(reloaded.useMinimalIconTabBar == false)
-    #expect(reloaded.separateTabBarSearchOrb == false)
+    #expect(reloaded.showTabBarSearch == false)
+    #expect(reloaded.separateTabBarSearchOrb == true)
+    #expect(reloaded.tabBarScrollBehavior == .alwaysExpanded)
 
     reloaded.resetInterfacePreferences()
     #expect(reloaded.useMinimalIconTabBar == true)
-    #expect(reloaded.separateTabBarSearchOrb == true)
+    #expect(reloaded.showTabBarSearch == true)
+    #expect(reloaded.separateTabBarSearchOrb == false)
+    #expect(reloaded.tabBarScrollBehavior == .compactShrink)
 
     let afterReset = AppPreferences(defaults: defaults)
     #expect(afterReset.useMinimalIconTabBar == true)
-    #expect(afterReset.separateTabBarSearchOrb == true)
+    #expect(afterReset.showTabBarSearch == true)
+    #expect(afterReset.separateTabBarSearchOrb == false)
+    #expect(afterReset.tabBarScrollBehavior == .compactShrink)
   }
 
   @Test
