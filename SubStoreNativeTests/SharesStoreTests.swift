@@ -128,4 +128,86 @@ struct SharesStoreTests {
     #expect(draft.type == .collection)
     #expect(draft.sourceName == "日常使用")
   }
+
+  @Test
+  @MainActor
+  func 分享导出原文预览沿用公开分享地址并附带目标参数() async throws {
+    let client = SharePreviewRecordingClient(payload: "proxies:\n  - name: HK")
+    let backendURL = try #require(URL(string: "https://sub.example.com/SecretAdminPath"))
+    let store = SharesStore()
+    store.configure(
+      client: client,
+      baseURL: backendURL,
+      shareBaseURL: nil,
+      secretPath: "/SecretAdminPath"
+    )
+
+    let subShare = ShareRecord(type: .subscription, name: "主力订阅", token: "TOK-1")
+    let options = SubscriptionDownloadOptions(
+      includeUnsupportedProxy: true,
+      prettyYaml: true,
+      noFlow: true
+    )
+    let subText = try await store.fetchExportPreview(
+      for: subShare,
+      target: .clashMeta,
+      options: options
+    )
+    #expect(subText == "proxies:\n  - name: HK")
+
+    let fileShare = ShareRecord(type: .file, name: "rules.yaml", token: "FILE-1")
+    _ = try await store.fetchExportPreview(
+      for: fileShare,
+      target: .clashMeta,
+      options: options
+    )
+
+    let recordedBaseURLs = await client.baseURLs()
+    let recordedPaths = await client.paths()
+    let recordedQueries = await client.queries()
+
+    #expect(recordedBaseURLs.map(\.absoluteString) == ["https://sub.example.com", "https://sub.example.com"])
+    #expect(recordedPaths == [["share", "sub", "主力订阅"], ["share", "file", "rules.yaml"]])
+    #expect(
+      recordedQueries[0] == [
+        URLQueryItem(name: "token", value: "TOK-1"),
+        URLQueryItem(name: "target", value: "ClashMeta"),
+        URLQueryItem(name: "includeUnsupportedProxy", value: "1"),
+        URLQueryItem(name: "prettyYaml", value: "1"),
+        URLQueryItem(name: "noFlow", value: "true"),
+      ]
+    )
+    #expect(recordedQueries[1] == [URLQueryItem(name: "token", value: "FILE-1")])
+  }
+}
+
+private actor SharePreviewRecordingClient: APIClient {
+  private let payload: String
+  private var recordedBaseURLs: [URL] = []
+  private var recordedPaths: [[String]] = []
+  private var recordedQueries: [[URLQueryItem]] = []
+
+  init(payload: String) {
+    self.payload = payload
+  }
+
+  func send<Response: Sendable>(
+    _ endpoint: Endpoint<Response>,
+    baseURL: URL
+  ) async throws -> Response {
+    recordedBaseURLs.append(baseURL)
+    recordedPaths.append(endpoint.pathSegments)
+    recordedQueries.append(endpoint.queryItems)
+    let response = HTTPURLResponse(
+      url: baseURL,
+      statusCode: 200,
+      httpVersion: "HTTP/1.1",
+      headerFields: nil
+    )!
+    return try endpoint.decode(Data(payload.utf8), response)
+  }
+
+  func baseURLs() -> [URL] { recordedBaseURLs }
+  func paths() -> [[String]] { recordedPaths }
+  func queries() -> [[URLQueryItem]] { recordedQueries }
 }

@@ -173,7 +173,26 @@ private enum ResponseDecoder {
   }
 
   static func filename(from response: HTTPURLResponse) -> String? {
-    response.suggestedFilename
+    guard
+      let disposition = response.value(forHTTPHeaderField: "Content-Disposition"),
+      !disposition.isEmpty
+    else {
+      return nil
+    }
+    let pattern = #"filename\*?=(?:UTF-8''|")?([^";\r\n]+)"#
+    guard
+      let regex = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
+      let match = regex.firstMatch(
+        in: disposition,
+        range: NSRange(disposition.startIndex..<disposition.endIndex, in: disposition)
+      ),
+      let range = Range(match.range(at: 1), in: disposition)
+    else {
+      return nil
+    }
+    let raw = String(disposition[range]).trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !raw.isEmpty else { return nil }
+    return raw.removingPercentEncoding ?? raw
   }
 
   private static func httpError(

@@ -13,6 +13,7 @@ struct FileDefinition: Codable, Equatable, Sendable, Identifiable {
   var userAgent: String?
   var proxy: String?
   var mergeSources: String?
+  var noCache: Bool?
   var subscriptionInfoURL: String?
   var subscriptionInfoUserAgent: String?
   var ignoreFailedRemoteFile: JSONValue?
@@ -31,7 +32,7 @@ struct FileDefinition: Codable, Equatable, Sendable, Identifiable {
   var produceType: String?
 
   enum CodingKeys: String, CodingKey {
-    case name, displayName, remark, type, source, content, url, proxy, mergeSources
+    case name, displayName, remark, type, source, content, url, proxy, mergeSources, noCache
     case download, process, tag, icon, isIconColor, iconFit, editorLanguage
     case sourceType, sourceName, mode, includeUnsupportedProxy, produceType
     case userAgent = "ua"

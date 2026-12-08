@@ -632,7 +632,11 @@ final class FilesStore {
         processed
         ? try await fileService.processedContent(name: name, baseURL: baseURL)
         : try await fileService.exportDefinition(name: name, baseURL: baseURL)
-      let filename = file.suggestedFilename ?? (processed ? name : "\(name).json")
+      let fallback = processed ? name : "sub-store_file_\(name).json"
+      let filename = ExportFilenameSanitizer.sanitized(
+        file.suggestedFilename ?? fallback,
+        fallback: processed ? "sub-store-file" : "sub-store_file.json"
+      )
       let directory = FileManager.default.temporaryDirectory
         .appending(path: "SubStoreFileExports", directoryHint: .isDirectory)
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)

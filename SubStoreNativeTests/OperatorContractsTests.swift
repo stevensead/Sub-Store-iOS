@@ -365,4 +365,11 @@ struct OperatorContractsTests {
       }
     }
   }
+
+  @Test
+  func 协议过滤显示名对齐前端规范且不含已废弃协议() {
+    #expect(ProxyProtocolOption.displayTitle(for: "masque-surge") == "MASQUE(Surge)")
+    #expect(ProxyProtocolOption.displayTitle(for: "shadowquic") == "Shadow QUIC")
+    #expect(!ProxyProtocolOption.all.contains { $0.code == "masque-sing-box" })
+  }
 }

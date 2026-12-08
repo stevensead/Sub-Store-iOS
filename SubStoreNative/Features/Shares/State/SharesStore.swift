@@ -587,6 +587,33 @@ final class SharesStore {
     return share.publicURL(baseURL: baseURL, target: target, options: options)
   }
 
+  /// 拉取指定分享链接的原始导出文本，用于 `ShareExportSheet` 的应用内原文预览。
+  func fetchExportPreview(
+    for share: ShareRecord,
+    target: ExportTarget = .universal,
+    options: SubscriptionDownloadOptions = .init()
+  ) async throws -> String {
+    guard let shareService else {
+      throw SubscriptionStoreError.missingConnection
+    }
+    guard let resolvedBaseURL = publicBaseURL else {
+      if let issue = sharePublicURLIssue {
+        throw SharesStoreError.publicURLUnavailable(issue)
+      }
+      throw SubscriptionStoreError.missingConnection
+    }
+    let file = try await shareService.download(
+      share: share,
+      target: target,
+      options: options,
+      publicBaseURL: resolvedBaseURL
+    )
+    if let text = String(data: file.data, encoding: .utf8) {
+      return text
+    }
+    return file.data.base64EncodedString()
+  }
+
   /// 编辑器实时预览分享链接（若未填写自定义 Token 且非编辑态则返回 nil）。
   func previewPublicURL(for draft: ShareDraft) -> URL? {
     guard !draft.normalizedSourceName.isEmpty, let baseURL = publicBaseURL else { return nil }
@@ -923,11 +950,14 @@ extension SharesStore: ResourceTagManageable {
 
 enum SharesStoreError: LocalizedError {
   case missingResource
+  case publicURLUnavailable(String)
 
   var errorDescription: String? {
     switch self {
     case .missingResource:
       "分享不存在或已被删除"
+    case .publicURLUnavailable(let message):
+      message
     }
   }
 }

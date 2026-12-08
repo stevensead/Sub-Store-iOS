@@ -74,6 +74,8 @@ struct Subscription: Codable, Equatable, Sendable, Identifiable {
   var ua: String?
   var passThroughUA: Bool?
   var mergeSources: String?
+  var noCache: Bool?
+  var noFlow: Bool?
   var subUserinfo: String?
   var proxy: String?
   var tag: [String]?
@@ -83,9 +85,19 @@ struct Subscription: Codable, Equatable, Sendable, Identifiable {
 
   enum CodingKeys: String, CodingKey {
     case name, content, displayName, remark, url, source, icon, isIconColor, iconFit, ua
-    case passThroughUA, mergeSources, subUserinfo, proxy, tag, process
+    case passThroughUA, mergeSources, noCache, noFlow, subUserinfo, proxy, tag, process
     case agePublicKey = "age-public-key"
     case ignoreFailedRemoteSub
+  }
+
+  /// 是否参与远程流量查询（与前端 `getFlowsUrlList.ts` 对齐）：
+  /// - `noFlow == true` 时一律跳过；
+  /// - 纯本地订阅（`source == .local` 且 `mergeSources` 非 `localFirst`/`remoteFirst`）跳过；
+  /// - 远程订阅或启用远程合并来源的本地订阅参与流量查询。
+  var supportsRemoteFlowQuery: Bool {
+    guard noFlow != true else { return false }
+    let mergesRemote = mergeSources == "localFirst" || mergeSources == "remoteFirst"
+    return source == .remote || mergesRemote
   }
 }
 
@@ -99,6 +111,7 @@ struct Collection: Codable, Equatable, Sendable, Identifiable {
   var subscriptions: [String]
   var subscriptionTags: [String]?
   var firstSubFlow: Bool?
+  var noFlow: Bool?
   var subUserinfo: String?
   var proxy: String?
   var icon: String?
@@ -108,7 +121,7 @@ struct Collection: Codable, Equatable, Sendable, Identifiable {
   var agePublicKey: String?
 
   enum CodingKeys: String, CodingKey {
-    case name, displayName, remark, process, subscriptions, subscriptionTags, firstSubFlow
+    case name, displayName, remark, process, subscriptions, subscriptionTags, firstSubFlow, noFlow
     case subUserinfo, proxy, icon, isIconColor, iconFit, tag
     case agePublicKey = "age-public-key"
   }

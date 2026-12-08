@@ -54,8 +54,9 @@ struct SubStoreToastPill: View {
       text
         .font(SubStoreTypography.scaled(14.5, relativeTo: .subheadline))
         .foregroundStyle(SubStorePalette.toastInk)
-        .lineLimit(2)
-        .truncationMode(.middle)
+        .multilineTextAlignment(.leading)
+        .lineLimit(nil)
+        .fixedSize(horizontal: false, vertical: true)
 
       if let actionTitle, let action {
         Button(action: action) {
@@ -69,8 +70,12 @@ struct SubStoreToastPill: View {
       }
     }
     .padding(.horizontal, 16)
+    .padding(.vertical, 10)
     .frame(minHeight: SubStoreMetrics.Size.minHitTarget)
-    .background(SubStorePalette.toast, in: Capsule())
+    .background(
+      SubStorePalette.toast,
+      in: RoundedRectangle(cornerRadius: 22, style: .continuous)
+    )
     .shadow(color: SubStorePalette.toastShadow, radius: 15, y: 12)
     .padding(.horizontal, 24)
   }
@@ -134,7 +139,7 @@ struct SubStoreToastHost: View {
       if let notification = notifications.current {
         let message =
           if let content = notification.content, !content.isEmpty {
-            "\(notification.title)：\(content)"
+            "\(notification.title)\n\(content)"
           } else {
             notification.title
           }

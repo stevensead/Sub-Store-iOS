@@ -2,6 +2,7 @@ import Foundation
 
 enum ShareExpirationDateContract {
   static let minimumBackendVersion = "2.22.6"
+  static let minimumLifetimeBackendVersion = "2.42.5"
   static let minimumMilliseconds: Int64 = 1_000_000_000_000
   static let maximumMilliseconds: Int64 = 9_007_199_254_740_991
 
@@ -20,13 +21,21 @@ enum ShareExpirationDateContract {
   }
 
   static func supportsBackendVersion(_ version: String?) -> Bool {
+    supportsBackendVersion(version, minimum: minimumBackendVersion)
+  }
+
+  static func supportsLifetimeBackendVersion(_ version: String?) -> Bool {
+    supportsBackendVersion(version, minimum: minimumLifetimeBackendVersion)
+  }
+
+  static func supportsBackendVersion(_ version: String?, minimum: String) -> Bool {
     guard
       let current = components(from: version),
-      let minimum = components(from: minimumBackendVersion)
+      let required = components(from: minimum)
     else {
       return false
     }
-    return current.lexicographicallyPrecedes(minimum) == false
+    return current.lexicographicallyPrecedes(required) == false
   }
 
   static func formatted(_ date: Date) -> String {

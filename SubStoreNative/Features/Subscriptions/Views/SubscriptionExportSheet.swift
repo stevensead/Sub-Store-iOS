@@ -17,6 +17,7 @@ struct SubscriptionExportTargetItem: Identifiable, Equatable {
 
 /// 14 客户端目标导出 `FittedSheet`（严格对齐 v2.34.6 `PreviewPanel`）。
 struct SubscriptionExportSheet: View {
+  @Environment(AppState.self) private var appState
   @Environment(AppPreferences.self) private var preferences
   @Environment(AppNotificationCenter.self) private var notifications
   @Environment(\.openURL) private var openURL
@@ -148,13 +149,13 @@ struct SubscriptionExportSheet: View {
         .accessibilityIdentifier("导出参数-格式化YAML")
 
         SubStoreFilterChip(
-          "隐藏流量",
+          "不查询流量",
           selected: preferences.exportNoFlow,
           desk: true
         ) {
           preferences.exportNoFlow.toggle()
         }
-        .accessibilityIdentifier("导出参数-隐藏流量")
+        .accessibilityIdentifier("导出参数-不查询流量")
       }
     }
     .scrollIndicators(.hidden)
@@ -345,8 +346,12 @@ struct SubscriptionExportSheet: View {
     }
     UIPasteboard.general.string = url.absoluteString
     copyFeedbackTrigger += 1
+    let supportsShare = appState.environment?.supportsShare != false
     notifications.show(
-      title: "已复制 \(target.displayName) 订阅链接",
+      title: String(localized: "已复制 \(target.displayName) 订阅链接"),
+      content: supportsShare
+        ? String(localized: "使用分享/同步功能可不泄露路径")
+        : String(localized: "使用同步功能可不泄露路径"),
       kind: .success,
       channel: "subscriptions.export"
     )
@@ -410,14 +415,14 @@ struct SubscriptionExportSheet: View {
   }
 }
 
-private struct RawOutputPreview: Identifiable {
+struct RawOutputPreview: Identifiable {
   let id = UUID()
   let title: String
   let content: String
 }
 
 /// 导出原文只读预览弹窗：接入 `SubStoreCodeView`（自动词法高亮 + 动态行号 + 搜索定位 + 换行切换）。
-private struct ExportRawOutputSheet: View {
+struct ExportRawOutputSheet: View {
   @Environment(AppNotificationCenter.self) private var notifications
   @Environment(\.dismiss) private var dismiss
   let preview: RawOutputPreview

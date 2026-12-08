@@ -67,7 +67,7 @@ struct ExportTargetURLTests {
     )
     #expect(
       subURL.absoluteString
-        == "https://sub.example.com/prefix/download/%E9%A6%99%E6%B8%AF%20%E8%8A%82%E7%82%B9%2B%E6%B5%8B%E8%AF%95%26100%25%231?target=ClashMeta&includeUnsupportedProxy=1&prettyYaml=1&noFlow=1"
+        == "https://sub.example.com/prefix/download/%E9%A6%99%E6%B8%AF%20%E8%8A%82%E7%82%B9%2B%E6%B5%8B%E8%AF%95%26100%25%231?target=ClashMeta&includeUnsupportedProxy=1&prettyYaml=1&noFlow=true"
     )
 
     let colURL = try #require(
@@ -207,7 +207,7 @@ struct ExportTargetURLTests {
       queries[0] == [
         URLQueryItem(name: "target", value: "sing-box"),
         URLQueryItem(name: "includeUnsupportedProxy", value: "1"),
-        URLQueryItem(name: "noFlow", value: "1"),
+        URLQueryItem(name: "noFlow", value: "true"),
       ]
     )
     #expect(
@@ -215,6 +215,28 @@ struct ExportTargetURLTests {
         URLQueryItem(name: "target", value: "QX"),
         URLQueryItem(name: "prettyYaml", value: "1"),
       ]
+    )
+  }
+
+  @Test
+  func 导出文件名清洗器会替换非法路径字符并处理空值兜底() {
+    #expect(
+      ExportFilenameSanitizer.sanitized(
+        "sub-store_sub_香港/节点:A\\1.json",
+        fallback: "fallback.json"
+      ) == "sub-store_sub_香港-节点-A-1.json"
+    )
+    #expect(
+      ExportFilenameSanitizer.sanitized("  ", fallback: "sub-store_export.json")
+        == "sub-store_export.json"
+    )
+    #expect(
+      ExportFilenameSanitizer.sanitized("..", fallback: "sub-store_export.json")
+        == "sub-store_export.json"
+    )
+    #expect(
+      ExportFilenameSanitizer.sanitized("a\u{0000}b\u{001F}c.json", fallback: "fallback.json")
+        == "a-b-c.json"
     )
   }
 }

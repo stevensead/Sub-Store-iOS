@@ -103,19 +103,24 @@ struct ResolveDomainOperatorForm: View {
 
       if draft.provider == .custom {
         VStack(alignment: .leading, spacing: 6) {
-          Text("自定义 DNS 地址（支持 DoH / DoT / TCP / UDP，每行一条）")
-            .font(SubStoreTypography.facts)
-            .foregroundStyle(SubStorePalette.ink3)
+          Text(
+            "自定义 DNS:\n全平台支持 DoH\nNode.js 支持 DoH, DoT 和 TCP/UDP DNS\nLoon(Build ≥ 988) 支持 DoH/DoH3/DoQ 和 UDP DNS, 支持 auto(当前 DNS), system(系统 DNS). 除 DoH 外, 不支持 EDNS 和自定义证书校验"
+          )
+          .font(SubStoreTypography.facts)
+          .foregroundStyle(SubStorePalette.ink3)
+          .fixedSize(horizontal: false, vertical: true)
           TextField(
             text: $draft.url,
-            prompt: Text("https://1.1.1.1/dns-query\nhttps://223.5.5.5/dns-query")
-              .foregroundStyle(SubStorePalette.ink3),
+            prompt: Text(
+              "每行一个 DNS: DoH 或 [udp://]1.1.1.1[:53] 或 tcp://1.1.1.1[:53] 或 tls://223.5.5.5[:853] 或 h3://dns.example[:443]/dns-query 或 quic://dns.adguard-dns.com[:853] 或 auto 或 system (括号内可省略, 具体支持哪些请查看上面不同运行环境说明)"
+            )
+            .foregroundStyle(SubStorePalette.ink3),
             axis: .vertical
           ) {
             Text("自定义 DNS 地址")
           }
           .font(SubStoreTypography.code)
-          .lineLimit(2...6)
+          .lineLimit(3...8)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
           .keyboardType(.URL)
@@ -242,7 +247,7 @@ struct ResolveDomainOperatorForm: View {
       Text("高级网络参数（可选）")
     } footer: {
       FormFootnoteMark {
-        Text("留空的数值字段在保存时会自动省略，交由后端采用默认策略。")
+        Text("留空的数值字段在保存时会自动省略，交由后端采用默认策略。Loon DNS API 除 DoH 外不支持 EDNS 和自定义证书校验。")
       }
     }
   }

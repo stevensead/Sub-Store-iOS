@@ -63,7 +63,7 @@ enum ShareExpirationMode: Hashable, Sendable {
   case count
   case unknown(String)
 
-  static let editorCases: [ShareExpirationMode] = [.forever, .duration, .dateTime, .count]
+  static let editorCases: [ShareExpirationMode] = [.duration, .dateTime, .count]
 
   var rawValue: String? {
     switch self {
@@ -112,13 +112,44 @@ extension ShareExpirationMode: Codable {
   }
 }
 
-enum ShareExpirationUnit: String, Codable, CaseIterable, Identifiable, Sendable {
+enum ShareExpirationUnit: Hashable, Identifiable, Sendable {
   case day
   case month
   case season
   case year
+  case lifetime
+  case unknown(String)
 
-  var id: Self { self }
+  static let allCases: [ShareExpirationUnit] = [.day, .month, .season, .year, .lifetime]
+  static let timedCases: [ShareExpirationUnit] = [.day, .month, .season, .year]
+
+  var id: String { rawValue }
+
+  init(rawValue: String) {
+    switch rawValue {
+    case "day": self = .day
+    case "month": self = .month
+    case "season": self = .season
+    case "year": self = .year
+    case "lifetime": self = .lifetime
+    default: self = .unknown(rawValue)
+    }
+  }
+
+  var rawValue: String {
+    switch self {
+    case .day: "day"
+    case .month: "month"
+    case .season: "season"
+    case .year: "year"
+    case .lifetime: "lifetime"
+    case .unknown(let value): value
+    }
+  }
+
+  var isLifetime: Bool {
+    self == .lifetime
+  }
 
   var title: String {
     switch self {
@@ -126,16 +157,31 @@ enum ShareExpirationUnit: String, Codable, CaseIterable, Identifiable, Sendable 
     case .month: "月"
     case .season: "季"
     case .year: "年"
+    case .lifetime: "长期有效"
+    case .unknown(let value): value.isEmpty ? "未知" : value
     }
   }
 
-  var dayMultiplier: Double {
+  var dayMultiplier: Double? {
     switch self {
     case .day: 1
     case .month: 30
     case .season: 90
     case .year: 365
+    case .lifetime, .unknown: nil
     }
+  }
+}
+
+extension ShareExpirationUnit: Codable {
+  init(from decoder: Decoder) throws {
+    let container = try decoder.singleValueContainer()
+    self.init(rawValue: try container.decode(String.self))
+  }
+
+  func encode(to encoder: Encoder) throws {
+    var container = encoder.singleValueContainer()
+    try container.encode(rawValue)
   }
 }
 
@@ -174,11 +220,15 @@ struct ShareRecord: Codable, Equatable, Sendable, Identifiable {
     displayName.flatMap { $0.isEmpty ? nil : $0 } ?? name
   }
 
+  var isLifetimeExpiration: Bool {
+    mode == .duration && expiresUnit == .lifetime
+  }
+
   var effectiveExpirationMode: ShareExpirationMode {
     if let mode { return mode }
     if count != nil { return .count }
     if exp != nil { return .dateTime }
-    if expiresIn != nil || expiresAt != nil { return .duration }
+    if expiresIn != nil || expiresAt != nil || expiresUnit == .lifetime { return .duration }
     return .forever
   }
 
@@ -205,6 +255,7 @@ struct ShareRecord: Codable, Equatable, Sendable, Identifiable {
   }
 
   var isExpired: Bool {
+    if isLifetimeExpiration { return false }
     switch effectiveExpirationMode {
     case .dateTime, .duration:
       return expirationDate.map { $0 <= .now } ?? false
@@ -218,6 +269,7 @@ struct ShareRecord: Codable, Equatable, Sendable, Identifiable {
 
   var expirationStatus: ExpirationStatus {
     if isExpired { return .expired }
+    if isLifetimeExpiration { return .valid }
     switch effectiveExpirationMode {
     case .dateTime, .duration:
       if let expirationDate {
@@ -241,9 +293,12 @@ struct ShareRecord: Codable, Equatable, Sendable, Identifiable {
   }
 
   var expirationSummary: String {
+    if isLifetimeExpiration {
+      return String(localized: "长期有效")
+    }
     switch effectiveExpirationMode {
     case .forever:
-      return "永不过期"
+      return String(localized: "永不过期")
     case .duration:
       if let expirationDate {
         return "有效至 \(Self.formattedDate(expirationDate))"
@@ -264,7 +319,7 @@ struct ShareRecord: Codable, Equatable, Sendable, Identifiable {
   }
 
   /// 构造带客户端目标与导出参数的公开分享链接：
-  /// `{baseURL}/share/{sub|col|file}/{name}?token={token}[&target=...&includeUnsupportedProxy=1&prettyYaml=1&noFlow=1]`
+  /// `{baseURL}/share/{sub|col|file}/{name}?token={token}[&target=...&includeUnsupportedProxy=1&prettyYaml=1&noFlow=true]`
   func publicURL(
     baseURL: URL,
     target: ExportTarget,

@@ -495,6 +495,12 @@ struct FileEditorView: View {
             Text("本地优先").tag("localFirst")
             Text("远程优先").tag("remoteFirst")
           }
+
+          if effectiveSource == .remote
+            || ["localFirst", "remoteFirst"].contains(draft.mergeSources)
+          {
+            Toggle("禁用远程缓存", isOn: $draft.noCache)
+          }
         }
 
         TextField("订阅信息 URL（可选）", text: $draft.subscriptionInfoURL)
@@ -636,6 +642,7 @@ struct FileEditorView: View {
   private func hasNonDefaultAdvancedValues(_ value: FileDraft) -> Bool {
     !value.proxy.isEmpty
       || !value.mergeSources.isEmpty
+      || value.noCache
       || !value.subscriptionInfoURL.isEmpty
       || !value.subscriptionInfoUserAgent.isEmpty
       || !value.agePublicKey.isEmpty

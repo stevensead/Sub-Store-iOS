@@ -641,7 +641,7 @@ struct SubscriptionListView: View {
       .tint(SubStorePalette.swipeControl)
     }
     .onAppear {
-      if subscription.source == .remote {
+      if subscription.supportsRemoteFlowQuery {
         store.requestFlowIfNeeded(for: subscription.name)
       }
     }
@@ -723,7 +723,10 @@ struct SubscriptionListView: View {
       .tint(SubStorePalette.swipeControl)
     }
     .onAppear {
-      if collection.firstSubFlow != false, let first = collection.subscriptions.first {
+      if collection.noFlow != true,
+        collection.firstSubFlow != false,
+        let first = collection.subscriptions.first
+      {
         store.requestFlowIfNeeded(for: first)
       }
     }
@@ -752,7 +755,7 @@ struct SubscriptionListView: View {
         }
       }
     }
-    if subscription.source == .remote {
+    if subscription.supportsRemoteFlowQuery {
       Button("刷新单条流量", systemImage: "arrow.clockwise") {
         Task { await store.refreshFlow(name: subscription.name) }
       }
@@ -778,7 +781,10 @@ struct SubscriptionListView: View {
 
   @ViewBuilder
   private func collectionContextMenu(_ collection: Collection) -> some View {
-    let flowName = collection.firstSubFlow != false ? collection.subscriptions.first : nil
+    let flowName =
+      (collection.noFlow != true && collection.firstSubFlow != false)
+      ? collection.subscriptions.first
+      : nil
     let homepageURL = flowName.flatMap { homepageURL(for: $0) }
 
     Button("导出客户端链接", systemImage: "square.and.arrow.up.on.square") {
@@ -879,7 +885,9 @@ struct SubscriptionListView: View {
   private func openExportSheet(for subscription: Subscription) {
     let title = subscription.displayName?.nilIfEmpty ?? subscription.name
     let subtitle: String
-    if case .available(let flow) = store.flowStates[subscription.name] {
+    if subscription.noFlow == true {
+      subtitle = String(localized: "不查询流量")
+    } else if case .available(let flow) = store.flowStates[subscription.name] {
       subtitle = SubscriptionFlowCaption.formatFlowSummary(flow)
     } else {
       subtitle = subscription.source == .remote ? "远程单条订阅" : "本地单条订阅"
@@ -901,7 +909,8 @@ struct SubscriptionListView: View {
   private func openExportSheet(for collection: Collection) {
     let title = collection.displayName?.nilIfEmpty ?? collection.name
     let subtitle: String
-    if collection.firstSubFlow != false,
+    if collection.noFlow != true,
+      collection.firstSubFlow != false,
       let first = collection.subscriptions.first,
       case .available(let flow) = store.flowStates[first]
     {
@@ -1022,8 +1031,12 @@ struct SubscriptionListView: View {
     else { return }
     UIPasteboard.general.string = url.absoluteString
     copyFeedbackTrigger += 1
+    let supportsShare = appState.environment?.supportsShare != false
     notifications.show(
-      title: "已复制通用订阅链接",
+      title: String(localized: "已复制通用订阅链接"),
+      content: supportsShare
+        ? String(localized: "使用分享/同步功能可不泄露路径")
+        : String(localized: "使用同步功能可不泄露路径"),
       kind: .success,
       channel: "subscriptions.copy"
     )

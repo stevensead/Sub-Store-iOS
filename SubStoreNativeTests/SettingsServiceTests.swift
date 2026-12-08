@@ -318,6 +318,82 @@ struct SettingsServiceTests {
       secureStore.string(for: "settings.\(profileID).age-secret-key") == "AGE-SECRET"
     )
   }
+
+  @Test @MainActor
+  func Gist下载携带keep且不传encode并支持不再询问静默保存策略() async throws {
+    let client = SettingsContractClient(
+      responses: [
+        // 1. load()
+        #"{"status":"success","data":{"gistToken":"TOK","gistUpload":"age","age-secret-key":"AGE-SEC","gistDownloadTokenStrategy":"ask"}}"#,
+        // 2. upload
+        #"{"status":"success"}"#,
+        // 3. reload after upload
+        #"{"status":"success","data":{"gistToken":"TOK","gistUpload":"age","age-secret-key":"AGE-SEC","gistDownloadTokenStrategy":"ask"}}"#,
+        // 4. silent PATCH settings (rememberStrategy: true)
+        #"{"status":"success","data":{"gistToken":"TOK","gistUpload":"age","age-secret-key":"AGE-SEC","gistDownloadTokenStrategy":"keep"}}"#,
+        // 5. download with keep
+        #"{"status":"success"}"#,
+        // 6. reload after download
+        #"{"status":"success","data":{"gistToken":"TOK","gistUpload":"age","age-secret-key":"AGE-SEC","gistDownloadTokenStrategy":"keep"}}"#,
+        // 7. download with overwrite
+        #"{"status":"success"}"#,
+        // 8. reload after overwrite
+        #"{"status":"success","data":{"gistToken":"TOK","gistUpload":"age","age-secret-key":"AGE-SEC","gistDownloadTokenStrategy":"keep"}}"#,
+      ]
+    )
+    let baseURL = try #require(URL(string: "https://example.com"))
+    let store = SettingsStore()
+    store.configure(client: client, baseURL: baseURL, profileID: nil)
+    await store.load(force: true)
+
+    await store.syncGist(action: .upload)
+    await store.syncGist(action: .download, tokenStrategy: .keep, rememberStrategy: true)
+    await store.syncGist(action: .download, tokenStrategy: .overwrite, rememberStrategy: false)
+
+    let paths = await client.paths()
+    let methods = await client.methods()
+    let queries = await client.queries()
+    let bodies = await client.bodies()
+
+    // Upload: action=upload & encode=age (no keep/tokenStrategy)
+    #expect(paths[1] == ["api", "utils", "backup"])
+    #expect(
+      queries[1] == [
+        URLQueryItem(name: "action", value: "upload"),
+        URLQueryItem(name: "encode", value: "age"),
+      ]
+    )
+
+    // Silent PATCH before download when rememberStrategy == true
+    #expect(paths[3] == ["api", "settings"])
+    #expect(methods[3] == .patch)
+    let patchBody = try #require(bodies[3])
+    let patchObj = try #require(JSONSerialization.jsonObject(with: patchBody) as? [String: String])
+    #expect(patchObj == ["gistDownloadTokenStrategy": "keep"])
+
+    // Download (.keep): keep both strategy and gistToken, NO encode
+    #expect(paths[4] == ["api", "utils", "backup"])
+    #expect(
+      queries[4] == [
+        URLQueryItem(name: "action", value: "download"),
+        URLQueryItem(
+          name: "keep",
+          value: "settings.gistDownloadTokenStrategy,settings.gistToken"
+        ),
+        URLQueryItem(name: "tokenStrategy", value: "keep"),
+      ]
+    )
+
+    // Download (.overwrite): keep strategy only, NO encode
+    #expect(paths[6] == ["api", "utils", "backup"])
+    #expect(
+      queries[6] == [
+        URLQueryItem(name: "action", value: "download"),
+        URLQueryItem(name: "keep", value: "settings.gistDownloadTokenStrategy"),
+        URLQueryItem(name: "tokenStrategy", value: "overwrite"),
+      ]
+    )
+  }
 }
 
 private actor SettingsContractClient: APIClient {

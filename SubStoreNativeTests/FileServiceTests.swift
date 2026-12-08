@@ -235,6 +235,57 @@ struct FileServiceTests {
     #expect(store.files.map(\.name) == ["mihomo.yaml"])
     #expect(store.writeState == .succeeded("已永久删除 1 个文件"))
   }
+
+  @Test
+  func 文件定义与草稿完整读写noCache并参与脏状态比较() throws {
+    let json = Data(
+      """
+      {
+        "name":"remote.conf",
+        "type":"file",
+        "source":"remote",
+        "url":"https://example.com/rules.conf",
+        "noCache":true
+      }
+      """.utf8
+    )
+    let file = try JSONDecoder().decode(FileDefinition.self, from: json)
+    #expect(file.noCache == true)
+
+    let draft = FileDraft(file: file)
+    #expect(draft.noCache)
+
+    var modified = draft
+    modified.noCache = false
+    #expect(modified != draft)
+
+    let data = try JSONEncoder().encode(FileWriteRequest(draft: draft))
+    let object = try #require(JSONSerialization.jsonObject(with: data) as? [String: Any])
+    #expect(object["noCache"] as? Bool == true)
+
+    let defaultDraft = FileDraft(kind: .regular)
+    #expect(!defaultDraft.noCache)
+    let defaultData = try JSONEncoder().encode(FileWriteRequest(draft: defaultDraft))
+    let defaultObject = try #require(
+      JSONSerialization.jsonObject(with: defaultData) as? [String: Any]
+    )
+    #expect(defaultObject["noCache"] as? Bool == false)
+  }
+
+  @Test
+  @MainActor
+  func 文件原始JSON导出使用对齐前端的清洗兜底文件名() async throws {
+    let client = FileContractClient(
+      responses: [#"{"name":"clash:rules/1"}"#],
+      envelopeResponses: false
+    )
+    let baseURL = try #require(URL(string: "https://example.com"))
+    let store = FilesStore()
+    store.configure(client: client, baseURL: baseURL)
+
+    let exportedURL = try #require(await store.export(name: "clash:rules/1", processed: false))
+    #expect(exportedURL.lastPathComponent == "sub-store_file_clash-rules-1.json")
+  }
 }
 
 private actor InMemoryFilesAPIClient: APIClient {

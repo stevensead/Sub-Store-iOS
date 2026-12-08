@@ -747,9 +747,15 @@ final class SubscriptionsStore {
       case (.collection, false):
         file = try await collectionService.exportDefinition(name: name, baseURL: baseURL)
       }
-      let filename =
-        file.suggestedFilename
-        ?? (processed ? "\(name).txt" : "\(name).json")
+      let rawFallback =
+        kind == .subscription
+        ? "sub-store_sub_\(name).json"
+        : "sub-store_collection_\(name).json"
+      let fallback = processed ? "\(name).txt" : rawFallback
+      let filename = ExportFilenameSanitizer.sanitized(
+        file.suggestedFilename ?? fallback,
+        fallback: processed ? "sub-store.txt" : "sub-store_export.json"
+      )
       let directory = FileManager.default.temporaryDirectory
         .appending(path: "SubStoreExports", directoryHint: .isDirectory)
       try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
@@ -857,6 +863,14 @@ final class SubscriptionsStore {
   }
 
   func refreshFlow(name: String) async {
+    if let subscription = subscriptions.first(where: { $0.name == name }),
+      !subscription.supportsRemoteFlowQuery
+    {
+      flowStates.removeValue(forKey: name)
+      flowFetchedAt.removeValue(forKey: name)
+      pendingFlowQueue.removeAll { $0 == name }
+      return
+    }
     if flowStates[name] == nil {
       flowStates[name] = .loading
     }
@@ -870,7 +884,7 @@ final class SubscriptionsStore {
 
   func refreshAllFlows() {
     enqueueFlows(
-      subscriptions.filter { $0.source == .remote }.map(\.name),
+      subscriptions.filter(\.supportsRemoteFlowQuery).map(\.name),
       force: true
     )
     writeState = .succeeded("正在刷新全部流量信息")
@@ -888,7 +902,7 @@ final class SubscriptionsStore {
 
   /// 可视区域按需懒加载单条订阅流量（受 10 分钟 TTL 与最多 5 路并发保护）。
   func requestFlowIfNeeded(for name: String, force: Bool = false) {
-    guard subscriptions.contains(where: { $0.name == name && $0.source == .remote }) else {
+    guard subscriptions.contains(where: { $0.name == name && $0.supportsRemoteFlowQuery }) else {
       return
     }
     guard force || !isFlowCacheValid(for: name) else { return }
@@ -971,8 +985,17 @@ final class SubscriptionsStore {
           ? try await subscriptionService.create(draft, baseURL: baseURL)
           : try await subscriptionService.update(draft, baseURL: baseURL)
         replaceSubscription(originalName: draft.originalName, with: result)
-        if result.source == .remote {
+        if let originalName = draft.originalName, originalName != result.name {
+          flowStates.removeValue(forKey: originalName)
+          flowFetchedAt.removeValue(forKey: originalName)
+          pendingFlowQueue.removeAll { $0 == originalName }
+        }
+        if result.supportsRemoteFlowQuery {
           loadFlow(for: result.name)
+        } else {
+          flowStates.removeValue(forKey: result.name)
+          flowFetchedAt.removeValue(forKey: result.name)
+          pendingFlowQueue.removeAll { $0 == result.name }
         }
       case .collection:
         let result =
@@ -1024,9 +1047,9 @@ final class SubscriptionsStore {
     loadState = subscriptions.isEmpty && collections.isEmpty ? .empty : .loaded
   }
 
-  /// 清理已删除订阅对应的旧流量缓存，但完整保留仍存在且未过期的流量。
+  /// 清理已删除或关闭流量查询的订阅对应的旧流量缓存，完整保留仍有效且未过期的流量。
   private func pruneStaleFlowEntries() {
-    let validNames = Set(subscriptions.filter { $0.source == .remote }.map(\.name))
+    let validNames = Set(subscriptions.filter(\.supportsRemoteFlowQuery).map(\.name))
     let staleKeys = flowFetchedAt.keys.filter { !validNames.contains($0) }
     for key in staleKeys {
       flowFetchedAt.removeValue(forKey: key)
@@ -1035,9 +1058,9 @@ final class SubscriptionsStore {
     pendingFlowQueue.removeAll { !validNames.contains($0) }
   }
 
-  /// 首屏预取前若干条远程订阅流量，避免百条订阅列表一次轰炸后端；其余条目随滚动 `onAppear` 按需懒加载。
+  /// 首屏预取前若干条参与流量查询的订阅，避免百条订阅列表一次轰炸后端；其余条目随滚动 `onAppear` 按需懒加载。
   private func prefetchVisibleFlows(forceRefreshExpiredOnly: Bool) {
-    let remoteNames = subscriptions.filter { $0.source == .remote }.map(\.name)
+    let remoteNames = subscriptions.filter(\.supportsRemoteFlowQuery).map(\.name)
     let candidates = Array(remoteNames.prefix(Self.initialFlowPrefetchLimit))
     if forceRefreshExpiredOnly {
       let staleOrMissing = candidates.filter { !isFlowCacheValid(for: $0) }
@@ -1093,7 +1116,7 @@ final class SubscriptionsStore {
         for await (name, state) in group {
           self.inFlightFlowKeys.remove(name)
           guard !Task.isCancelled, self.currentContextID == contextAtStart else { break }
-          if self.subscriptions.contains(where: { $0.name == name }) {
+          if self.subscriptions.contains(where: { $0.name == name && $0.supportsRemoteFlowQuery }) {
             self.flowStates[name] = state
             if case .available = state {
               self.flowFetchedAt[name] = self.nowProvider()

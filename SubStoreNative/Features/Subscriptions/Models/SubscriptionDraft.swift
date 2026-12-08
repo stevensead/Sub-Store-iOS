@@ -68,6 +68,8 @@ struct SubscriptionDraft: Equatable, Sendable {
   var content = ""
   var passThroughUA = false
   var userAgent = ""
+  var noCache = false
+  var noFlow = false
   var subUserinfo = ""
   var proxy = ""
   var mergeSources = ""
@@ -98,6 +100,8 @@ struct SubscriptionDraft: Equatable, Sendable {
     content = subscription.content ?? ""
     passThroughUA = subscription.passThroughUA == true
     userAgent = subscription.ua ?? ""
+    noCache = subscription.noCache == true
+    noFlow = subscription.noFlow == true
     subUserinfo = subscription.subUserinfo ?? ""
     proxy = subscription.proxy ?? ""
     mergeSources = subscription.mergeSources ?? ""
@@ -125,6 +129,7 @@ struct SubscriptionDraft: Equatable, Sendable {
     icon = collection.icon ?? ""
     isIconColor = collection.isIconColor != false
     iconFit = collection.iconFit?.resourceOverride
+    noFlow = collection.noFlow == true
     subUserinfo = collection.subUserinfo ?? ""
     proxy = collection.proxy ?? ""
     agePublicKey = collection.agePublicKey ?? ""
@@ -197,6 +202,7 @@ struct SubscriptionCreateRequest: Encodable, Sendable {
     try container.encode(draft.content, forKey: .init("content"))
     try container.encode(draft.passThroughUA, forKey: .init("passThroughUA"))
     try container.encode(draft.userAgent, forKey: .init("ua"))
+    try container.encode(draft.noCache, forKey: .init("noCache"))
     try container.encode(draft.mergeSources, forKey: .init("mergeSources"))
     try container.encode(failureMode, forKey: .init("ignoreFailedRemoteSub"))
     try container.encode(
@@ -225,6 +231,7 @@ struct SubscriptionCreateRequest: Encodable, Sendable {
     } else if clearingEmptyValues {
       try container.encodeNil(forKey: .init("iconFit"))
     }
+    try container.encode(draft.noFlow, forKey: .init("noFlow"))
     try container.encode(draft.subUserinfo, forKey: .init("subUserinfo"))
     try container.encode(draft.proxy, forKey: .init("proxy"))
     if !draft.agePublicKey.isEmpty {
@@ -250,6 +257,7 @@ struct SubscriptionPatchRequest: Encodable, Sendable {
     try container.encode(draft.content, forKey: .init("content"))
     try container.encode(draft.passThroughUA, forKey: .init("passThroughUA"))
     try container.encode(draft.userAgent, forKey: .init("ua"))
+    try container.encode(draft.noCache, forKey: .init("noCache"))
     try container.encode(draft.mergeSources, forKey: .init("mergeSources"))
     let failureMode: JSONValue =
       draft.ignoreFailedRemoteSub == "disabled"

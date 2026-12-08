@@ -35,24 +35,34 @@ struct ShareDraft: Equatable, Sendable {
     icon = share.icon ?? ""
     isIconColor = share.isIconColor != false
     iconFit = share.iconFit?.resourceOverride
-    expirationMode = share.effectiveExpirationMode
     token = share.token ?? ""
     agePublicKey = share.agePublicKey ?? ""
     count = share.count.map(String.init) ?? "10"
     usedCount = share.usedCount.map(String.init) ?? "0"
     exactDate = share.expirationDate ?? .now.addingTimeInterval(3 * 86_400)
 
-    if let storedValue = share.expiresValue,
-      let value = Double(storedValue),
-      value > 0,
-      let unit = share.expiresUnit
-    {
-      expiresValue = Self.numberString(value)
-      expiresUnit = unit
-    } else if let parsed = Self.parseDuration(share.expiresIn) {
-      expiresValue = Self.numberString(parsed.value)
-      expiresUnit = parsed.unit
+    if share.isLifetimeExpiration || share.effectiveExpirationMode == .forever {
+      expirationMode = .duration
+      expiresUnit = .lifetime
+    } else {
+      expirationMode = share.effectiveExpirationMode
+      if let storedValue = share.expiresValue,
+        let value = Double(storedValue),
+        value > 0,
+        let unit = share.expiresUnit,
+        unit.dayMultiplier != nil
+      {
+        expiresValue = Self.numberString(value)
+        expiresUnit = unit
+      } else if let parsed = Self.parseDuration(share.expiresIn) {
+        expiresValue = Self.numberString(parsed.value)
+        expiresUnit = parsed.unit
+      }
     }
+  }
+
+  var isLifetimeExpiration: Bool {
+    expirationMode == .duration && expiresUnit == .lifetime
   }
 
   var normalizedSourceName: String {
@@ -80,7 +90,17 @@ struct ShareDraft: Equatable, Sendable {
     case .forever:
       return true
     case .duration:
-      guard let value = Double(expiresValue), value > 0, value.isFinite else { return false }
+      if expiresUnit == .lifetime {
+        return true
+      }
+      guard
+        expiresUnit.dayMultiplier != nil,
+        let value = Double(expiresValue),
+        value > 0,
+        value.isFinite
+      else {
+        return false
+      }
       return true
     case .dateTime:
       return ShareExpirationDateContract.milliseconds(for: exactDate) != nil
@@ -101,8 +121,15 @@ struct ShareDraft: Equatable, Sendable {
   }
 
   var expiresIn: String? {
-    guard expirationMode == .duration, let value = Double(expiresValue) else { return nil }
-    return "\(Self.numberString(value * expiresUnit.dayMultiplier))d"
+    guard
+      expirationMode == .duration,
+      !isLifetimeExpiration,
+      let multiplier = expiresUnit.dayMultiplier,
+      let value = Double(expiresValue)
+    else {
+      return nil
+    }
+    return "\(Self.numberString(value * multiplier))d"
   }
 
   private static func parseDuration(
@@ -123,9 +150,11 @@ struct ShareDraft: Equatable, Sendable {
       return nil
     }
 
-    for unit in [ShareExpirationUnit.year, .season, .month, .day]
-    where days.truncatingRemainder(dividingBy: unit.dayMultiplier) == 0 {
-      return (days / unit.dayMultiplier, unit)
+    for unit in [ShareExpirationUnit.year, .season, .month, .day] {
+      guard let multiplier = unit.dayMultiplier else { continue }
+      if days.truncatingRemainder(dividingBy: multiplier) == 0 {
+        return (days / multiplier, unit)
+      }
     }
     return (days, .day)
   }
@@ -186,17 +215,37 @@ struct ShareCreateRequest: Encodable, Sendable {
 
     switch draft.expirationMode {
     case .forever:
-      options = nil
-    case .duration:
       options = Options(
         mode: "duration",
-        expiresIn: draft.expiresIn,
-        expiresValue: draft.expiresValue,
-        expiresUnit: draft.expiresUnit,
+        expiresIn: nil,
+        expiresValue: nil,
+        expiresUnit: .lifetime,
         exp: nil,
         count: nil,
         usedCount: nil
       )
+    case .duration:
+      if draft.isLifetimeExpiration {
+        options = Options(
+          mode: "duration",
+          expiresIn: nil,
+          expiresValue: nil,
+          expiresUnit: .lifetime,
+          exp: nil,
+          count: nil,
+          usedCount: nil
+        )
+      } else {
+        options = Options(
+          mode: "duration",
+          expiresIn: draft.expiresIn,
+          expiresValue: draft.expiresValue,
+          expiresUnit: draft.expiresUnit,
+          exp: nil,
+          count: nil,
+          usedCount: nil
+        )
+      }
     case .dateTime:
       options = Options(
         mode: "datetime",

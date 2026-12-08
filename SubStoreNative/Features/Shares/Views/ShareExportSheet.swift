@@ -14,6 +14,9 @@ struct ShareExportSheet: View {
   @State private var showsQRCode = false
   @State private var qrTarget: ExportTarget = .universal
   @State private var copyFeedbackTrigger = 0
+  @State private var rawPreview: RawOutputPreview?
+  @State private var loadingPreviewTarget: ExportTarget?
+  @State private var isLoadingFilePreview = false
 
   private var downloadOptions: SubscriptionDownloadOptions {
     preferences.subscriptionDownloadOptions
@@ -48,6 +51,9 @@ struct ShareExportSheet: View {
     .sensoryFeedback(.selection, trigger: copyFeedbackTrigger)
     .overlay(alignment: .bottom) {
       SubStoreToastHost(bottomPadding: 18)
+    }
+    .sheet(item: $rawPreview) { preview in
+      ExportRawOutputSheet(preview: preview)
     }
   }
 
@@ -149,12 +155,13 @@ struct ShareExportSheet: View {
         }
 
         SubStoreFilterChip(
-          "隐藏流量",
+          "不查询流量",
           selected: preferences.exportNoFlow,
           desk: true
         ) {
           preferences.exportNoFlow.toggle()
         }
+        .accessibilityIdentifier("分享导出参数-不查询流量")
       }
     }
     .scrollIndicators(.hidden)
@@ -207,24 +214,58 @@ struct ShareExportSheet: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier("分享导出目标-\(target.displayName)")
 
-      if target.supportsAppImport {
+      // 固定右侧双槽位对齐：第 1 槽恒为原文预览，第 2 槽为一键导入或等宽占位，消除纵向错位。
+      HStack(spacing: 8) {
         Button {
-          openInClientApp(target)
+          Task { await openRawPreview(for: target) }
         } label: {
-          Image(systemName: "arrow.up.forward.app")
-            .font(SubStoreTypography.icon(15, .medium))
-            .foregroundStyle(SubStorePalette.primaryInk)
-            .frame(width: 34, height: 34)
-            .background(SubStorePalette.primaryBg, in: Circle())
-            .frame(
-              width: SubStoreMetrics.Size.minHitTarget,
-              height: SubStoreMetrics.Size.minHitTarget
-            )
-            .contentShape(Rectangle())
+          Group {
+            if loadingPreviewTarget == target {
+              ProgressView()
+                .controlSize(.small)
+            } else {
+              Image(systemName: "doc.text.magnifyingglass")
+                .font(SubStoreTypography.icon(15, .medium))
+                .foregroundStyle(SubStorePalette.ink2)
+            }
+          }
+          .frame(width: 34, height: 34)
+          .background(SubStorePalette.subtle, in: Circle())
+          .frame(
+            width: SubStoreMetrics.Size.minHitTarget,
+            height: SubStoreMetrics.Size.minHitTarget
+          )
+          .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .padding(-5)
-        .accessibilityLabel("在 \(target.displayName) 中打开")
+        .disabled(loadingPreviewTarget != nil || isLoadingFilePreview)
+        .accessibilityLabel("预览 \(target.displayName) 原文")
+        .accessibilityIdentifier("分享预览原文-\(target.displayName)")
+
+        if target.supportsAppImport {
+          Button {
+            openInClientApp(target)
+          } label: {
+            Image(systemName: "arrow.up.forward.app")
+              .font(SubStoreTypography.icon(15, .medium))
+              .foregroundStyle(SubStorePalette.primaryInk)
+              .frame(width: 34, height: 34)
+              .background(SubStorePalette.primaryBg, in: Circle())
+              .frame(
+                width: SubStoreMetrics.Size.minHitTarget,
+                height: SubStoreMetrics.Size.minHitTarget
+              )
+              .contentShape(Rectangle())
+          }
+          .buttonStyle(.plain)
+          .padding(-5)
+          .accessibilityLabel("在 \(target.displayName) 中打开")
+        } else {
+          Color.clear
+            .frame(width: 34, height: 34)
+            .accessibilityHidden(true)
+        }
       }
     }
     .padding(.horizontal, SubStoreMetrics.Spacing.formCardInnerHorizontal)
@@ -278,6 +319,25 @@ struct ShareExportSheet: View {
             }
             .buttonStyle(.primary(.regular, fill: true))
           }
+
+          Button {
+            Task {
+              await openRawPreview(for: share.type == .file ? .universal : qrTarget)
+            }
+          } label: {
+            if isLoadingFilePreview || loadingPreviewTarget == (share.type == .file ? .universal : qrTarget) {
+              HStack(spacing: 6) {
+                ProgressView()
+                  .controlSize(.small)
+                Text("正在拉取原文…")
+              }
+            } else {
+              Label("预览原文", systemImage: "doc.text.magnifyingglass")
+            }
+          }
+          .buttonStyle(.secondary(.regular, fill: true))
+          .disabled(loadingPreviewTarget != nil || isLoadingFilePreview)
+          .accessibilityIdentifier("分享二维码预览原文")
         }
         .padding(16)
         .frame(maxWidth: .infinity)
@@ -335,5 +395,37 @@ struct ShareExportSheet: View {
       )
     else { return }
     openURL(appURL)
+  }
+
+  private func openRawPreview(for target: ExportTarget) async {
+    if share.type == .file {
+      isLoadingFilePreview = true
+    } else {
+      loadingPreviewTarget = target
+    }
+    defer {
+      isLoadingFilePreview = false
+      loadingPreviewTarget = nil
+    }
+    do {
+      let content = try await store.fetchExportPreview(
+        for: share,
+        target: share.type == .file ? .universal : target,
+        options: downloadOptions
+      )
+      let title =
+        share.type == .file
+        ? share.displayTitle
+        : "\(share.displayTitle) · \(target.displayName)"
+      rawPreview = RawOutputPreview(title: title, content: content)
+    } catch is CancellationError {
+      return
+    } catch {
+      notifications.show(
+        title: "拉取原文失败：\(error.localizedDescription)",
+        kind: .error,
+        channel: "shares.export"
+      )
+    }
   }
 }

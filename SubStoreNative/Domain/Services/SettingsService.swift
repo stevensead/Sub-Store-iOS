@@ -32,13 +32,19 @@ struct SettingsService: Sendable {
     baseURL: URL
   ) async throws {
     var query = [URLQueryItem(name: "action", value: action.rawValue)]
-    if !keep.isEmpty {
-      query.append(URLQueryItem(name: "keep", value: keep.joined(separator: ",")))
+    let resolvedKeep: [String]
+    if action == .download, keep.isEmpty, let tokenStrategy, tokenStrategy != .ask {
+      resolvedKeep = Self.downloadKeepKeys(for: tokenStrategy)
+    } else {
+      resolvedKeep = keep
     }
-    if let encode {
+    if !resolvedKeep.isEmpty {
+      query.append(URLQueryItem(name: "keep", value: resolvedKeep.joined(separator: ",")))
+    }
+    if action == .upload, let encode {
       query.append(URLQueryItem(name: "encode", value: encode.rawValue))
     }
-    if let tokenStrategy, tokenStrategy != .ask {
+    if action == .download, let tokenStrategy, tokenStrategy != .ask {
       query.append(URLQueryItem(name: "tokenStrategy", value: tokenStrategy.rawValue))
     }
     _ = try await client.send(
@@ -50,6 +56,17 @@ struct SettingsService: Sendable {
       ),
       baseURL: baseURL
     )
+  }
+
+  static func downloadKeepKeys(for tokenStrategy: GistDownloadTokenStrategy) -> [String] {
+    switch tokenStrategy {
+    case .keep:
+      ["settings.gistDownloadTokenStrategy", "settings.gistToken"]
+    case .overwrite:
+      ["settings.gistDownloadTokenStrategy"]
+    case .ask:
+      []
+    }
   }
 
   func downloadStorage(baseURL: URL) async throws -> DownloadedFile {

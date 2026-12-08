@@ -71,11 +71,30 @@ struct SubStoreConfirmSheet: View {
     case ternary(primary: Action, destructive: Action, cancelTitle: LocalizedStringKey = "取消")
   }
 
+  /// 可选附加勾选行（例如 Gist 下载确认弹窗中的「不再询问」）。
+  @MainActor
+  struct OptionToggle {
+    let title: LocalizedStringKey
+    let isOn: Binding<Bool>
+    let accessibilityIdentifier: String?
+
+    init(
+      title: LocalizedStringKey,
+      isOn: Binding<Bool>,
+      accessibilityIdentifier: String? = nil
+    ) {
+      self.title = title
+      self.isOn = isOn
+      self.accessibilityIdentifier = accessibilityIdentifier
+    }
+  }
+
   let tone: Tone
   let headingIcon: String
   let title: LocalizedStringKey
   let subject: Subject?
   let reason: LocalizedStringKey?
+  let optionToggle: OptionToggle?
   let isIrreversible: Bool
   let layout: Layout
   let onCancel: (@MainActor () -> Void)?
@@ -105,6 +124,7 @@ struct SubStoreConfirmSheet: View {
     title: LocalizedStringKey,
     subject: Subject? = nil,
     reason: LocalizedStringKey? = nil,
+    optionToggle: OptionToggle? = nil,
     isIrreversible: Bool = true,
     layout: Layout,
     onCancel: (@MainActor () -> Void)? = nil
@@ -114,6 +134,7 @@ struct SubStoreConfirmSheet: View {
     self.title = title
     self.subject = subject
     self.reason = reason
+    self.optionToggle = optionToggle
     self.isIrreversible = isIrreversible
     self.layout = layout
     self.onCancel = onCancel
@@ -129,6 +150,10 @@ struct SubStoreConfirmSheet: View {
 
       if let reason {
         reasonStrip(reason)
+      }
+
+      if let optionToggle {
+        optionToggleRow(optionToggle)
       }
 
       answerButtons
@@ -273,6 +298,38 @@ struct SubStoreConfirmSheet: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
     .fixedSize(horizontal: false, vertical: true)
+  }
+
+  // MARK: - 3.5 可选附加勾选行
+
+  private func optionToggleRow(_ option: OptionToggle) -> some View {
+    let toggleButton = Button {
+      option.isOn.wrappedValue.toggle()
+    } label: {
+      HStack(spacing: 10) {
+        Image(systemName: option.isOn.wrappedValue ? "checkmark.square.fill" : "square")
+          .font(SubStoreTypography.icon(18, .medium))
+          .foregroundStyle(option.isOn.wrappedValue ? SubStorePalette.control : SubStorePalette.ink3)
+        Text(option.title)
+          .font(SubStoreTypography.facts)
+          .foregroundStyle(SubStorePalette.ink2)
+          .fixedSize(horizontal: false, vertical: true)
+          .frame(maxWidth: .infinity, alignment: .leading)
+      }
+      .padding(.vertical, 6)
+      .frame(minHeight: SubStoreMetrics.Size.minHitTarget)
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityAddTraits(option.isOn.wrappedValue ? .isSelected : [])
+
+    return Group {
+      if let id = option.accessibilityIdentifier {
+        toggleButton.accessibilityIdentifier(id)
+      } else {
+        toggleButton
+      }
+    }
   }
 
   // MARK: - 4. AnswerButtons 动作按钮区

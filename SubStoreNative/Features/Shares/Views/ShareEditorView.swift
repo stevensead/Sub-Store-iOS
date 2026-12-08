@@ -29,7 +29,7 @@ struct ShareEditorView: View {
   @State private var showsAgeKeyHelper = false
   @State private var showsSourcePicker = false
   @State private var showsExpirationDatePicker = false
-  @State private var dateTimeCompatibilityError: String?
+  @State private var compatibilityAlert: CompatibilityAlert?
   @State private var copyFeedbackTrigger = 0
 
   var body: some View {
@@ -135,15 +135,15 @@ struct ShareEditorView: View {
       }
     }
     .alert(
-      "无法使用按日期时间失效",
+      compatibilityAlert?.title ?? "",
       isPresented: Binding(
-        get: { dateTimeCompatibilityError != nil },
-        set: { if !$0 { dateTimeCompatibilityError = nil } }
+        get: { compatibilityAlert != nil },
+        set: { if !$0 { compatibilityAlert = nil } }
       )
     ) {
       Button("好", role: .cancel) {}
     } message: {
-      Text(dateTimeCompatibilityError ?? "")
+      Text(compatibilityAlert?.message ?? "")
     }
   }
 
@@ -219,37 +219,40 @@ struct ShareEditorView: View {
     }
   }
 
-  // MARK: - 3 种失效模式（时长含永久 / 精确日期时间 / 次数）
+  // MARK: - 3 种失效模式（按时长含长期有效 / 按日期时间 / 按次数）
 
   private var expirationSection: some View {
     Section {
       Picker("失效方式", selection: $draft.expirationMode) {
         ForEach(ShareExpirationMode.editorCases, id: \.self) { mode in
-          Text(mode.title).tag(mode)
+          Text(LocalizedStringKey(mode.title)).tag(mode)
         }
       }
       .accessibilityIdentifier("分享 失效方式")
 
       switch draft.expirationMode {
       case .forever:
-        LabeledContent("有效期", value: "永不过期")
+        LabeledContent("有效期", value: String(localized: "长期有效"))
       case .duration:
-        HStack {
-          Text("有效时长")
-            .foregroundStyle(SubStorePalette.ink)
-          Spacer()
-          TextField("例如 30", text: $draft.expiresValue)
-            .keyboardType(.decimalPad)
-            .multilineTextAlignment(.trailing)
-            .monospacedDigit()
-            .frame(maxWidth: 120)
-            .accessibilityIdentifier("分享有效时长")
+        if !draft.isLifetimeExpiration {
+          HStack {
+            Text("有效时长")
+              .foregroundStyle(SubStorePalette.ink)
+            Spacer()
+            TextField("例如 30", text: $draft.expiresValue)
+              .keyboardType(.decimalPad)
+              .multilineTextAlignment(.trailing)
+              .monospacedDigit()
+              .frame(maxWidth: 120)
+              .accessibilityIdentifier("分享有效时长")
+          }
         }
         Picker("时长单位", selection: $draft.expiresUnit) {
           ForEach(ShareExpirationUnit.allCases) { unit in
-            Text(unit.title).tag(unit)
+            Text(LocalizedStringKey(unit.title)).tag(unit)
           }
         }
+        .accessibilityIdentifier("分享时长单位")
       case .dateTime:
         Button {
           showsExpirationDatePicker = true
@@ -633,15 +636,48 @@ struct ShareEditorView: View {
       do {
         let environment = try await appState.refreshEnvironment()
         guard ShareExpirationDateContract.supportsBackendVersion(environment.version) else {
-          dateTimeCompatibilityError =
-            "当前后端版本为 \(environment.version ?? "未知")，"
-            + "按日期时间失效需要 \(ShareExpirationDateContract.minimumBackendVersion) 或更高版本。"
+          selectedTab = .general
+          compatibilityAlert = CompatibilityAlert(
+            title: String(localized: "无法使用按日期时间失效"),
+            message: String(
+              localized:
+                "当前后端版本为 \(environment.version ?? String(localized: "未知"))，按日期时间失效需要 \(ShareExpirationDateContract.minimumBackendVersion) 或更高版本。"
+            )
+          )
           return
         }
       } catch is CancellationError {
         return
       } catch {
-        dateTimeCompatibilityError = "无法刷新后端版本，请检查连接后重试。"
+        selectedTab = .general
+        compatibilityAlert = CompatibilityAlert(
+          title: String(localized: "无法使用按日期时间失效"),
+          message: String(localized: "无法刷新后端版本，请检查连接后重试。")
+        )
+        return
+      }
+    } else if draft.isLifetimeExpiration || draft.expirationMode == .forever {
+      do {
+        let environment = try await appState.refreshEnvironment()
+        guard ShareExpirationDateContract.supportsLifetimeBackendVersion(environment.version) else {
+          selectedTab = .general
+          compatibilityAlert = CompatibilityAlert(
+            title: String(localized: "当前后端暂不支持长期有效"),
+            message: String(
+              localized:
+                "检测到后端版本为 \(environment.version ?? String(localized: "未知"))，需要升级到 \(ShareExpirationDateContract.minimumLifetimeBackendVersion) 或更高版本后，才能保存长期有效的分享。"
+            )
+          )
+          return
+        }
+      } catch is CancellationError {
+        return
+      } catch {
+        selectedTab = .general
+        compatibilityAlert = CompatibilityAlert(
+          title: String(localized: "暂时无法验证后端版本"),
+          message: String(localized: "请检查当前后端连接是否正常，然后重试保存长期有效的分享。")
+        )
         return
       }
     }
@@ -663,4 +699,9 @@ struct ShareEditorView: View {
       for: nil
     )
   }
+}
+
+private struct CompatibilityAlert: Equatable {
+  let title: String
+  let message: String
 }

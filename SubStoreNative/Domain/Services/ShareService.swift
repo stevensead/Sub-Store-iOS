@@ -66,4 +66,27 @@ struct ShareService: Sendable {
       baseURL: baseURL
     )
   }
+
+  /// 拉取公开分享链接对应的原始导出内容（供分享导出面板的「预览原文」使用）。
+  func download(
+    share: ShareRecord,
+    target: ExportTarget = .universal,
+    options: SubscriptionDownloadOptions = .init(),
+    publicBaseURL: URL
+  ) async throws -> DownloadedFile {
+    guard let token = share.token, !token.isEmpty else {
+      throw NetworkError.invalidResponse
+    }
+    var queryItems = [URLQueryItem(name: "token", value: token)]
+    if share.type != .file {
+      queryItems.append(contentsOf: options.queryItems(for: target))
+    }
+    return try await client.send(
+      .downloadedFile(
+        pathSegments: ["share", share.type.rawValue, share.name],
+        queryItems: queryItems
+      ),
+      baseURL: publicBaseURL
+    )
+  }
 }

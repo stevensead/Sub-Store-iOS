@@ -372,6 +372,141 @@ struct SubscriptionServiceTests {
         == [URLQueryItem(name: "lang", value: "zh-CN")]
     )
   }
+
+  @Test
+  func 单条与组合订阅完整读写noFlow和noCache字段() throws {
+    let subJSON = Data(
+      """
+      {
+        "name":"RemoteNoFlow",
+        "source":"remote",
+        "url":"https://example.com/sub",
+        "noFlow":true,
+        "noCache":true,
+        "process":[]
+      }
+      """.utf8
+    )
+    let sub = try JSONDecoder().decode(Subscription.self, from: subJSON)
+    #expect(sub.noFlow == true)
+    #expect(sub.noCache == true)
+    #expect(!sub.supportsRemoteFlowQuery)
+
+    let subDraft = SubscriptionDraft(subscription: sub)
+    #expect(subDraft.noFlow)
+    #expect(subDraft.noCache)
+
+    let createData = try JSONEncoder().encode(SubscriptionCreateRequest(draft: subDraft))
+    let createObj = try #require(JSONSerialization.jsonObject(with: createData) as? [String: Any])
+    #expect(createObj["noFlow"] as? Bool == true)
+    #expect(createObj["noCache"] as? Bool == true)
+
+    let patchData = try JSONEncoder().encode(SubscriptionPatchRequest(draft: subDraft))
+    let patchObj = try #require(JSONSerialization.jsonObject(with: patchData) as? [String: Any])
+    #expect(patchObj["noFlow"] as? Bool == true)
+    #expect(patchObj["noCache"] as? Bool == true)
+
+    let colJSON = Data(
+      """
+      {
+        "name":"ColNoFlow",
+        "subscriptions":["RemoteNoFlow"],
+        "noFlow":true,
+        "process":[]
+      }
+      """.utf8
+    )
+    let col = try JSONDecoder().decode(Collection.self, from: colJSON)
+    #expect(col.noFlow == true)
+
+    let colDraft = SubscriptionDraft(collection: col)
+    #expect(colDraft.noFlow)
+
+    let colCreateData = try JSONEncoder().encode(CollectionCreateRequest(draft: colDraft))
+    let colCreateObj = try #require(
+      JSONSerialization.jsonObject(with: colCreateData) as? [String: Any]
+    )
+    #expect(colCreateObj["noFlow"] as? Bool == true)
+
+    let colPatchData = try JSONEncoder().encode(CollectionPatchRequest(draft: colDraft))
+    let colPatchObj = try #require(
+      JSONSerialization.jsonObject(with: colPatchData) as? [String: Any]
+    )
+    #expect(colPatchObj["noFlow"] as? Bool == true)
+  }
+
+  @Test
+  @MainActor
+  func 流量调度跳过noFlow订阅并支持本地合并远程订阅() async throws {
+    let client = ContractAPIClient(
+      responsesByPath: [
+        "api/subs": """
+        {"status":"success","data":[
+          {"name":"RemoteNormal","source":"remote","url":"https://example.com/1","process":[]},
+          {"name":"RemoteNoFlow","source":"remote","url":"https://example.com/2","noFlow":true,"process":[]},
+          {"name":"LocalPure","source":"local","content":"ss://a","process":[]},
+          {"name":"LocalMerge","source":"local","mergeSources":"remoteFirst","url":"https://example.com/3","process":[]},
+          {"name":"LocalMergeNoFlow","source":"local","mergeSources":"localFirst","url":"https://example.com/4","noFlow":true,"process":[]}
+        ]}
+        """,
+        "api/collections": #"{"status":"success","data":[]}"#,
+        "api/sub/flow/RemoteNormal": """
+        {"status":"success","data":{"total":1000,"usage":{"upload":10,"download":20}}}
+        """,
+        "api/sub/flow/LocalMerge": """
+        {"status":"success","data":{"total":2000,"usage":{"upload":30,"download":40}}}
+        """,
+      ]
+    )
+    let baseURL = try #require(URL(string: "https://example.com"))
+    let store = SubscriptionsStore()
+    store.configure(client: client, baseURL: baseURL)
+
+    await store.load(force: true)
+    // 等待异步流量泵执行完毕
+    try await Task.sleep(for: .milliseconds(120))
+
+    store.requestFlowIfNeeded(for: "RemoteNoFlow", force: true)
+    store.requestFlowIfNeeded(for: "LocalMergeNoFlow", force: true)
+    store.requestFlowIfNeeded(for: "LocalPure", force: true)
+    await store.refreshFlow(name: "RemoteNoFlow")
+    store.refreshAllFlows()
+    try await Task.sleep(for: .milliseconds(120))
+
+    let flowPaths = (await client.recordedPaths()).filter { $0.prefix(3) == ["api", "sub", "flow"] }
+    let queriedNames = Set(flowPaths.compactMap(\.last))
+
+    #expect(queriedNames == ["RemoteNormal", "LocalMerge"])
+    #expect(!queriedNames.contains("RemoteNoFlow"))
+    #expect(!queriedNames.contains("LocalMergeNoFlow"))
+    #expect(!queriedNames.contains("LocalPure"))
+    #expect(store.flowStates["RemoteNoFlow"] == nil)
+    #expect(store.flowStates["LocalMergeNoFlow"] == nil)
+  }
+
+  @Test
+  @MainActor
+  func 原始JSON导出使用规范化且已清洗的兜底文件名() async throws {
+    let client = ContractAPIClient(
+      responsesByPath: [
+        "api/sub/香港:主线/1": #"{"name":"香港:主线/1"}"#,
+        "api/collection/日常/组合": #"{"name":"日常/组合"}"#,
+      ]
+    )
+    let baseURL = try #require(URL(string: "https://example.com"))
+    let store = SubscriptionsStore()
+    store.configure(client: client, baseURL: baseURL)
+
+    let subURL = try #require(
+      await store.export(kind: .subscription, name: "香港:主线/1", processed: false)
+    )
+    let colURL = try #require(
+      await store.export(kind: .collection, name: "日常/组合", processed: false)
+    )
+
+    #expect(subURL.lastPathComponent == "sub-store_sub_香港-主线-1.json")
+    #expect(colURL.lastPathComponent == "sub-store_collection_日常-组合.json")
+  }
 }
 
 private actor ContractAPIClient: APIClient {

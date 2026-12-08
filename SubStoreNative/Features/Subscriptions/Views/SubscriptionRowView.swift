@@ -60,14 +60,19 @@ struct SubscriptionRowView: View, Equatable {
     self.fallbackSystemImage = subscription.source == .remote ? "link" : "doc.plaintext"
     self.tags = orderedUniqueTags([subscription.tag ?? []])
     let trimmedRemark = subscription.remark?.trimmingCharacters(in: .whitespacesAndNewlines)
-    if let trimmedRemark, !trimmedRemark.isEmpty {
-      self.fallbackCaption = trimmedRemark
-    } else if subscription.source == .local {
-      self.fallbackCaption = "本地订阅"
+    if subscription.noFlow == true {
+      self.fallbackCaption = String(localized: "不查询流量")
+      self.flowKey = nil
     } else {
-      self.fallbackCaption = subscription.name
+      if let trimmedRemark, !trimmedRemark.isEmpty {
+        self.fallbackCaption = trimmedRemark
+      } else if !subscription.supportsRemoteFlowQuery {
+        self.fallbackCaption = String(localized: "本地订阅")
+      } else {
+        self.fallbackCaption = subscription.name
+      }
+      self.flowKey = subscription.supportsRemoteFlowQuery ? subscription.name : nil
     }
-    self.flowKey = subscription.source == .remote ? subscription.name : nil
     self.flowStates = flowStates
     self.isPreviewing = isPreviewing
     self.isSelectionMode = isSelectionMode
@@ -102,7 +107,10 @@ struct SubscriptionRowView: View, Equatable {
     self.fallbackCaption =
       (trimmedRemark?.isEmpty == false ? trimmedRemark : nil)
       ?? "\(collection.subscriptions.count) 条关联订阅"
-    self.flowKey = collection.firstSubFlow != false ? collection.subscriptions.first : nil
+    self.flowKey =
+      (collection.noFlow != true && collection.firstSubFlow != false)
+      ? collection.subscriptions.first
+      : nil
     self.flowStates = flowStates
     self.isPreviewing = isPreviewing
     self.isSelectionMode = isSelectionMode

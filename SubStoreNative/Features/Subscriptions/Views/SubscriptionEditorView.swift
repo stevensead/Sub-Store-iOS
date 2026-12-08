@@ -500,12 +500,20 @@ struct SubscriptionEditorView: View {
             Text("远程优先").tag("remoteFirst")
           }
 
+          if draft.source == .remote
+            || ["localFirst", "remoteFirst"].contains(draft.mergeSources)
+          {
+            Toggle("禁用远程缓存", isOn: $draft.noCache)
+          }
+
           Picker("远程失败策略", selection: $draft.ignoreFailedRemoteSub) {
             Text("严格报错").tag("disabled")
             Text("静默忽略").tag("quiet")
             Text("使用缓存").tag("cache")
           }
         }
+
+        Toggle("不查询订阅流量信息", isOn: $draft.noFlow)
 
         TextField("自定义流量信息（subUserinfo）", text: $draft.subUserinfo, axis: .vertical)
           .lineLimit(1...3)
@@ -630,6 +638,8 @@ struct SubscriptionEditorView: View {
     value.passThroughUA
       || !value.userAgent.isEmpty
       || !value.mergeSources.isEmpty
+      || value.noCache
+      || value.noFlow
       || !value.subUserinfo.isEmpty
       || !value.proxy.isEmpty
       || !value.agePublicKey.isEmpty

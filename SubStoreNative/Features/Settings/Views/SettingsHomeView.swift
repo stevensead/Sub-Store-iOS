@@ -25,6 +25,7 @@ struct SettingsHomeView: View {
   @State private var sharedFile: SettingsSharedFile?
   @State private var showsImporter = false
   @State private var confirmSheet: SettingsConfirmSheet?
+  @State private var rememberDownloadTokenStrategy = false
   @State private var pushedRoute: SettingsRoute?
   @State private var showsAgeHelper = false
   @State private var showsIconLibrary = false
@@ -98,7 +99,12 @@ struct SettingsHomeView: View {
             name: store.draft.githubUser.nilIfEmpty ?? "云端 Gist 备份",
             meta: "Gist Token 覆盖策略"
           ),
-          reason: "使用远程 Token 会覆盖当前后端保存的 Token；保留本地 Token 仅同步配置数据。",
+          reason: "使用远程 Token 会覆盖当前后端保存的 Token；保留本地 Token 仅同步配置数据（需要后端 >= 2.19.83）。",
+          optionToggle: SubStoreConfirmSheet.OptionToggle(
+            title: "不再询问（可在 GitHub 配置中修改）",
+            isOn: $rememberDownloadTokenStrategy,
+            accessibilityIdentifier: "Gist下载Token策略不再询问"
+          ),
           isIrreversible: false,
           layout: .ternary(
             primary: SubStoreConfirmSheet.Action(
@@ -106,8 +112,13 @@ struct SettingsHomeView: View {
               systemImage: "checkmark.shield",
               kind: .primary
             ) {
+              let remember = rememberDownloadTokenStrategy
               Task {
-                await store.syncGist(action: .download, tokenStrategy: .keep)
+                await store.syncGist(
+                  action: .download,
+                  tokenStrategy: .keep,
+                  rememberStrategy: remember
+                )
                 syncBus.notifyAllChanged()
               }
             },
@@ -116,8 +127,13 @@ struct SettingsHomeView: View {
               systemImage: "arrow.triangle.2.circlepath",
               kind: .danger
             ) {
+              let remember = rememberDownloadTokenStrategy
               Task {
-                await store.syncGist(action: .download, tokenStrategy: .overwrite)
+                await store.syncGist(
+                  action: .download,
+                  tokenStrategy: .overwrite,
+                  rememberStrategy: remember
+                )
                 syncBus.notifyAllChanged()
               }
             },
@@ -327,6 +343,7 @@ struct SettingsHomeView: View {
 
             Button {
               if store.draft.gistDownloadTokenStrategy == .ask {
+                rememberDownloadTokenStrategy = false
                 confirmSheet = .tokenStrategy
               } else {
                 Task {

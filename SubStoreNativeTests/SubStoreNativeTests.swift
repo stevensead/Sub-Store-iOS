@@ -93,6 +93,36 @@ struct SubStoreNativeTests {
       )
         == "The copyright and license of each upstream project in Sub-Store belongs to its author."
     )
+    #expect(englishBundle.localizedString(forKey: "长期有效", value: nil, table: nil) == "Lifetime")
+    #expect(russianBundle.localizedString(forKey: "长期有效", value: nil, table: nil) == "Бессрочно")
+    #expect(
+      englishBundle.localizedString(forKey: "不查询订阅流量信息", value: nil, table: nil)
+        == "Do not query subscription traffic info"
+    )
+    #expect(
+      russianBundle.localizedString(forKey: "不查询订阅流量信息", value: nil, table: nil)
+        == "Не запрашивать информацию о трафике"
+    )
+    #expect(
+      englishBundle.localizedString(forKey: "禁用远程缓存", value: nil, table: nil)
+        == "Disable Remote Cache"
+    )
+    #expect(
+      russianBundle.localizedString(forKey: "禁用远程缓存", value: nil, table: nil)
+        == "Отключить удалённый кэш"
+    )
+    #expect(
+      englishBundle.localizedString(
+        forKey: "不再询问（可在 GitHub 配置中修改）", value: nil, table: nil
+      )
+        == "Don't ask again (GitHub settings)"
+    )
+    #expect(
+      russianBundle.localizedString(
+        forKey: "不再询问（可在 GitHub 配置中修改）", value: nil, table: nil
+      )
+        == "Не спрашивать (настройки GitHub)"
+    )
   }
 
   @Test

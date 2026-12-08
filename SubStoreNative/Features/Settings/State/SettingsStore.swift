@@ -183,7 +183,8 @@ final class SettingsStore {
 
   func syncGist(
     action: GistSyncAction,
-    tokenStrategy: GistDownloadTokenStrategy? = nil
+    tokenStrategy: GistDownloadTokenStrategy? = nil,
+    rememberStrategy: Bool = false
   ) async {
     guard !draft.gistToken.isEmpty else {
       writeState = .failed("请先配置 Gist Token")
@@ -199,10 +200,38 @@ final class SettingsStore {
       return
     }
     do {
+      if action == .download,
+        rememberStrategy,
+        let strategy = tokenStrategy,
+        strategy != .ask
+      {
+        settings = try await service.update(
+          ["gistDownloadTokenStrategy": .string(strategy.rawValue)],
+          baseURL: baseURL
+        )
+        draft = SettingsDraft(settings: settings)
+        try persistSecrets()
+      }
+
+      let keep: [String]
+      let encode: GistUploadMode?
+      let effectiveStrategy: GistDownloadTokenStrategy?
+      switch action {
+      case .upload:
+        keep = []
+        encode = draft.gistUpload
+        effectiveStrategy = nil
+      case .download:
+        effectiveStrategy = tokenStrategy
+        keep = tokenStrategy.map(SettingsService.downloadKeepKeys(for:)) ?? []
+        encode = nil
+      }
+
       try await service.syncGist(
         action: action,
-        encode: draft.gistUpload,
-        tokenStrategy: tokenStrategy,
+        keep: keep,
+        encode: encode,
+        tokenStrategy: effectiveStrategy,
         baseURL: baseURL
       )
       await load(force: true)
@@ -219,8 +248,9 @@ final class SettingsStore {
         throw SettingsStoreError.missingConnection
       }
       let file = try await service.downloadStorage(baseURL: baseURL)
-      let filename = sanitizedFilename(
-        file.suggestedFilename ?? "sub-store-backup-\(timestamp).json"
+      let filename = ExportFilenameSanitizer.sanitized(
+        file.suggestedFilename ?? "sub-store-backup-\(timestamp).json",
+        fallback: "sub-store-backup.json"
       )
       let url = FileManager.default.temporaryDirectory.appending(path: filename)
       try file.data.write(to: url, options: .atomic)
@@ -394,15 +424,6 @@ final class SettingsStore {
       return false
     }
     return true
-  }
-
-  private func sanitizedFilename(_ name: String) -> String {
-    let safe = name.replacingOccurrences(
-      of: #"[/\\:\u{0000}-\u{001F}]"#,
-      with: "-",
-      options: .regularExpression
-    )
-    return safe.isEmpty ? "sub-store-backup.json" : safe
   }
 
   private var timestamp: String {

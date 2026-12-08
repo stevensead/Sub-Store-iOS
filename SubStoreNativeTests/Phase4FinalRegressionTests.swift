@@ -175,7 +175,7 @@ struct Phase4FinalRegressionTests {
       #expect(queryMap["token"] == "TOK-14")
       #expect(queryMap["includeUnsupportedProxy"] == "1")
       #expect(queryMap["prettyYaml"] == "1")
-      #expect(queryMap["noFlow"] == "1")
+      #expect(queryMap["noFlow"] == "true")
       if let expectedTarget = target.targetQueryValue {
         #expect(queryMap["target"] == expectedTarget)
       } else {

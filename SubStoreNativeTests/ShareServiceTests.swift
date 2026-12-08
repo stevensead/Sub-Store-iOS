@@ -12,15 +12,32 @@ struct ShareServiceTests {
     draft.token = "自定义 token"
     draft.agePublicKey = "age1public"
 
-    draft.expirationMode = .forever
+    draft.expirationMode = .duration
+    draft.expiresUnit = .lifetime
+    draft.expiresValue = ""
+    #expect(draft.isLifetimeExpiration)
+    #expect(draft.isValid)
     var object = try encodedObject(draft)
-    #expect(object["options"] == nil)
+    var options = try #require(object["options"] as? [String: Any])
+    #expect(options["mode"] as? String == "duration")
+    #expect(options["expiresUnit"] as? String == "lifetime")
+    #expect(options["expiresIn"] == nil)
+    #expect(options["expiresValue"] == nil)
+
+    // 历史 .forever 编程态统一走标准 lifetime 契约
+    draft.expirationMode = .forever
+    object = try encodedObject(draft)
+    options = try #require(object["options"] as? [String: Any])
+    #expect(options["mode"] as? String == "duration")
+    #expect(options["expiresUnit"] as? String == "lifetime")
+    #expect(options["expiresIn"] == nil)
+    #expect(options["expiresValue"] == nil)
 
     draft.expirationMode = .duration
     draft.expiresValue = "2"
     draft.expiresUnit = .month
     object = try encodedObject(draft)
-    var options = try #require(object["options"] as? [String: Any])
+    options = try #require(object["options"] as? [String: Any])
     #expect(options["mode"] as? String == "duration")
     #expect(options["expiresIn"] as? String == "60d")
     #expect(options["expiresValue"] as? String == "2")
@@ -66,6 +83,80 @@ struct ShareServiceTests {
     #expect(ShareExpirationDateContract.supportsBackendVersion("Sub-Store 2.23"))
     #expect(!ShareExpirationDateContract.supportsBackendVersion("2.22.5"))
     #expect(!ShareExpirationDateContract.supportsBackendVersion(nil))
+
+    #expect(ShareExpirationDateContract.minimumLifetimeBackendVersion == "2.42.5")
+    #expect(ShareExpirationDateContract.supportsLifetimeBackendVersion("2.42.5"))
+    #expect(ShareExpirationDateContract.supportsLifetimeBackendVersion("v2.42.5"))
+    #expect(ShareExpirationDateContract.supportsLifetimeBackendVersion("2.43.0"))
+    #expect(!ShareExpirationDateContract.supportsLifetimeBackendVersion("2.42.4"))
+    #expect(!ShareExpirationDateContract.supportsLifetimeBackendVersion("2.41.9"))
+    #expect(!ShareExpirationDateContract.supportsLifetimeBackendVersion(nil))
+  }
+
+  @Test
+  func 长期有效分享与未知时长单位解码容错且历史永不过期平滑映射() throws {
+    let data = Data(
+      """
+      [
+        {
+          "type":"sub",
+          "name":"LifetimeSub",
+          "token":"LIFE-1",
+          "mode":"duration",
+          "expiresUnit":"lifetime"
+        },
+        {
+          "type":"col",
+          "name":"LegacyForever",
+          "token":"FOREVER-1"
+        },
+        {
+          "type":"sub",
+          "name":"FutureUnitSub",
+          "token":"FUTURE-1",
+          "mode":"duration",
+          "expiresUnit":"decade",
+          "expiresIn":"3650d"
+        }
+      ]
+      """.utf8
+    )
+
+    let shares = try JSONDecoder().decode([ShareRecord].self, from: data)
+    #expect(shares.count == 3)
+
+    let lifetime = shares[0]
+    #expect(lifetime.isLifetimeExpiration)
+    #expect(!lifetime.isExpired)
+    #expect(lifetime.expirationStatus == .valid)
+    #expect(lifetime.expirationSummary == String(localized: "长期有效"))
+
+    let lifetimeDraft = ShareDraft(share: lifetime)
+    #expect(lifetimeDraft.expirationMode == .duration)
+    #expect(lifetimeDraft.expiresUnit == .lifetime)
+    #expect(lifetimeDraft.isLifetimeExpiration)
+    #expect(lifetimeDraft.isValid)
+    #expect(lifetimeDraft.expiresIn == nil)
+
+    // 历史无 mode/exp 分享平滑映射为 duration + lifetime，避免编辑保存丢体验
+    let legacy = shares[1]
+    #expect(!legacy.isLifetimeExpiration)
+    #expect(!legacy.isExpired)
+    #expect(legacy.effectiveExpirationMode == .forever)
+    let legacyDraft = ShareDraft(share: legacy)
+    #expect(legacyDraft.expirationMode == .duration)
+    #expect(legacyDraft.expiresUnit == .lifetime)
+    #expect(legacyDraft.isLifetimeExpiration)
+    #expect(legacyDraft.isValid)
+
+    // 未来未知 expiresUnit 容错解码，不导致 GET /api/tokens 列表整体崩溃
+    let future = shares[2]
+    #expect(future.expiresUnit == .unknown("decade"))
+    #expect(!future.isLifetimeExpiration)
+    let futureDraft = ShareDraft(share: future)
+    #expect(futureDraft.expirationMode == .duration)
+    #expect(futureDraft.expiresUnit == .year)
+    #expect(futureDraft.expiresValue == "10")
   }
 
   @Test

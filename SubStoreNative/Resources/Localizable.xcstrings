@@ -1343,6 +1343,28 @@
         }
       }
     },
+    "不再询问（可在 GitHub 配置中修改）": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Don't ask again (GitHub settings)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не спрашивать (настройки GitHub)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不再询问（可在 GitHub 配置中修改）"
+          }
+        }
+      }
+    },
     "不合并": {
       "localizations": {
         "en": {
@@ -1383,6 +1405,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "不支持"
+          }
+        }
+      }
+    },
+    "不查询流量": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No flow"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нет трафика"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不查询流量"
+          }
+        }
+      }
+    },
+    "不查询订阅流量信息": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do not query subscription traffic info"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не запрашивать информацию о трафике"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不查询订阅流量信息"
           }
         }
       }
@@ -1805,6 +1871,50 @@
         }
       }
     },
+    "使用分享/同步功能可不泄露路径": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use share/sync to avoid exposing the path"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Используйте обмен/синхронизацию, чтобы не раскрывать путь"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用分享/同步功能可不泄露路径"
+          }
+        }
+      }
+    },
+    "使用同步功能可不泄露路径": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use sync to avoid exposing the path"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Используйте синхронизацию, чтобы не раскрывать путь"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用同步功能可不泄露路径"
+          }
+        }
+      }
+    },
     "使用正则": {
       "localizations": {
         "en": {
@@ -1955,6 +2065,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "使用远程 Token 会覆盖当前后端保存的 Token；保留本地 Token 仅同步配置数据。"
+          }
+        }
+      }
+    },
+    "使用远程 Token 会覆盖当前后端保存的 Token；保留本地 Token 仅同步配置数据（需要后端 >= 2.19.83）。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Using the remote token will overwrite the token saved on this backend; keeping the local token only syncs configuration data (requires backend >= 2.19.83)."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Использование удалённого Token перезапишет текущий Token на бэкенде; сохранение локального Token синхронизирует только настройки (требуется бэкенд >= 2.19.83)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用远程 Token 会覆盖当前后端保存的 Token；保留本地 Token 仅同步配置数据（需要后端 >= 2.19.83）。"
           }
         }
       }
@@ -4775,6 +4907,28 @@
         }
       }
     },
+    "天": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Day"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дн."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "天"
+          }
+        }
+      }
+    },
     "失效方式": {
       "localizations": {
         "en": {
@@ -4903,6 +5057,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "存储方式"
+          }
+        }
+      }
+    },
+    "季": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Season"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Квартал"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "季"
           }
         }
       }
@@ -5545,6 +5721,50 @@
         }
       }
     },
+    "已复制 %@ 订阅链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied %@ subscription link"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ссылка подписки %@ скопирована"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制 %@ 订阅链接"
+          }
+        }
+      }
+    },
+    "已复制通用订阅链接": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copied universal subscription link"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Универсальная ссылка подписки скопирована"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复制通用订阅链接"
+          }
+        }
+      }
+    },
     "已失效": {
       "localizations": {
         "en": {
@@ -5717,6 +5937,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "常用配置"
+          }
+        }
+      }
+    },
+    "年": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Year"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Год"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "年"
           }
         }
       }
@@ -6025,6 +6267,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前后端会忽略单条 traceId，实际清空全部持久日志，此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "当前后端暂不支持长期有效": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This backend does not support lifetime shares yet"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот бэкенд еще не поддерживает бессрочные ссылки"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前后端暂不支持长期有效"
+          }
+        }
+      }
+    },
+    "当前后端版本为 %@，按日期时间失效需要 %@ 或更高版本。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current backend version is %@. Exact expiration date and time requires %@ or later."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущая версия бэкенда: %@. Для точной даты и времени истечения требуется версия %@ или выше."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前后端版本为 %@，按日期时间失效需要 %@ 或更高版本。"
           }
         }
       }
@@ -6729,6 +7015,72 @@
           "stringUnit": {
             "state": "translated",
             "value": "持久化上限"
+          }
+        }
+      }
+    },
+    "按日期时间": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Date & Time"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По дате и времени"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按日期时间"
+          }
+        }
+      }
+    },
+    "按时长": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Duration"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По длительности"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按时长"
+          }
+        }
+      }
+    },
+    "按次数": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usage count"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По количеству"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按次数"
           }
         }
       }
@@ -7767,6 +8119,28 @@
         }
       }
     },
+    "无法刷新后端版本，请检查连接后重试。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to refresh backend version. Check the connection and try again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Не удалось обновить версию бэкенда. Проверьте подключение и повторите попытку."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法刷新后端版本，请检查连接后重试。"
+          }
+        }
+      }
+    },
     "无法导入操作链": {
       "localizations": {
         "en": {
@@ -8141,6 +8515,28 @@
         }
       }
     },
+    "暂时无法验证后端版本": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to verify backend version right now"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В данный момент невозможно проверить версию бэкенда"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法验证后端版本"
+          }
+        }
+      }
+    },
     "更多": {
       "localizations": {
         "en": {
@@ -8207,6 +8603,28 @@
         }
       }
     },
+    "月": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Month"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мес."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "月"
+          }
+        }
+      }
+    },
     "有序处理链": {
       "localizations": {
         "en": {
@@ -8247,6 +8665,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "有效期"
+          }
+        }
+      }
+    },
+    "未知": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unknown"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Неизвестно"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未知"
           }
         }
       }
@@ -8625,6 +9065,28 @@
         }
       }
     },
+    "检测到后端版本为 %@，需要升级到 %@ 或更高版本后，才能保存长期有效的分享。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The current backend version is %@. Upgrade to %@ or later before saving a lifetime share."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текущая версия бэкенда: %@. Обновитесь до версии %@ или выше, чтобы сохранять бессрочные ссылки."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测到后端版本为 %@，需要升级到 %@ 或更高版本后，才能保存长期有效的分享。"
+          }
+        }
+      }
+    },
     "横向滑动查看 UDP、TFO、跳过证书验证与 AEAD；点击任一节点可查看详情。": {
       "localizations": {
         "en": {
@@ -8933,6 +9395,28 @@
         }
       }
     },
+    "正在拉取原文…": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading raw output…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Загрузка исходного текста…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在拉取原文…"
+          }
+        }
+      }
+    },
     "正在查询节点网络信息…": {
       "localizations": {
         "en": {
@@ -9017,6 +9501,50 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在验证后端…"
+          }
+        }
+      }
+    },
+    "每行一个 DNS: DoH 或 [udp://]1.1.1.1[:53] 或 tcp://1.1.1.1[:53] 或 tls://223.5.5.5[:853] 或 h3://dns.example[:443]/dns-query 或 quic://dns.adguard-dns.com[:853] 或 auto 或 system (括号内可省略, 具体支持哪些请查看上面不同运行环境说明)": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One DNS per line: DoH, [udp://]1.1.1.1[:53], tcp://1.1.1.1[:53], tls://223.5.5.5[:853], h3://dns.example[:443]/dns-query, quic://dns.adguard-dns.com[:853], auto, or system (parts in brackets are optional; see the runtime descriptions above for supported formats)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По одному DNS в строке: DoH, [udp://]1.1.1.1[:53], tcp://1.1.1.1[:53], tls://223.5.5.5[:853], h3://dns.example[:443]/dns-query, quic://dns.adguard-dns.com[:853], auto или system (части в скобках необязательны; поддерживаемые форматы для каждой среды указаны выше)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "每行一个 DNS: DoH 或 [udp://]1.1.1.1[:53] 或 tcp://1.1.1.1[:53] 或 tls://223.5.5.5[:853] 或 h3://dns.example[:443]/dns-query 或 quic://dns.adguard-dns.com[:853] 或 auto 或 system (括号内可省略, 具体支持哪些请查看上面不同运行环境说明)"
+          }
+        }
+      }
+    },
+    "永不过期": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Never expires"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бессрочно"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "永不过期"
           }
         }
       }
@@ -10033,6 +10561,28 @@
         }
       }
     },
+    "留空的数值字段在保存时会自动省略，交由后端采用默认策略。Loon DNS API 除 DoH 外不支持 EDNS 和自定义证书校验。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empty numeric fields are omitted when saving so the backend uses defaults. Loon DNS API does not support EDNS or custom certificate verification except for DoH."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пустые числовые поля опускаются при сохранении, чтобы бэкенд использовал значения по умолчанию. Loon DNS API не поддерживает EDNS и настройку проверки сертификата, кроме DoH."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "留空的数值字段在保存时会自动省略，交由后端采用默认策略。Loon DNS API 除 DoH 外不支持 EDNS 和自定义证书校验。"
+          }
+        }
+      }
+    },
     "直接连接图标仓库": {
       "localizations": {
         "en": {
@@ -10139,6 +10689,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "社区与文档"
+          }
+        }
+      }
+    },
+    "禁用远程缓存": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disable Remote Cache"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отключить удалённый кэш"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "禁用远程缓存"
           }
         }
       }
@@ -10957,6 +11529,28 @@
         }
       }
     },
+    "自定义 DNS:\n全平台支持 DoH\nNode.js 支持 DoH, DoT 和 TCP/UDP DNS\nLoon(Build ≥ 988) 支持 DoH/DoH3/DoQ 和 UDP DNS, 支持 auto(当前 DNS), system(系统 DNS). 除 DoH 外, 不支持 EDNS 和自定义证书校验": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom DNS:\nAll platforms support DoH\nNode.js supports DoH, DoT and TCP/UDP DNS\nLoon (Build ≥ 988) supports DoH/DoH3/DoQ and UDP DNS, auto (current DNS), and system (system DNS). Except for DoH, EDNS and custom certificate verification are not supported"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Custom DNS:\nВсе платформы поддерживают DoH\nNode.js поддерживает DoH, DoT и TCP/UDP DNS\nLoon (Build ≥ 988) поддерживает DoH/DoH3/DoQ и UDP DNS, auto (текущий DNS), system (системный DNS). Кроме DoH, EDNS и настройка проверки сертификата не поддерживаются"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自定义 DNS:\n全平台支持 DoH\nNode.js 支持 DoH, DoT 和 TCP/UDP DNS\nLoon(Build ≥ 988) 支持 DoH/DoH3/DoQ 和 UDP DNS, 支持 auto(当前 DNS), system(系统 DNS). 除 DoH 外, 不支持 EDNS 和自定义证书校验"
+          }
+        }
+      }
+    },
     "自定义 Token（留空自动生成）": {
       "localizations": {
         "en": {
@@ -11767,6 +12361,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "请先创建订阅、组合订阅或文件。"
+          }
+        }
+      }
+    },
+    "请检查当前后端连接是否正常，然后重试保存长期有效的分享。": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check the current backend connection and try saving the lifetime share again."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Проверьте текущее подключение к бэкенду и попробуйте сохранить бессрочную ссылку снова."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请检查当前后端连接是否正常，然后重试保存长期有效的分享。"
           }
         }
       }
@@ -12959,6 +13575,28 @@
         }
       }
     },
+    "长期有效": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lifetime"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бессрочно"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "长期有效"
+          }
+        }
+      }
+    },
     "隐私与诊断": {
       "localizations": {
         "en": {
@@ -13175,6 +13813,28 @@
           "stringUnit": {
             "state": "translated",
             "value": "预览侧"
+          }
+        }
+      }
+    },
+    "预览原文": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preview raw output"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Просмотр исходного текста"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预览原文"
           }
         }
       }

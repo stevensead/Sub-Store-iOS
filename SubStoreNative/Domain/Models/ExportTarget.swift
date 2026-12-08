@@ -154,9 +154,28 @@ nonisolated struct SubscriptionDownloadOptions: Equatable, Hashable, Sendable {
       items.append(URLQueryItem(name: "prettyYaml", value: "1"))
     }
     if noFlow {
-      items.append(URLQueryItem(name: "noFlow", value: "1"))
+      items.append(URLQueryItem(name: "noFlow", value: "true"))
     }
     return items
+  }
+}
+
+/// 导出文件名的通用安全清洗器（过滤路径分隔符与控制字符，避免写入临时文件失败）。
+nonisolated enum ExportFilenameSanitizer {
+  static func sanitized(_ name: String, fallback: String) -> String {
+    let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+    let safe = String(
+      trimmed.map { character -> Character in
+        let isForbidden = character.unicodeScalars.contains { scalar in
+          scalar == "/" || scalar == "\\" || scalar == ":" || scalar.value <= 0x1F
+        }
+        return isForbidden ? "-" : character
+      }
+    )
+    if safe.isEmpty || safe == "." || safe == ".." {
+      return fallback
+    }
+    return safe
   }
 }
 
@@ -177,7 +196,7 @@ nonisolated enum SubscriptionDownloadURLBuilder {
   }()
 
   /// 构造单条或组合订阅的完整下载 URL：
-  /// - 单条：`{baseURL}/download/{percentEncodedName}?target=...&includeUnsupportedProxy=1&prettyYaml=1&noFlow=1`
+  /// - 单条：`{baseURL}/download/{percentEncodedName}?target=...&includeUnsupportedProxy=1&prettyYaml=1&noFlow=true`
   /// - 组合：`{baseURL}/download/collection/{percentEncodedName}?...`
   static func downloadURL(
     baseURL: URL,
