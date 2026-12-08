@@ -65,6 +65,7 @@ final class SharesStore {
   @ObservationIgnored private var archiveService: ArchiveService?
   @ObservationIgnored private var baseURL: URL?
   @ObservationIgnored private var shareBaseURL: URL?
+  @ObservationIgnored private var secretPath: String?
   @ObservationIgnored private var currentContextID: String?
   @ObservationIgnored private let tagPreferences: ResourceTagPreferencesStore
 
@@ -153,7 +154,8 @@ final class SharesStore {
   func configure(
     client: any APIClient,
     baseURL: URL?,
-    shareBaseURL: URL? = nil
+    shareBaseURL: URL? = nil,
+    secretPath: String? = nil
   ) {
     shares = []
     subscriptions = []
@@ -170,6 +172,7 @@ final class SharesStore {
     needsReload = false
     self.baseURL = baseURL
     self.shareBaseURL = shareBaseURL
+    self.secretPath = secretPath
     shareService = ShareService(client: client)
     subscriptionService = SubscriptionService(client: client)
     collectionService = CollectionService(client: client)
@@ -181,11 +184,13 @@ final class SharesStore {
     _ contextID: String,
     client: any APIClient,
     baseURL: URL?,
-    shareBaseURL: URL? = nil
+    shareBaseURL: URL? = nil,
+    secretPath: String? = nil
   ) {
     if currentContextID == contextID {
       self.baseURL = baseURL
       self.shareBaseURL = shareBaseURL
+      self.secretPath = secretPath
       shareService = ShareService(client: client)
       subscriptionService = SubscriptionService(client: client)
       collectionService = CollectionService(client: client)
@@ -193,7 +198,12 @@ final class SharesStore {
       archiveService = ArchiveService(client: client)
       return
     }
-    configure(client: client, baseURL: baseURL, shareBaseURL: shareBaseURL)
+    configure(
+      client: client,
+      baseURL: baseURL,
+      shareBaseURL: shareBaseURL,
+      secretPath: secretPath
+    )
     currentContextID = contextID
   }
 
@@ -314,7 +324,13 @@ final class SharesStore {
         name: draft.normalizedSourceName,
         token: result.token
       )
-      writeState = .succeeded("分享已保存并复制链接")
+      if url != nil {
+        writeState = .succeeded("分享已保存并复制链接")
+      } else if let issue = sharePublicURLIssue {
+        writeState = .succeeded("分享已保存，但\(issue)")
+      } else {
+        writeState = .succeeded("分享已保存")
+      }
       return url
     } catch {
       writeState = .failed(
@@ -601,8 +617,28 @@ final class SharesStore {
     return false
   }
 
+  /// 若当前无法安全生成公开分享链接（例如未设独立分享地址且后端 `SUB_STORE_FRONTEND_BACKEND_PATH` 异常），返回明确提示文案。
+  var sharePublicURLIssue: String? {
+    switch SharePublicURLResolver.resolvePublicBaseURL(
+      baseURL: baseURL,
+      shareBaseURL: shareBaseURL,
+      secretPath: secretPath
+    ) {
+    case .success:
+      nil
+    case .failure(.invalidSecretPath):
+      SharePublicURLError.invalidSecretPath.localizedDescription
+    case .failure(.missingBaseURL):
+      nil
+    }
+  }
+
   private var publicBaseURL: URL? {
-    shareBaseURL ?? baseURL
+    try? SharePublicURLResolver.resolvePublicBaseURL(
+      baseURL: baseURL,
+      shareBaseURL: shareBaseURL,
+      secretPath: secretPath
+    ).get()
   }
 
   private func makePublicURL(

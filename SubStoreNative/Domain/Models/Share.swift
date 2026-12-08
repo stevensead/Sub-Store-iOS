@@ -296,3 +296,69 @@ struct ShareRecord: Codable, Equatable, Sendable, Identifiable {
 struct ShareCreationResult: Codable, Equatable, Sendable {
   let token: String
 }
+
+enum SharePublicURLError: Error, LocalizedError, Equatable, Sendable {
+  case missingBaseURL
+  case invalidSecretPath
+
+  var errorDescription: String? {
+    switch self {
+    case .missingBaseURL:
+      "尚未配置后端地址"
+    case .invalidSecretPath:
+      "SUB_STORE_FRONTEND_BACKEND_PATH 必须以 / 开头，当前分享链接异常，请检查运行环境或在后端配置中设置独立分享地址"
+    }
+  }
+}
+
+/// 严格对齐 Sub-Store 前端 `src/utils/share.ts` 中 `getSharePublicUrl` 的公开分享基址解析规则：
+/// 1. 优先使用用户显式配置的 `shareBaseURL`（去末尾 `/`）；
+/// 2. 未配置 `shareBaseURL` 时，要求后端返回的 `secretPath` 必须以 `/` 开头，否则拒绝生成公开链接；
+/// 3. 若后端地址 `baseURL` 以 `secretPath` 结尾，剥离末尾 `secretPath`，防止将隐藏管理路径（中间 token）泄漏到分享链接、二维码或预览中。
+enum SharePublicURLResolver {
+  nonisolated static func resolvePublicBaseURL(
+    baseURL: URL?,
+    shareBaseURL: URL?,
+    secretPath: String?
+  ) -> Result<URL, SharePublicURLError> {
+    if let shareBaseURL {
+      let normalized = trimTrailingSlashes(shareBaseURL.absoluteString)
+      if let url = URL(string: normalized), !normalized.isEmpty {
+        return .success(url)
+      }
+    }
+
+    guard let baseURL else {
+      return .failure(.missingBaseURL)
+    }
+
+    let trimmedSecretPath = secretPath?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+    guard trimmedSecretPath.hasPrefix("/") else {
+      return .failure(.invalidSecretPath)
+    }
+
+    let normalizedHost = trimTrailingSlashes(baseURL.absoluteString)
+    let normalizedSecret =
+      trimmedSecretPath == "/" ? "/" : trimTrailingSlashes(trimmedSecretPath)
+
+    let publicHost: String
+    if normalizedSecret != "/", normalizedHost.hasSuffix(normalizedSecret) {
+      publicHost = String(normalizedHost.dropLast(normalizedSecret.count))
+    } else {
+      publicHost = normalizedHost
+    }
+
+    guard let resolvedURL = URL(string: publicHost), !publicHost.isEmpty else {
+      return .failure(.invalidSecretPath)
+    }
+    return .success(resolvedURL)
+  }
+
+  nonisolated private static func trimTrailingSlashes(_ value: String) -> String {
+    var result = value.trimmingCharacters(in: .whitespacesAndNewlines)
+    while result.hasSuffix("/") {
+      result.removeLast()
+    }
+    return result
+  }
+}

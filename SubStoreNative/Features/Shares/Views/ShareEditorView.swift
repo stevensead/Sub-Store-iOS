@@ -353,6 +353,10 @@ struct ShareEditorView: View {
         }
         .padding(.vertical, 6)
         .frame(maxWidth: .infinity)
+      } else if let issue = store.sharePublicURLIssue {
+        SubStoreBanner(tone: .warn, systemImage: "exclamationmark.triangle.fill") {
+          Text(verbatim: issue)
+        }
       } else {
         Text("输入自定义 Token 或保存后将实时生成公开分享链接与二维码。")
           .font(SubStoreTypography.facts)

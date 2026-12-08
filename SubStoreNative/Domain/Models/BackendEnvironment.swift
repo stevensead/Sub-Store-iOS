@@ -18,9 +18,22 @@ struct BackendEnvironment: Decodable, Sendable, Equatable {
     capabilities.share
   }
 
-  /// 当前后端是否启用了归档回收站能力。
+  /// 后端是否启用了归档回收站能力。
   var supportsArchive: Bool {
     capabilities.archive
+  }
+
+  /// 后端隐藏路径 `SUB_STORE_FRONTEND_BACKEND_PATH`，对齐 Web 前端 `env.meta.node.env.SUB_STORE_FRONTEND_BACKEND_PATH`。
+  var secretPath: String? {
+    guard case .object(let metaDict) = meta,
+      case .object(let nodeDict) = metaDict["node"],
+      case .object(let envDict) = nodeDict["env"],
+      case .string(let rawPath) = envDict["SUB_STORE_FRONTEND_BACKEND_PATH"]
+    else {
+      return nil
+    }
+    let trimmed = rawPath.trimmingCharacters(in: .whitespacesAndNewlines)
+    return trimmed.isEmpty ? nil : trimmed
   }
 
   /// 后端是否检测到新版本可供升级。

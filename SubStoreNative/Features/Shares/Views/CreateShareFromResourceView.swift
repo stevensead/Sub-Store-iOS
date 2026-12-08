@@ -54,11 +54,12 @@ struct CreateShareFromResourceView: View {
       .subStoreContentReveal(value: store.loadState.skeletonVisualStage)
     }
     .tint(SubStorePalette.control)
-    .task(id: appState.connectionContextID) {
+    .task(id: "\(appState.connectionContextID.uuidString)-\(appState.environment?.secretPath ?? "")") {
       store.configure(
         client: appState.apiClient,
         baseURL: appState.currentProfile?.baseURL,
-        shareBaseURL: appState.currentProfile?.shareBaseURL
+        shareBaseURL: appState.currentProfile?.shareBaseURL,
+        secretPath: appState.environment?.secretPath
       )
       await store.load(force: true)
     }

@@ -167,13 +167,16 @@ struct ShareListView: View {
         syncBus.notifySharesChanged(source: .shares)
       }
     }
-    .task(id: "\(appState.connectionContextID.uuidString)-\(isTabActive)") {
+    .task(
+      id: "\(appState.connectionContextID.uuidString)-\(isTabActive)-\(appState.environment?.secretPath ?? "")"
+    ) {
       guard isTabActive else { return }
       store.bindContext(
         appState.connectionContextID.uuidString,
         client: appState.apiClient,
         baseURL: appState.currentProfile?.baseURL,
-        shareBaseURL: appState.currentProfile?.shareBaseURL
+        shareBaseURL: appState.currentProfile?.shareBaseURL,
+        secretPath: appState.environment?.secretPath
       )
       await store.loadIfNeeded()
     }

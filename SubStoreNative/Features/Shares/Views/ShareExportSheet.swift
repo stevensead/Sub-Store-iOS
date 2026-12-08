@@ -287,7 +287,7 @@ struct ShareExportSheet: View {
         EmptyStateCard(
           systemImage: "exclamationmark.triangle",
           title: "无法生成分享链接",
-          message: "该分享缺少有效的 Token 或后端基础地址。",
+          message: "\(store.sharePublicURLIssue ?? "该分享缺少有效的 Token 或后端基础地址。")",
           tone: .warn
         )
       }
@@ -296,7 +296,11 @@ struct ShareExportSheet: View {
 
   private func copyTargetURL(_ target: ExportTarget) {
     guard let url = store.exportURL(for: share, target: target, options: downloadOptions) else {
-      notifications.show(title: "无法生成分享链接", kind: .error, channel: "shares.export")
+      notifications.show(
+        title: store.sharePublicURLIssue ?? "无法生成分享链接",
+        kind: .error,
+        channel: "shares.export"
+      )
       return
     }
     copyURL(url, label: target.displayName)
@@ -314,7 +318,16 @@ struct ShareExportSheet: View {
 
   private func openInClientApp(_ target: ExportTarget) {
     guard
-      let url = store.exportURL(for: share, target: target, options: downloadOptions),
+      let url = store.exportURL(for: share, target: target, options: downloadOptions)
+    else {
+      notifications.show(
+        title: store.sharePublicURLIssue ?? "无法生成分享链接",
+        kind: .error,
+        channel: "shares.export"
+      )
+      return
+    }
+    guard
       let appURL = SubscriptionDownloadURLBuilder.importAppURL(
         for: target,
         downloadURL: url,

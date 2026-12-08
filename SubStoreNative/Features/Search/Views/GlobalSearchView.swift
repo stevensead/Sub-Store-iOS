@@ -160,7 +160,9 @@ struct GlobalSearchView: View {
     .refreshable {
       await loadAllSources(force: true)
     }
-    .task(id: "\(appState.connectionContextID.uuidString)-\(isSearchActive)") {
+    .task(
+      id: "\(appState.connectionContextID.uuidString)-\(isSearchActive)-\(appState.environment?.secretPath ?? "")"
+    ) {
       guard isSearchActive else { return }
       await loadAllSources(force: false)
     }
@@ -1256,7 +1258,8 @@ struct GlobalSearchView: View {
         contextID,
         client: client,
         baseURL: baseURL,
-        shareBaseURL: shareBaseURL
+        shareBaseURL: shareBaseURL,
+        secretPath: appState.environment?.secretPath
       )
     }
 
