@@ -55,7 +55,8 @@ struct SubStoreToastPill: View {
         .font(SubStoreTypography.scaled(14.5, relativeTo: .subheadline))
         .foregroundStyle(SubStorePalette.toastInk)
         .multilineTextAlignment(.leading)
-        .lineLimit(nil)
+        .lineLimit(6)
+        .truncationMode(.tail)
         .fixedSize(horizontal: false, vertical: true)
 
       if let actionTitle, let action {

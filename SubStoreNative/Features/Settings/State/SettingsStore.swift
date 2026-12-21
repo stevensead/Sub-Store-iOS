@@ -487,28 +487,29 @@ final class SettingsStore {
     }
     let content = rawContent.hasPrefix("\u{FEFF}") ? String(rawContent.dropFirst()) : rawContent
     let normalizedData = Data(content.utf8)
-    if Self.isJSONObject(normalizedData) {
-      return content
+    if let object = Self.jsonObject(from: normalizedData) {
+      let minifiedData = try JSONSerialization.data(
+        withJSONObject: object,
+        options: [.withoutEscapingSlashes]
+      )
+      guard let minified = String(data: minifiedData, encoding: .utf8) else {
+        throw SettingsStoreError.invalidBackup
+      }
+      return minified
     }
     let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
     guard
       let decoded = Self.decodeStrictBase64(trimmed),
       decoded.count <= 20 * 1_024 * 1_024,
-      Self.isJSONObject(decoded)
+      Self.jsonObject(from: decoded) != nil
     else {
       throw SettingsStoreError.invalidBackup
     }
     return trimmed
   }
 
-  private static func isJSONObject(_ data: Data) -> Bool {
-    guard
-      let object = try? JSONSerialization.jsonObject(with: data),
-      object is [String: Any]
-    else {
-      return false
-    }
-    return true
+  private static func jsonObject(from data: Data) -> [String: Any]? {
+    try? JSONSerialization.jsonObject(with: data) as? [String: Any]
   }
 
   private static func decodeStrictBase64(_ value: String) -> Data? {

@@ -36,7 +36,13 @@ extension NetworkError: LocalizedError {
         "网络请求失败（\(code.rawValue)）"
       }
     case .httpStatus(let code, let message):
-      message.map { "后端返回 HTTP \(code)：\($0)" } ?? "后端返回 HTTP \(code)"
+      if code == 413 {
+        "请求体超过后端体积上限（默认 1 MB），请在后端调大环境变量 SUB_STORE_BODY_JSON_LIMIT（如 10mb）后重试"
+      } else if let message {
+        "后端返回 HTTP \(code)：\(message)"
+      } else {
+        "后端返回 HTTP \(code)"
+      }
     case .business(let error):
       if let details = error.details?.trimmingCharacters(in: .whitespacesAndNewlines),
         !details.isEmpty,

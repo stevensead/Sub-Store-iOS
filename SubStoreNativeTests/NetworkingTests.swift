@@ -74,6 +74,83 @@ struct NetworkingTests {
   }
 
   @Test
+  func 四一三响应返回友好的后端体积上限提示并剥离HTML堆栈() throws {
+    let expressHTML = """
+      <!DOCTYPE html>
+      <html lang="en">
+      <head>
+      <meta charset="utf-8">
+      <title>Error</title>
+      </head>
+      <body>
+      <pre>PayloadTooLargeError: request entity too large<br> &nbsp; &nbsp;at readStream (/app/node_modules/raw-body/index.js:163:17)<br> &nbsp; &nbsp;at getRawBody (/app/node_modules/raw-body/index.js:116:12)</pre>
+      </body>
+      </html>
+      """
+    let response = try makeResponse(statusCode: 413)
+    let endpoint = Endpoint<EmptyResponse>.emptyEnvelope(method: .post, pathSegments: [])
+
+    do {
+      _ = try endpoint.decode(Data(expressHTML.utf8), response)
+      Issue.record("预期抛出 HTTP 413 错误")
+    } catch let error as NetworkError {
+      #expect(
+        error
+          == .httpStatus(
+            code: 413,
+            message: "PayloadTooLargeError: request entity too large"
+          )
+      )
+      let description = error.localizedDescription
+      #expect(description.contains("SUB_STORE_BODY_JSON_LIMIT"))
+      #expect(!description.contains("<html"))
+      #expect(!description.contains("readStream"))
+    }
+  }
+
+  @Test
+  func html错误页仅保留简短摘要并按最大长度截断() throws {
+    let stackHTML = """
+      <!DOCTYPE html>
+      <html>
+      <head><title>500 Internal Server Error</title></head>
+      <body>
+      <pre>Error: failed &lt;sync&gt; &amp; &quot;backup&quot;<br> &nbsp; &nbsp;at handle (/app/server.js:42:9)<br> &nbsp; &nbsp;at processTicksAndRejections</pre>
+      </body>
+      </html>
+      """
+    let endpoint = Endpoint<BackendEnvironment>.envelope(pathSegments: [])
+    #expect(
+      throws: NetworkError.httpStatus(
+        code: 500,
+        message: #"Error: failed <sync> & "backup""#
+      )
+    ) {
+      try endpoint.decode(Data(stackHTML.utf8), try makeResponse(statusCode: 500))
+    }
+
+    let titleOnlyHTML = """
+      <html><head><title>502 Bad Gateway</title></head><body><center>nginx</center></body></html>
+      """
+    #expect(
+      throws: NetworkError.httpStatus(code: 502, message: "502 Bad Gateway")
+    ) {
+      try endpoint.decode(Data(titleOnlyHTML.utf8), try makeResponse(statusCode: 502))
+    }
+
+    let longMessage = String(repeating: "A", count: 320)
+    do {
+      _ = try endpoint.decode(Data(longMessage.utf8), try makeResponse(statusCode: 503))
+      Issue.record("预期抛出 HTTP 503 错误")
+    } catch let NetworkError.httpStatus(code, message) {
+      #expect(code == 503)
+      let unwrapped = try #require(message)
+      #expect(unwrapped.count == 160)
+      #expect(unwrapped.hasSuffix("…"))
+    }
+  }
+
+  @Test
   func 成功状态但响应格式错误会报告解码失败() throws {
     let response = try makeResponse(statusCode: 200)
     let endpoint = Endpoint<BackendEnvironment>.envelope(pathSegments: [])

@@ -305,6 +305,63 @@ struct SettingsServiceTests {
     #expect(await store.restoreBackup(data: Data(multilineBase64.utf8)))
   }
 
+  @Test @MainActor
+  func 恢复备份会压缩明文JSON且不转义斜杠并保持Base64原样() async throws {
+    let baseURL = try #require(URL(string: "https://example.com"))
+    let client = SettingsContractClient(
+      responses: [
+        #"{"status":"success"}"#,
+        #"{"status":"success"}"#,
+      ]
+    )
+    let store = SettingsStore()
+    store.configure(client: client, baseURL: baseURL, profileID: nil)
+
+    let prettyBackup = """
+      {
+        "settings" : {
+          "githubApiUrl" : "https://api.github.com/repos/demo/sub-store"
+        },
+        "subs" : [
+          {
+            "name" : "demo",
+            "url" : "https://example.com/sub/a/b?flag=1"
+          }
+        ]
+      }
+      """
+    #expect(await store.restoreBackup(data: Data(prettyBackup.utf8)))
+
+    let rawBase64 = Data(#"{"settings":{},"subs":[]}"#.utf8).base64EncodedString()
+    #expect(await store.restoreBackup(data: Data(rawBase64.utf8)))
+
+    let bodies = await client.bodies()
+    let firstBody = try #require(bodies[0])
+    let firstBodyString = try #require(String(data: firstBody, encoding: .utf8))
+    #expect(!firstBodyString.contains(#"\/"#))
+    #expect(firstBodyString.contains("https://example.com/sub/a/b?flag=1"))
+
+    let firstPayload = try #require(
+      JSONSerialization.jsonObject(with: firstBody) as? [String: String]
+    )
+    let sentContent = try #require(firstPayload["content"])
+    #expect(!sentContent.contains("\n"))
+    #expect(sentContent.count < prettyBackup.count)
+    #expect(!sentContent.contains(#"\/"#))
+
+    let decodedContent = try #require(
+      JSONSerialization.jsonObject(with: Data(sentContent.utf8)) as? [String: Any]
+    )
+    let decodedSettings = try #require(decodedContent["settings"] as? [String: String])
+    #expect(decodedSettings["githubApiUrl"] == "https://api.github.com/repos/demo/sub-store")
+
+    let secondBody = try #require(bodies[1])
+    let secondPayload = try #require(
+      JSONSerialization.jsonObject(with: secondBody) as? [String: String]
+    )
+    #expect(secondPayload["content"] == rawBase64)
+  }
+
   @Test
   func 导出备份文件名自动补齐json扩展名并清洗非法字符() {
     #expect(

@@ -195,6 +195,8 @@ private enum ResponseDecoder {
     return raw.removingPercentEncoding ?? raw
   }
 
+  private static let maxErrorMessageLength = 160
+
   private static func httpError(
     data: Data,
     statusCode: Int,
@@ -206,11 +208,118 @@ private enum ResponseDecoder {
       return .business(error)
     }
 
-    let plainText = String(data: data, encoding: .utf8)?
+    let rawText = String(data: data, encoding: .utf8)?
       .trimmingCharacters(in: .whitespacesAndNewlines)
-    return .httpStatus(
-      code: statusCode,
-      message: plainText?.isEmpty == false ? plainText : nil
+    let summary = rawText.flatMap { summarizedErrorMessage(from: $0) }
+    return .httpStatus(code: statusCode, message: summary)
+  }
+
+  private static func summarizedErrorMessage(from rawText: String) -> String? {
+    guard !rawText.isEmpty else { return nil }
+    let extracted: String
+    if looksLikeHTML(rawText) {
+      extracted = extractHTMLSummary(from: rawText) ?? ""
+    } else {
+      extracted = rawText
+    }
+    let normalized = extracted.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !normalized.isEmpty else { return nil }
+    return truncate(normalized, maxLength: maxErrorMessageLength)
+  }
+
+  private static func looksLikeHTML(_ text: String) -> Bool {
+    let lowercased = text.lowercased()
+    return lowercased.contains("<!doctype html")
+      || lowercased.contains("<html")
+      || lowercased.contains("<body")
+      || lowercased.contains("<pre>")
+      || lowercased.contains("<pre ")
+  }
+
+  private static func extractHTMLSummary(from html: String) -> String? {
+    if let preContent = firstRegexCapture(in: html, pattern: #"(?is)<pre\b[^>]*>(.*?)</pre>"#),
+      let firstLine = firstCleanLine(fromHTMLFragment: preContent)
+    {
+      return firstLine
+    }
+    if let titleContent = firstRegexCapture(
+      in: html,
+      pattern: #"(?is)<title\b[^>]*>(.*?)</title>"#
+    ),
+      let cleanTitle = firstCleanLine(fromHTMLFragment: titleContent)
+    {
+      return cleanTitle
+    }
+    let withoutScripts = replacingRegex(
+      in: html,
+      pattern: #"(?is)<(script|style)\b[^>]*>.*?</\1>"#,
+      with: "\n"
     )
+    return firstCleanLine(fromHTMLFragment: withoutScripts)
+  }
+
+  private static func firstCleanLine(fromHTMLFragment fragment: String) -> String? {
+    let withNewlines = replacingRegex(
+      in: fragment,
+      pattern: #"(?i)<br\s*/?>|</(?:p|div|li|h[1-6]|tr)>"#,
+      with: "\n"
+    )
+    let withoutTags = replacingRegex(in: withNewlines, pattern: #"<[^>]+>"#, with: "")
+    let decoded = decodeCommonHTMLEntities(withoutTags)
+    for line in decoded.components(separatedBy: .newlines) {
+      let collapsed = line.split(whereSeparator: { $0.isWhitespace }).joined(separator: " ")
+      if !collapsed.isEmpty {
+        return collapsed
+      }
+    }
+    return nil
+  }
+
+  private static func decodeCommonHTMLEntities(_ text: String) -> String {
+    text
+      .replacingOccurrences(of: "&nbsp;", with: " ")
+      .replacingOccurrences(of: "&lt;", with: "<")
+      .replacingOccurrences(of: "&gt;", with: ">")
+      .replacingOccurrences(of: "&quot;", with: "\"")
+      .replacingOccurrences(of: "&#39;", with: "'")
+      .replacingOccurrences(of: "&apos;", with: "'")
+      .replacingOccurrences(of: "&amp;", with: "&")
+  }
+
+  private static func firstRegexCapture(in text: String, pattern: String) -> String? {
+    guard
+      let regex = try? NSRegularExpression(pattern: pattern),
+      let match = regex.firstMatch(
+        in: text,
+        range: NSRange(text.startIndex..<text.endIndex, in: text)
+      ),
+      match.numberOfRanges > 1,
+      let range = Range(match.range(at: 1), in: text)
+    else {
+      return nil
+    }
+    return String(text[range])
+  }
+
+  private static func replacingRegex(
+    in text: String,
+    pattern: String,
+    with template: String
+  ) -> String {
+    guard let regex = try? NSRegularExpression(pattern: pattern) else {
+      return text
+    }
+    return regex.stringByReplacingMatches(
+      in: text,
+      range: NSRange(text.startIndex..<text.endIndex, in: text),
+      withTemplate: template
+    )
+  }
+
+  private static func truncate(_ text: String, maxLength: Int) -> String {
+    guard text.count > maxLength else { return text }
+    let prefix = String(text.prefix(max(1, maxLength - 1)))
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+    return "\(prefix)…"
   }
 }

@@ -80,7 +80,9 @@ struct SettingsService: Sendable {
   }
 
   func restoreStorage(content: String, baseURL: URL) async throws {
-    let body = try JSONEncoder().encode(StorageRestoreRequest(content: content))
+    let encoder = JSONEncoder()
+    encoder.outputFormatting = [.withoutEscapingSlashes]
+    let body = try encoder.encode(StorageRestoreRequest(content: content))
     _ = try await client.send(
       .emptyEnvelope(
         method: .post,
