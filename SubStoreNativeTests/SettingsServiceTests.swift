@@ -365,6 +365,53 @@ struct SettingsServiceTests {
     try? FileManager.default.removeItem(at: secondURL)
   }
 
+  @Test
+  func 符号链接目录下构造尚不存在的导出路径成功且非法路径仍被拦截() throws {
+    let fileManager = FileManager.default
+    let sandboxRoot = fileManager.temporaryDirectory.appending(
+      path: "substore-symlink-export-test-\(UUID().uuidString)",
+      directoryHint: .isDirectory
+    )
+    defer { try? fileManager.removeItem(at: sandboxRoot) }
+
+    let realVar = sandboxRoot.appending(path: "private-var", directoryHint: .isDirectory)
+    let realExportDir = realVar.appending(
+      path: "SubStoreBackupExports",
+      directoryHint: .isDirectory
+    )
+    let symlinkVar = sandboxRoot.appending(path: "var", directoryHint: .isDirectory)
+    try fileManager.createDirectory(at: realExportDir, withIntermediateDirectories: true)
+    try fileManager.createSymbolicLink(at: symlinkVar, withDestinationURL: realVar)
+
+    let symlinkExportDir = symlinkVar.appending(
+      path: "SubStoreBackupExports",
+      directoryHint: .isDirectory
+    )
+    let filename = "sub-store_data_2026-12-21.json"
+
+    // 目标文件尚不存在时，通过符号链接目录构造路径并原子写入必须成功
+    let targetURL = try SettingsStore.resolvedBackupExportURL(
+      filename: filename,
+      in: symlinkExportDir
+    )
+    #expect(!fileManager.fileExists(atPath: targetURL.path))
+
+    let payload = Data(#"{"settings":{},"subs":[]}"#.utf8)
+    try payload.write(to: targetURL, options: .atomic)
+    let realTargetURL = realExportDir.appending(component: filename, directoryHint: .notDirectory)
+    #expect(try Data(contentsOf: realTargetURL) == payload)
+
+    // 非法文件名或路径遍历必须继续被拦截
+    for invalidName in ["", ".", "..", "../escape.json", "nested/backup.json", #"a\b.json"#] {
+      #expect(throws: SettingsStoreError.invalidBackupExportPath) {
+        _ = try SettingsStore.resolvedBackupExportURL(
+          filename: invalidName,
+          in: symlinkExportDir
+        )
+      }
+    }
+  }
+
   @Test @MainActor
   func 远端敏感设置会同步到系统钥匙串抽象() async throws {
     let profileID = UUID()

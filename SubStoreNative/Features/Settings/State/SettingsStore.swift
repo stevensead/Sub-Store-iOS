@@ -252,17 +252,9 @@ final class SettingsStore {
       let directory = Self.backupExportDirectory()
       let fileManager = FileManager.default
       try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
-      Self.cleanupPreviousBackupExports(in: directory, fileManager: fileManager)
-      let url = directory.appending(path: filename, directoryHint: .notDirectory)
-      let resolvedDirectoryPath = directory.standardizedFileURL.path
-      let resolvedFilePath = url.standardizedFileURL.path
-      let expectedPrefix =
-        resolvedDirectoryPath.hasSuffix("/")
-        ? resolvedDirectoryPath
-        : resolvedDirectoryPath + "/"
-      guard resolvedFilePath.hasPrefix(expectedPrefix) else {
-        throw SettingsStoreError.invalidBackupExportPath
-      }
+      let canonicalDirectory = directory.resolvingSymlinksInPath().standardizedFileURL
+      Self.cleanupPreviousBackupExports(in: canonicalDirectory, fileManager: fileManager)
+      let url = try Self.resolvedBackupExportURL(filename: filename, in: canonicalDirectory)
       try file.data.write(to: url, options: .atomic)
       writeState = .succeeded("完整备份已导出")
       return url
@@ -270,6 +262,43 @@ final class SettingsStore {
       writeState = .failed(error.localizedDescription)
       return nil
     }
+  }
+
+  /// 基于规范化后的导出目录构造并校验目标文件路径，兼容真机 `/var -> /private/var` 符号链接。
+  nonisolated static func resolvedBackupExportURL(
+    filename: String,
+    in directory: URL
+  ) throws -> URL {
+    guard
+      !filename.isEmpty,
+      filename != ".",
+      filename != "..",
+      !filename.contains("/"),
+      !filename.contains("\\")
+    else {
+      throw SettingsStoreError.invalidBackupExportPath
+    }
+    let canonicalDirectory = directory.resolvingSymlinksInPath().standardizedFileURL
+    let url = canonicalDirectory.appending(component: filename, directoryHint: .notDirectory)
+    let expectedDirPath = normalizedDirectoryPath(canonicalDirectory)
+    let actualParentPath = normalizedDirectoryPath(
+      url.deletingLastPathComponent().standardizedFileURL
+    )
+    guard
+      actualParentPath == expectedDirPath,
+      url.lastPathComponent == filename
+    else {
+      throw SettingsStoreError.invalidBackupExportPath
+    }
+    return url
+  }
+
+  nonisolated private static func normalizedDirectoryPath(_ url: URL) -> String {
+    var path = url.path(percentEncoded: false)
+    while path.count > 1, path.hasSuffix("/") {
+      path.removeLast()
+    }
+    return path
   }
 
   /// 规范化备份导出文件名，清洗非法字符并确保始终包含 `.json` 扩展名。
