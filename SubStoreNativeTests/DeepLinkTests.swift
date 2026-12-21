@@ -1,5 +1,7 @@
 import Foundation
 import Testing
+import UIKit
+import UniformTypeIdentifiers
 
 @testable import SubStoreNative
 
@@ -137,6 +139,113 @@ struct DeepLinkTests {
       )
     )
     #expect(!DocumentFileReader.isUserCancelled(DocumentFileReadError.unreadableFile))
+  }
+
+  @Test
+  @MainActor
+  func 文档选择器协调器在选中文件后单次异步回调并清理临时副本() async throws {
+    let tempURL = FileManager.default.temporaryDirectory
+      .appending(path: "substore-picker-pick-\(UUID().uuidString).json")
+    let payload = Data(#"{"settings":{"isSimpleMode":true}}"#.utf8)
+    try payload.write(to: tempURL, options: .atomic)
+
+    var presented = true
+    var results: [Result<ImportedDocument, Error>] = []
+    let coordinator = DocumentPickerCoordinator(
+      maxBytes: 1_024,
+      setPresented: { presented = $0 },
+      onImport: { results.append($0) }
+    )
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
+    coordinator.resetForNewPresentation(picker: picker)
+
+    coordinator.documentPicker(picker, didPickDocumentsAt: [tempURL])
+    // 重复回调必须被 hasHandledResult 拦截
+    coordinator.documentPicker(picker, didPickDocumentsAt: [tempURL])
+
+    #expect(!presented)
+    #expect(coordinator.activePicker == nil)
+    #expect(coordinator.hasHandledResult)
+    #expect(!FileManager.default.fileExists(atPath: tempURL.path))
+
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(results.count == 1)
+    let imported = try #require(try results.first?.get())
+    #expect(imported.data == payload)
+    #expect(imported.filename == tempURL.lastPathComponent)
+  }
+
+  @Test
+  @MainActor
+  func 文档选择器协调器在取消与下拉关闭时静默复位且不触发错误回调() async throws {
+    var presented = true
+    var callbackCount = 0
+    let coordinator = DocumentPickerCoordinator(
+      maxBytes: 1_024,
+      setPresented: { presented = $0 },
+      onImport: { _ in callbackCount += 1 }
+    )
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
+    coordinator.resetForNewPresentation(picker: picker)
+
+    coordinator.documentPickerWasCancelled(picker)
+    #expect(!presented)
+    #expect(coordinator.activePicker == nil)
+    #expect(coordinator.hasHandledResult)
+
+    // 取消后若再误触发 didPickDocumentsAt 不得回调
+    let ignoredURL = FileManager.default.temporaryDirectory
+      .appending(path: "substore-picker-cancel-\(UUID().uuidString).json")
+    try Data("{}".utf8).write(to: ignoredURL, options: .atomic)
+    defer { try? FileManager.default.removeItem(at: ignoredURL) }
+    coordinator.documentPicker(picker, didPickDocumentsAt: [ignoredURL])
+
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(callbackCount == 0)
+
+    // 手势下拉关闭时复位状态且保持静默
+    presented = true
+    let secondPicker = UIDocumentPickerViewController(
+      forOpeningContentTypes: [.item],
+      asCopy: true
+    )
+    coordinator.resetForNewPresentation(picker: secondPicker)
+    if let presentationController = secondPicker.presentationController {
+      coordinator.presentationControllerDidDismiss(presentationController)
+    }
+    #expect(!presented)
+    #expect(coordinator.activePicker == nil)
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(callbackCount == 0)
+  }
+
+  @Test
+  @MainActor
+  func 文档选择器协调器读取超大文件时异步回调失败结果() async throws {
+    let tempURL = FileManager.default.temporaryDirectory
+      .appending(path: "substore-picker-large-\(UUID().uuidString).json")
+    try Data(repeating: 0x41, count: 64).write(to: tempURL, options: .atomic)
+    defer { try? FileManager.default.removeItem(at: tempURL) }
+
+    var presented = true
+    var capturedError: Error?
+    let coordinator = DocumentPickerCoordinator(
+      maxBytes: 16,
+      setPresented: { presented = $0 },
+      onImport: { result in
+        if case .failure(let error) = result {
+          capturedError = error
+        }
+      }
+    )
+    let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
+    coordinator.resetForNewPresentation(picker: picker)
+
+    coordinator.documentPicker(picker, didPickDocumentsAt: [tempURL])
+    #expect(!presented)
+
+    try await Task.sleep(for: .milliseconds(50))
+    #expect(capturedError as? DocumentFileReadError == .fileTooLarge(limitBytes: 16))
   }
 
   @Test
