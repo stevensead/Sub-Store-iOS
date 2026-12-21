@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 struct SubscriptionListView: View {
   @Environment(AppState.self) private var appState
@@ -123,11 +122,7 @@ struct SubscriptionListView: View {
         BackendLogsSheet()
       }
     }
-    .fileImporter(
-      isPresented: $showsImporter,
-      allowedContentTypes: [.json],
-      allowsMultipleSelection: false
-    ) { result in
+    .subStoreDocumentPicker(isPresented: $showsImporter) { result in
       Task { await importFile(result) }
     }
     .sheet(item: $pendingDeletion) { target in
@@ -1080,18 +1075,15 @@ struct SubscriptionListView: View {
     sharePresentation = ListSharePresentation(type: type, name: name)
   }
 
-  private func importFile(_ result: Result<[URL], Error>) async {
+  private func importFile(_ result: Result<ImportedDocument, Error>) async {
     do {
-      guard let url = try result.get().first else { return }
-      let access = url.startAccessingSecurityScopedResource()
-      defer {
-        if access { url.stopAccessingSecurityScopedResource() }
-      }
-      let count = await store.importDefinitions(data: try Data(contentsOf: url))
+      let document = try result.get()
+      let count = await store.importDefinitions(data: document.data)
       if count > 0 {
         syncBus.notifySubscriptionsChanged(source: .subscriptions)
       }
     } catch {
+      guard !DocumentFileReader.isUserCancelled(error) else { return }
       store.reportWriteError(error)
     }
   }
@@ -1105,7 +1097,7 @@ struct SubscriptionListView: View {
       activeSheet = .editor(.editCollection(name))
     case .importedFile(let url, .subscriptions):
       Task {
-        await importFile(.success([url]))
+        await importFile(Result { try DocumentFileReader.read(url: url) })
         coordinator.consumeTarget {
           if case .importedFile = $0 { return true }
           return false

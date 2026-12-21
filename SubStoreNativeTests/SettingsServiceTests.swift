@@ -269,20 +269,100 @@ struct SettingsServiceTests {
   }
 
   @Test @MainActor
-  func 备份恢复会拒绝非法结构和超大文件() async throws {
+  func 备份恢复会拒绝非法结构和超大文件并兼容BOM与Base64() async throws {
     let baseURL = try #require(URL(string: "https://example.com"))
     let store = SettingsStore()
     store.configure(
-      client: SettingsContractClient(responses: [#"{"status":"success"}"#]),
+      client: SettingsContractClient(
+        responses: [
+          #"{"status":"success"}"#,
+          #"{"status":"success"}"#,
+          #"{"status":"success"}"#,
+          #"{"status":"success"}"#,
+        ]
+      ),
       baseURL: baseURL,
       profileID: nil
     )
 
     #expect(!(await store.restoreBackup(data: Data("not-json".utf8))))
+    #expect(!(await store.restoreBackup(data: Data(#"["not-an-object"]"#.utf8))))
     #expect(
       !(await store.restoreBackup(data: Data(repeating: 0, count: 20 * 1_024 * 1_024 + 1)))
     )
     #expect(await store.restoreBackup(data: Data(#"{"subscriptions":[]}"#.utf8)))
+
+    // 带 UTF-8 BOM 的备份 JSON
+    let bomJSON = Data([0xEF, 0xBB, 0xBF]) + Data(#"{"settings":{"isSimpleMode":true}}"#.utf8)
+    #expect(await store.restoreBackup(data: bomJSON))
+
+    // Base64 编码的完整备份（含换行与尾随空白）
+    let rawJSON = Data(#"{"settings":{},"subs":[]}"#.utf8)
+    let base64 = rawJSON.base64EncodedString()
+    #expect(await store.restoreBackup(data: Data(base64.utf8)))
+    let splitIndex = base64.index(base64.startIndex, offsetBy: base64.count / 2)
+    let multilineBase64 = "\(base64[..<splitIndex])\n\(base64[splitIndex...])\n"
+    #expect(await store.restoreBackup(data: Data(multilineBase64.utf8)))
+  }
+
+  @Test
+  func 导出备份文件名自动补齐json扩展名并清洗非法字符() {
+    #expect(
+      SettingsStore.resolvedBackupFilename(suggested: "sub-store_data_2026-12-21")
+        == "sub-store_data_2026-12-21.json"
+    )
+    #expect(
+      SettingsStore.resolvedBackupFilename(suggested: "sub-store_data_2026-12-21.json")
+        == "sub-store_data_2026-12-21.json"
+    )
+    #expect(
+      SettingsStore.resolvedBackupFilename(suggested: "BACKUP.JSON")
+        == "BACKUP.JSON"
+    )
+    #expect(
+      SettingsStore.resolvedBackupFilename(suggested: "sub-store/data:2026.")
+        == "sub-store-data-2026.json"
+    )
+    #expect(
+      SettingsStore.resolvedBackupFilename(suggested: "   ")
+        == "sub-store-backup.json"
+    )
+    #expect(
+      SettingsStore.resolvedBackupFilename(suggested: "...")
+        == "sub-store-backup.json"
+    )
+    #expect(
+      SettingsStore.resolvedBackupFilename(suggested: nil).hasSuffix(".json")
+    )
+  }
+
+  @Test @MainActor
+  func 导出完整备份写入独立临时目录自动补全后缀并清理旧快照() async throws {
+    let baseURL = try #require(URL(string: "https://example.com"))
+    let client = SettingsContractClient(
+      responses: [
+        #"{"settings":{},"subs":[]}"#,
+        #"{"settings":{},"subs":[{"name":"demo"}]}"#,
+      ],
+      headers: [
+        ["Content-Disposition": #"attachment; filename="sub-store_data_2026-12-21""#],
+        ["Content-Disposition": #"attachment; filename="sub-store_data_2026-12-22.json""#],
+      ]
+    )
+    let store = SettingsStore()
+    store.configure(client: client, baseURL: baseURL, profileID: nil)
+
+    let firstURL = try #require(await store.downloadBackup())
+    #expect(firstURL.lastPathComponent == "sub-store_data_2026-12-21.json")
+    #expect(firstURL.deletingLastPathComponent().lastPathComponent == "SubStoreBackupExports")
+    #expect(FileManager.default.fileExists(atPath: firstURL.path))
+
+    let secondURL = try #require(await store.downloadBackup())
+    #expect(secondURL.lastPathComponent == "sub-store_data_2026-12-22.json")
+    #expect(FileManager.default.fileExists(atPath: secondURL.path))
+    #expect(!FileManager.default.fileExists(atPath: firstURL.path))
+
+    try? FileManager.default.removeItem(at: secondURL)
   }
 
   @Test @MainActor
@@ -398,14 +478,16 @@ struct SettingsServiceTests {
 
 private actor SettingsContractClient: APIClient {
   private var responseData: [Data]
+  private var responseHeaders: [[String: String]?]
   private var recordedPaths: [[String]] = []
   private var recordedMethods: [HTTPMethod] = []
   private var recordedQueries: [[URLQueryItem]] = []
   private var recordedBodies: [Data?] = []
   private var recordedTimeouts: [TimeInterval] = []
 
-  init(responses: [String]) {
+  init(responses: [String], headers: [[String: String]?] = []) {
     responseData = responses.map { Data($0.utf8) }
+    responseHeaders = headers
   }
 
   func send<Response: Sendable>(
@@ -417,11 +499,12 @@ private actor SettingsContractClient: APIClient {
     recordedQueries.append(endpoint.queryItems)
     recordedBodies.append(endpoint.body)
     recordedTimeouts.append(endpoint.timeout)
+    let headers = responseHeaders.isEmpty ? nil : responseHeaders.removeFirst()
     let response = HTTPURLResponse(
       url: baseURL,
       statusCode: 200,
       httpVersion: "HTTP/1.1",
-      headerFields: nil
+      headerFields: headers
     )!
     return try endpoint.decode(responseData.removeFirst(), response)
   }

@@ -1,6 +1,5 @@
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 struct FileListView: View {
   @Environment(AppState.self) private var appState
@@ -120,11 +119,7 @@ struct FileListView: View {
         BackendLogsSheet()
       }
     }
-    .fileImporter(
-      isPresented: $showsImporter,
-      allowedContentTypes: [.json],
-      allowsMultipleSelection: false
-    ) { result in
+    .subStoreDocumentPicker(isPresented: $showsImporter) { result in
       Task { await importFile(result) }
     }
     .sheet(item: $deletion) { target in
@@ -706,18 +701,15 @@ struct FileListView: View {
     }
   }
 
-  private func importFile(_ result: Result<[URL], Error>) async {
+  private func importFile(_ result: Result<ImportedDocument, Error>) async {
     do {
-      guard let url = try result.get().first else { return }
-      let access = url.startAccessingSecurityScopedResource()
-      defer {
-        if access { url.stopAccessingSecurityScopedResource() }
-      }
-      let count = await store.importDefinitions(try Data(contentsOf: url))
+      let document = try result.get()
+      let count = await store.importDefinitions(document.data)
       if count > 0 {
         syncBus.notifyFilesChanged(source: .files)
       }
     } catch {
+      guard !DocumentFileReader.isUserCancelled(error) else { return }
       store.report(error)
     }
   }
@@ -729,7 +721,7 @@ struct FileListView: View {
       activeSheet = .editor(.edit(name))
     case .importedFile(let url, .files):
       Task {
-        await importFile(.success([url]))
+        await importFile(Result { try DocumentFileReader.read(url: url) })
         coordinator.consumeTarget {
           if case .importedFile = $0 { return true }
           return false

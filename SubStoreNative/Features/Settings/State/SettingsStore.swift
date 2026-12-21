@@ -248,17 +248,70 @@ final class SettingsStore {
         throw SettingsStoreError.missingConnection
       }
       let file = try await service.downloadStorage(baseURL: baseURL)
-      let filename = ExportFilenameSanitizer.sanitized(
-        file.suggestedFilename ?? "sub-store-backup-\(timestamp).json",
-        fallback: "sub-store-backup.json"
-      )
-      let url = FileManager.default.temporaryDirectory.appending(path: filename)
+      let filename = Self.resolvedBackupFilename(suggested: file.suggestedFilename)
+      let directory = Self.backupExportDirectory()
+      let fileManager = FileManager.default
+      try fileManager.createDirectory(at: directory, withIntermediateDirectories: true)
+      Self.cleanupPreviousBackupExports(in: directory, fileManager: fileManager)
+      let url = directory.appending(path: filename, directoryHint: .notDirectory)
+      let resolvedDirectoryPath = directory.standardizedFileURL.path
+      let resolvedFilePath = url.standardizedFileURL.path
+      let expectedPrefix =
+        resolvedDirectoryPath.hasSuffix("/")
+        ? resolvedDirectoryPath
+        : resolvedDirectoryPath + "/"
+      guard resolvedFilePath.hasPrefix(expectedPrefix) else {
+        throw SettingsStoreError.invalidBackupExportPath
+      }
       try file.data.write(to: url, options: .atomic)
       writeState = .succeeded("完整备份已导出")
       return url
     } catch {
       writeState = .failed(error.localizedDescription)
       return nil
+    }
+  }
+
+  /// 规范化备份导出文件名，清洗非法字符并确保始终包含 `.json` 扩展名。
+  nonisolated static func resolvedBackupFilename(
+    suggested: String?,
+    fallbackDate: Date = .now
+  ) -> String {
+    let defaultName = "sub-store-backup-\(timestamp(for: fallbackDate)).json"
+    let sanitized = ExportFilenameSanitizer.sanitized(
+      suggested ?? defaultName,
+      fallback: "sub-store-backup.json"
+    )
+    if sanitized.lowercased().hasSuffix(".json") {
+      return sanitized
+    }
+    let trimmedDots = sanitized.trimmingCharacters(in: CharacterSet(charactersIn: "."))
+    if trimmedDots.isEmpty {
+      return "sub-store-backup.json"
+    }
+    return "\(trimmedDots).json"
+  }
+
+  nonisolated static func backupExportDirectory(
+    baseDirectory: URL = FileManager.default.temporaryDirectory
+  ) -> URL {
+    baseDirectory.appending(path: "SubStoreBackupExports", directoryHint: .isDirectory)
+  }
+
+  nonisolated private static func cleanupPreviousBackupExports(
+    in directory: URL,
+    fileManager: FileManager
+  ) {
+    guard
+      let entries = try? fileManager.contentsOfDirectory(
+        at: directory,
+        includingPropertiesForKeys: nil
+      )
+    else {
+      return
+    }
+    for entry in entries {
+      try? fileManager.removeItem(at: entry)
     }
   }
 
@@ -400,20 +453,23 @@ final class SettingsStore {
     guard data.count <= 20 * 1_024 * 1_024 else {
       throw SettingsStoreError.backupTooLarge
     }
-    guard let content = String(data: data, encoding: .utf8) else {
+    guard let rawContent = String(data: data, encoding: .utf8) else {
       throw SettingsStoreError.invalidBackup
     }
-    if Self.isJSONObject(data) {
+    let content = rawContent.hasPrefix("\u{FEFF}") ? String(rawContent.dropFirst()) : rawContent
+    let normalizedData = Data(content.utf8)
+    if Self.isJSONObject(normalizedData) {
       return content
     }
+    let trimmed = content.trimmingCharacters(in: .whitespacesAndNewlines)
     guard
-      let decoded = Data(base64Encoded: content),
+      let decoded = Self.decodeStrictBase64(trimmed),
       decoded.count <= 20 * 1_024 * 1_024,
       Self.isJSONObject(decoded)
     else {
       throw SettingsStoreError.invalidBackup
     }
-    return content
+    return trimmed
   }
 
   private static func isJSONObject(_ data: Data) -> Bool {
@@ -426,8 +482,30 @@ final class SettingsStore {
     return true
   }
 
-  private var timestamp: String {
-    Date.now.formatted(
+  private static func decodeStrictBase64(_ value: String) -> Data? {
+    guard !value.isEmpty else { return nil }
+    var compact = String()
+    compact.reserveCapacity(value.count)
+    for scalar in value.unicodeScalars {
+      if CharacterSet.whitespacesAndNewlines.contains(scalar) {
+        continue
+      }
+      let isBase64Scalar =
+        (scalar.value >= 0x41 && scalar.value <= 0x5A)
+        || (scalar.value >= 0x61 && scalar.value <= 0x7A)
+        || (scalar.value >= 0x30 && scalar.value <= 0x39)
+        || scalar == "+"
+        || scalar == "/"
+        || scalar == "="
+      guard isBase64Scalar else { return nil }
+      compact.unicodeScalars.append(scalar)
+    }
+    guard !compact.isEmpty else { return nil }
+    return Data(base64Encoded: compact)
+  }
+
+  nonisolated private static func timestamp(for date: Date) -> String {
+    date.formatted(
       .iso8601
         .year()
         .month()
@@ -441,6 +519,7 @@ enum SettingsStoreError: LocalizedError {
   case missingConnection
   case invalidBackup
   case backupTooLarge
+  case invalidBackupExportPath
 
   var errorDescription: String? {
     switch self {
@@ -450,6 +529,8 @@ enum SettingsStoreError: LocalizedError {
       "备份必须是有效的 JSON 对象或 Base64 JSON"
     case .backupTooLarge:
       "备份文件超过 20 MB 安全上限"
+    case .invalidBackupExportPath:
+      "无法生成安全的备份导出路径"
     }
   }
 }

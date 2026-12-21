@@ -1,5 +1,4 @@
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// 设置中心首页（Grouped Desk 风格：`SubStoreTabTopBar` + `TabHello("设置")` + `DeskFormStyle` 5 大分组，零裸玻璃卡片与清背景 Hack）。
 struct SettingsHomeView: View {
@@ -80,11 +79,7 @@ struct SettingsHomeView: View {
           .toolbarVisibility(.hidden, for: .tabBar)
       }
     }
-    .fileImporter(
-      isPresented: $showsImporter,
-      allowedContentTypes: [.json, .plainText, .data],
-      allowsMultipleSelection: false
-    ) { result in
+    .subStoreDocumentPicker(isPresented: $showsImporter) { result in
       importBackup(result)
     }
     .sheet(item: $confirmSheet) { sheet in
@@ -146,7 +141,7 @@ struct SettingsHomeView: View {
           headingIcon: "arrow.up.doc.fill",
           subject: SubStoreConfirmSheet.Subject(
             icon: "externaldrive.fill",
-            name: "完整 JSON 快照备份",
+            name: restore.displayName,
             meta: SubStoreByteFormatter.string(fromByteCount: Int64(restore.data.count))
           ),
           reason: "恢复会覆盖后端现有数据，请确认备份来源可信。",
@@ -562,22 +557,27 @@ struct SettingsHomeView: View {
     return false
   }
 
-  private func importBackup(_ result: Result<[URL], Error>) {
+  private func importBackup(_ result: Result<ImportedDocument, Error>) {
     do {
-      guard let url = try result.get().first else { return }
-      let access = url.startAccessingSecurityScopedResource()
-      defer {
-        if access { url.stopAccessingSecurityScopedResource() }
-      }
-      confirmSheet = .restoreBackup(PendingBackupRestore(data: try Data(contentsOf: url)))
+      let document = try result.get()
+      confirmSheet = .restoreBackup(
+        PendingBackupRestore(data: document.data, filename: document.filename)
+      )
     } catch {
       confirmSheet = nil
+      guard !DocumentFileReader.isUserCancelled(error) else { return }
+      notifications.show(
+        title: "读取备份文件失败",
+        content: error.localizedDescription,
+        kind: .error,
+        channel: "settings.import"
+      )
     }
   }
 
   private func applyImportedBackup() {
     guard case .importedFile(let url, .backup) = coordinator.target else { return }
-    importBackup(.success([url]))
+    importBackup(Result { try DocumentFileReader.read(url: url) })
     storageMode = .manual
     coordinator.consumeTarget {
       if case .importedFile = $0 { return true }
@@ -612,6 +612,11 @@ private enum SettingsConfirmSheet: Identifiable {
 private struct PendingBackupRestore: Identifiable {
   let id = UUID()
   let data: Data
+  let filename: String?
+
+  var displayName: String {
+    filename?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty ?? "完整 JSON 快照备份"
+  }
 }
 
 extension String {
