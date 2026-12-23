@@ -6,7 +6,7 @@
 
 原生 SwiftUI + UIKit 打造的 Sub-Store 社区 iOS 客户端，零第三方依赖，极简轻快，精致顺手。
 
-[![Release v1.0.11](https://img.shields.io/badge/Release-v1.0.11-007AFF?style=flat-square)](https://github.com/stevensead/Sub-Store-iOS/releases/tag/v1.0.11)
+[![Release v1.0.12](https://img.shields.io/badge/Release-v1.0.12-007AFF?style=flat-square)](https://github.com/stevensead/Sub-Store-iOS/releases/tag/v1.0.12)
 [![Platform iOS 18.0+](https://img.shields.io/badge/iOS-18.0%2B-18181B?style=flat-square)](#download)
 [![Swift 6.0](https://img.shields.io/badge/Swift-6.0%20Strict-F05138?style=flat-square)](#build)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-0%20Third--Party-2EA44F?style=flat-square)](#build)
@@ -53,7 +53,7 @@
   - **归档回收站**：删除资源自动归档保留 JSON 快照，支持快照预览、全局 Toast 一键撤销与随时恢复。
 - **精致原生体验与个性化外观**：
   - 内置 **15 套双色主题配色**、**3 档画布背景**（纯色默认 / 静谧渐变 / 缓流渐变）、**3 档卡片材质**（纯色实底 / 轻度磨砂 / 液态玻璃）与 **12 款可切换桌面应用图标**。
-  - 支持全局 Tab 状态与细粒度流量缓存、深浅双模式无闪烁过渡（`WindowCrossFade`）、**简体中文 / English / Русский** 三语应用内即时切换，以及完整的 iPhone / iPad、Dynamic Type、减弱动态效果与降低透明度无障碍适配。
+  - 支持全局 Tab 状态与细粒度流量缓存、深浅双模式无闪烁过渡（`WindowCrossFade`）、**简体中文 / English** 双语应用内即时切换，以及完整的 iPhone / iPad、Dynamic Type、减弱动态效果与降低透明度无障碍适配。
 
 <div id="download"></div>
 
@@ -61,16 +61,16 @@
 
 ### 下载无签名 IPA（推荐）
 
-前往 [GitHub Releases](https://github.com/stevensead/Sub-Store-iOS/releases/tag/v1.0.11) 下载最新无签名安装包与校验和文件：
+前往 [GitHub Releases](https://github.com/stevensead/Sub-Store-iOS/releases/tag/v1.0.12) 下载最新无签名安装包与校验和文件：
 
 | 版本 | 产物文件 | 说明 |
 | :---: | --- | --- |
-| **v1.0.11** | [`SubStoreNative-v1.0.11-unsigned.ipa`](https://github.com/stevensead/Sub-Store-iOS/releases/download/v1.0.11/SubStoreNative-v1.0.11-unsigned.ipa) | 无签名 iOS 安装包（支持 iOS 18.0+，iOS 26+ 原生 Liquid Glass） |
-| **v1.0.11** | [`checksums.txt`](https://github.com/stevensead/Sub-Store-iOS/releases/download/v1.0.11/checksums.txt) | SHA-256 完整性校验清单 |
+| **v1.0.12** | [`SubStoreNative-v1.0.12-unsigned.ipa`](https://github.com/stevensead/Sub-Store-iOS/releases/download/v1.0.12/SubStoreNative-v1.0.12-unsigned.ipa) | 无签名 iOS 安装包（支持 iOS 18.0+，iOS 26+ 原生 Liquid Glass） |
+| **v1.0.12** | [`checksums.txt`](https://github.com/stevensead/Sub-Store-iOS/releases/download/v1.0.12/checksums.txt) | SHA-256 完整性校验清单 |
 
 ### 自签与侧载安装说明
 
-1. 下载 `SubStoreNative-v1.0.11-unsigned.ipa` 与 `checksums.txt`，通过 `shasum -a 256` 校验文件完整性。
+1. 下载 `SubStoreNative-v1.0.12-unsigned.ipa` 与 `checksums.txt`，通过 `shasum -a 256` 校验文件完整性。
 2. 使用任意 iOS 自签或侧载工具将 `.ipa` 签名并安装至 **iOS 18.0+** 真机设备：
    - [AltStore](https://altstore.io/) / [SideStore](https://sidestore.io/)
    - [Sideloadly](https://sideloadly.io/)
@@ -127,7 +127,7 @@ Sub-Store-iOS/
 ├── project.yml                  # XcodeGen 工程描述文件
 ├── assets/                      # README 应用图标与真机界面预览资源
 ├── Config/                      # Shared / Debug / Release xcconfig
-├── Scripts/                     # lint / 冒烟 / 发布辅助脚本
+├── Scripts/                     # lint / 本地化校验 / 冒烟 / 发布辅助脚本
 ├── SubStoreNative/
 │   ├── App/                     # 应用入口、全局状态、偏好与根视图
 │   ├── Core/
