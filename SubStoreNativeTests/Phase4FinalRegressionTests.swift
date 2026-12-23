@@ -62,34 +62,43 @@ struct Phase4FinalRegressionTests {
 
   @Test
   func 文件克隆名称自动保留扩展名并递增编号() {
-    let existing: Set<String> = [
-      "clash.conf",
-      "clash 副本.conf",
-      "clash 副本 2.conf",
-      "rules",
-      "rules 副本",
-    ]
-    #expect(FilesStore.uniqueCloneName(for: "clash.conf", existingNames: existing) == "clash 副本 3.conf")
-    #expect(FilesStore.uniqueCloneName(for: "surge.conf", existingNames: existing) == "surge 副本.conf")
-    #expect(FilesStore.uniqueCloneName(for: "rules", existingNames: existing) == "rules 副本 2")
-    #expect(FilesStore.uniqueCloneName(for: ".hidden", existingNames: existing) == ".hidden 副本")
+    AppLocalization.withLanguage("zh-Hans") {
+      let existing: Set<String> = [
+        "clash.conf",
+        "clash 副本.conf",
+        "clash 副本 2.conf",
+        "rules",
+        "rules 副本",
+      ]
+      #expect(
+        FilesStore.uniqueCloneName(for: "clash.conf", existingNames: existing)
+          == "clash 副本 3.conf"
+      )
+      #expect(
+        FilesStore.uniqueCloneName(for: "surge.conf", existingNames: existing) == "surge 副本.conf"
+      )
+      #expect(FilesStore.uniqueCloneName(for: "rules", existingNames: existing) == "rules 副本 2")
+      #expect(FilesStore.uniqueCloneName(for: ".hidden", existingNames: existing) == ".hidden 副本")
+    }
   }
 
   @Test
   func FilesStore克隆文件自动防重名并保留类型与源码内容() async throws {
-    let baseURL = try #require(URL(string: "https://example.com"))
-    let store = FilesStore()
-    store.configure(client: Phase4InMemoryAPIClient(), baseURL: baseURL)
-    await store.load(force: true)
+    try await AppLocalization.withLanguage("zh-Hans") {
+      let baseURL = try #require(URL(string: "https://example.com"))
+      let store = FilesStore()
+      store.configure(client: Phase4InMemoryAPIClient(), baseURL: baseURL)
+      await store.load(force: true)
 
-    let target = try #require(store.files.first { $0.name == "clash_temp.conf" })
-    let clone1 = try #require(await store.cloneFile(target))
-    let clone2 = try #require(await store.cloneFile(target))
+      let target = try #require(store.files.first { $0.name == "clash_temp.conf" })
+      let clone1 = try #require(await store.cloneFile(target))
+      let clone2 = try #require(await store.cloneFile(target))
 
-    #expect(clone1.name == "clash_temp 副本.conf")
-    #expect(clone2.name == "clash_temp 副本 2.conf")
-    #expect(clone1.normalizedType == .mihomo)
-    #expect(clone1.content == target.content)
+      #expect(clone1.name == "clash_temp 副本.conf")
+      #expect(clone2.name == "clash_temp 副本 2.conf")
+      #expect(clone1.normalizedType == .mihomo)
+      #expect(clone1.content == target.content)
+    }
   }
 
   // MARK: - 3. 归档快照详情解析与恢复联动 ResourceSyncBus

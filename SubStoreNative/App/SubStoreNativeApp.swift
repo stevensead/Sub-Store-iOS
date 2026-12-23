@@ -20,6 +20,7 @@ struct SubStoreNativeApp: App {
         .toggleStyle(.soft)
         .preferredColorScheme(preferences.appearance.colorScheme)
         .task {
+          preferences.syncLocalization()
           guard scenePhase == .active else { return }
           await preferences.restoreAlternateIconIfNeeded()
         }
@@ -31,7 +32,7 @@ struct SubStoreNativeApp: App {
       }
     }
     .commands {
-      AppCommands(coordinator: coordinator)
+      AppCommands(coordinator: coordinator, preferences: preferences)
     }
   }
 }
@@ -40,8 +41,8 @@ private struct LocalizedAppContentView: View {
   @Environment(AppPreferences.self) private var preferences
 
   var body: some View {
+    let _ = preferences.languageRevision
     RootView()
-      .environment(\.locale, preferences.language.locale)
-      .id(preferences.language)
+      .environment(\.locale, preferences.effectiveLocale)
   }
 }

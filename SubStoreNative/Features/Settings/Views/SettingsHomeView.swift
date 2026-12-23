@@ -7,7 +7,7 @@ struct SettingsHomeView: View {
     case manual
 
     var id: Self { self }
-    var title: String { self == .gist ? "Gist 同步" : "手动 JSON 备份" }
+    var title: String { self == .gist ? L10n.tr("Gist 同步") : L10n.tr("手动 JSON 备份") }
   }
 
   @Environment(AppState.self) private var appState
@@ -42,13 +42,13 @@ struct SettingsHomeView: View {
       case .failed(let message):
         ScrollView {
           VStack(spacing: 16) {
-            TabHello("设置", horizontalPadding: SubStoreMetrics.Spacing.formSectionIndent)
+            TabHello(L10n.tr("设置"), horizontalPadding: SubStoreMetrics.Spacing.formSectionIndent)
             EmptyStateCard(
               systemImage: "exclamationmark.triangle",
-              title: "加载失败",
+              title: L10n.tr("加载失败"),
               message: "\(message)",
               tone: .bad,
-              actionTitle: "重试",
+              actionTitle: L10n.tr("重试"),
               actionSystemImage: "arrow.clockwise"
             ) {
               Task { await store.load(force: true) }
@@ -88,22 +88,22 @@ struct SettingsHomeView: View {
         SubStoreConfirmSheet(
           tone: .attention,
           headingIcon: "key.fill",
-          title: "下载备份时如何处理 Gist Token？",
+          title: L10n.tr("下载备份时如何处理 Gist Token？"),
           subject: SubStoreConfirmSheet.Subject(
             icon: "icloud.and.arrow.down",
-            name: store.draft.githubUser.nilIfEmpty ?? "云端 Gist 备份",
-            meta: "Gist Token 覆盖策略"
+            name: store.draft.githubUser.nilIfEmpty ?? L10n.tr("云端 Gist 备份"),
+            meta: L10n.tr("Gist Token 覆盖策略")
           ),
-          reason: "使用远程 Token 会覆盖当前后端保存的 Token；保留本地 Token 仅同步配置数据（需要后端 >= 2.19.83）。",
+          reason: L10n.tr("使用远程 Token 会覆盖当前后端保存的 Token；保留本地 Token 仅同步配置数据（需要后端 >= 2.19.83）。"),
           optionToggle: SubStoreConfirmSheet.OptionToggle(
-            title: "不再询问（可在 GitHub 配置中修改）",
+            title: L10n.tr("不再询问（可在 GitHub 配置中修改）"),
             isOn: $rememberDownloadTokenStrategy,
             accessibilityIdentifier: "Gist下载Token策略不再询问"
           ),
           isIrreversible: false,
           layout: .ternary(
             primary: SubStoreConfirmSheet.Action(
-              title: "保留本地 Token",
+              title: L10n.tr("保留本地 Token"),
               systemImage: "checkmark.shield",
               kind: .primary
             ) {
@@ -118,7 +118,7 @@ struct SettingsHomeView: View {
               }
             },
             destructive: SubStoreConfirmSheet.Action(
-              title: "使用远程 Token",
+              title: L10n.tr("使用远程 Token"),
               systemImage: "arrow.triangle.2.circlepath",
               kind: .danger
             ) {
@@ -132,20 +132,20 @@ struct SettingsHomeView: View {
                 syncBus.notifyAllChanged()
               }
             },
-            cancelTitle: "取消"
+            cancelTitle: L10n.tr("取消")
           )
         )
       case .restoreBackup(let restore):
         SubStoreConfirmSheet.destructive(
-          title: "恢复完整备份",
+          title: L10n.tr("恢复完整备份"),
           headingIcon: "arrow.up.doc.fill",
           subject: SubStoreConfirmSheet.Subject(
             icon: "externaldrive.fill",
             name: restore.displayName,
             meta: SubStoreByteFormatter.string(fromByteCount: Int64(restore.data.count))
           ),
-          reason: "恢复会覆盖后端现有数据，请确认备份来源可信。",
-          confirmTitle: "恢复",
+          reason: L10n.tr("恢复会覆盖后端现有数据，请确认备份来源可信。"),
+          confirmTitle: L10n.tr("恢复"),
           confirmIcon: "arrow.uturn.backward"
         ) {
           Task {
@@ -206,7 +206,7 @@ struct SettingsHomeView: View {
     Form {
       Section {
         TabHello(
-          "设置",
+          L10n.tr("设置"),
           horizontalPadding:
             SubStoreMetrics.Spacing.formSectionIndent - SubStoreMetrics.Spacing.formHorizontalMargin
         ) {
@@ -276,7 +276,7 @@ struct SettingsHomeView: View {
 
           Spacer(minLength: 4)
 
-          Text("后端管理")
+          Text(L10n.tr("后端管理"))
             .font(SubStoreTypography.facts)
             .foregroundStyle(SubStorePalette.ink3)
         }
@@ -284,7 +284,7 @@ struct SettingsHomeView: View {
       }
       .accessibilityIdentifier("后端管理")
     } header: {
-      Text("当前后端")
+      Text(L10n.tr("当前后端"))
     }
   }
 
@@ -311,13 +311,13 @@ struct SettingsHomeView: View {
           VStack(alignment: .leading, spacing: 2) {
             Text(
               storageMode == .gist
-                ? (store.draft.githubUser.nilIfEmpty ?? "尚未配置 GitHub 用户")
-                : "完整 JSON 快照备份"
+                ? (store.draft.githubUser.nilIfEmpty ?? L10n.tr("尚未配置 GitHub 用户"))
+                : L10n.tr("完整 JSON 快照备份")
             )
             .font(SubStoreTypography.rowTitle)
             .foregroundStyle(SubStorePalette.ink)
 
-            Text(storageMode == .gist ? syncDescription : "导入或导出后端全部数据（上限 20 MB）")
+            Text(storageMode == .gist ? syncDescription : L10n.tr("导入或导出后端全部数据（上限 20 MB）"))
               .font(SubStoreTypography.facts)
               .foregroundStyle(SubStorePalette.ink3)
               .lineLimit(2)
@@ -331,7 +331,7 @@ struct SettingsHomeView: View {
             Button {
               Task { await store.syncGist(action: .upload) }
             } label: {
-              Label("上传到 Gist", systemImage: "icloud.and.arrow.up")
+              Label(L10n.tr("上传到 Gist"), systemImage: "icloud.and.arrow.up")
             }
             .buttonStyle(.primary(.regular, fill: true))
             .disabled(isSubmitting)
@@ -350,7 +350,7 @@ struct SettingsHomeView: View {
                 }
               }
             } label: {
-              Label("从 Gist 恢复", systemImage: "icloud.and.arrow.down")
+              Label(L10n.tr("从 Gist 恢复"), systemImage: "icloud.and.arrow.down")
             }
             .buttonStyle(.secondary(.regular, fill: true))
             .disabled(isSubmitting)
@@ -364,7 +364,7 @@ struct SettingsHomeView: View {
                 }
               }
             } label: {
-              Label("导出备份", systemImage: "arrow.down.doc")
+              Label(L10n.tr("导出备份"), systemImage: "arrow.down.doc")
             }
             .buttonStyle(.primary(.regular, fill: true))
             .disabled(isSubmitting)
@@ -372,7 +372,7 @@ struct SettingsHomeView: View {
             Button {
               showsImporter = true
             } label: {
-              Label("导入恢复", systemImage: "arrow.up.doc")
+              Label(L10n.tr("导入恢复"), systemImage: "arrow.up.doc")
             }
             .buttonStyle(.secondary(.regular, fill: true))
             .disabled(isSubmitting)
@@ -381,11 +381,11 @@ struct SettingsHomeView: View {
       }
       .padding(.vertical, 4)
     } header: {
-      Text("数据备份与云同步")
+      Text(L10n.tr("数据备份与云同步"))
     } footer: {
       if storageMode == .manual {
         FormFootnoteMark {
-          Text("导入前会自动校验 JSON 结构与 20 MB 上限，恢复前需二次确认。")
+          Text(L10n.tr("导入前会自动校验 JSON 结构与 20 MB 上限，恢复前需二次确认。"))
         }
       }
     }
@@ -401,7 +401,7 @@ struct SettingsHomeView: View {
             .toolbarVisibility(.hidden, for: .tabBar)
         } label: {
           HStack {
-            Label("归档回收站", systemImage: "archivebox")
+            Label(L10n.tr("归档回收站"), systemImage: "archivebox")
             Spacer()
             if let count = store.archiveCount, count > 0 {
               KindTag(verbatim: "\(count)")
@@ -415,7 +415,7 @@ struct SettingsHomeView: View {
         LogsView()
           .toolbarVisibility(.hidden, for: .tabBar)
       } label: {
-        Label("实时日志", systemImage: "list.bullet.rectangle")
+        Label(L10n.tr("实时日志"), systemImage: "list.bullet.rectangle")
       }
       .accessibilityIdentifier("后端日志")
 
@@ -423,7 +423,7 @@ struct SettingsHomeView: View {
         showsAgeHelper = true
       } label: {
         FormChevronRow {
-          Label("Age 密钥助手", systemImage: "lock.shield")
+          Label(L10n.tr("Age 密钥助手"), systemImage: "lock.shield")
             .foregroundStyle(SubStorePalette.ink)
         }
       }
@@ -434,14 +434,14 @@ struct SettingsHomeView: View {
         showsIconLibrary = true
       } label: {
         FormChevronRow {
-          Label("图标仓库浏览", systemImage: "photo")
+          Label(L10n.tr("图标仓库浏览"), systemImage: "photo")
             .foregroundStyle(SubStorePalette.ink)
         }
       }
       .buttonStyle(.plain)
       .accessibilityIdentifier("工具箱图标仓库")
     } header: {
-      Text("工具箱")
+      Text(L10n.tr("工具箱"))
     }
   }
 
@@ -453,24 +453,24 @@ struct SettingsHomeView: View {
         GitHubSettingsView(store: store)
           .toolbarVisibility(.hidden, for: .tabBar)
       } label: {
-        Label("GitHub／Gist 配置", systemImage: "key")
+        Label(L10n.tr("GitHub／Gist 配置"), systemImage: "key")
       }
 
       NavigationLink {
         RequestSettingsView(store: store)
           .toolbarVisibility(.hidden, for: .tabBar)
       } label: {
-        Label("请求配置", systemImage: "network")
+        Label(L10n.tr("请求配置"), systemImage: "network")
       }
 
       NavigationLink {
         CacheSettingsView(store: store)
           .toolbarVisibility(.hidden, for: .tabBar)
       } label: {
-        Label("缓存与日志配置", systemImage: "internaldrive")
+        Label(L10n.tr("缓存与日志配置"), systemImage: "internaldrive")
       }
     } header: {
-      Text("后端高级配置")
+      Text(L10n.tr("后端高级配置"))
     }
   }
 
@@ -482,7 +482,7 @@ struct SettingsHomeView: View {
         AppearanceSettingsView(store: store)
           .toolbarVisibility(.hidden, for: .tabBar)
       } label: {
-        Label("外观与主题", systemImage: "paintbrush")
+        Label(L10n.tr("外观与主题"), systemImage: "paintbrush")
       }
       .accessibilityIdentifier("外观与语言")
 
@@ -491,7 +491,7 @@ struct SettingsHomeView: View {
           .toolbarVisibility(.hidden, for: .tabBar)
       } label: {
         HStack(spacing: 10) {
-          Label("应用图标", systemImage: "app.badge")
+          Label(L10n.tr("应用图标"), systemImage: "app.badge")
           Spacer(minLength: 8)
           Image(preferences.selectedAppIcon.previewAssetName)
             .renderingMode(.original)
@@ -512,20 +512,20 @@ struct SettingsHomeView: View {
           .toolbarVisibility(.hidden, for: .tabBar)
       } label: {
         HStack(spacing: 8) {
-          Label("关于 Sub-Store", systemImage: "info.circle")
+          Label(L10n.tr("关于 Sub-Store"), systemImage: "info.circle")
           Spacer(minLength: 8)
           if let update = appState.availableUpdate {
-            StatusPill(Text(verbatim: "新版本 v\(update.version)"), tone: .attention)
+            StatusPill(Text(verbatim: L10n.tr("新版本 v%@", update.version)), tone: .attention)
               .accessibilityIdentifier("设置关于新版本提醒")
           }
         }
       }
       .accessibilityIdentifier("关于 Sub-Store")
     } header: {
-      Text("外观与关于")
+      Text(L10n.tr("外观与关于"))
     } footer: {
       FormFootnoteMark {
-        Text("Sub-Store iOS 原生客户端 · 零第三方依赖")
+        Text(L10n.tr("Sub-Store iOS 原生客户端 · 零第三方依赖"))
       }
     }
   }
@@ -533,7 +533,7 @@ struct SettingsHomeView: View {
   // MARK: - 辅助逻辑
 
   private var backendVersionSummary: String {
-    guard let environment = appState.environment else { return "Sub-Store 后端" }
+    guard let environment = appState.environment else { return L10n.tr("Sub-Store 后端") }
     if let version = environment.version, !version.isEmpty {
       return "\(environment.backend) · v\(version)"
     }
@@ -541,15 +541,15 @@ struct SettingsHomeView: View {
   }
 
   private var syncDescription: String {
-    guard let date = store.settings.syncDate else { return "尚未同步至云端 Gist" }
+    guard let date = store.settings.syncDate else { return L10n.tr("尚未同步至云端 Gist") }
     let style = Date.RelativeFormatStyle(presentation: .named)
-      .locale(Locale(identifier: "zh_CN"))
+      .locale(AppLocalization.currentLocale)
     let spaced = date.formatted(style).replacingOccurrences(
       of: #"(\d)([\u4e00-\u9fff])"#,
       with: "$1 $2",
       options: .regularExpression
     )
-    return "最近同步 \(spaced)"
+    return L10n.tr("最近同步 %@", spaced)
   }
 
   private var isSubmitting: Bool {
@@ -567,7 +567,7 @@ struct SettingsHomeView: View {
       confirmSheet = nil
       guard !DocumentFileReader.isUserCancelled(error) else { return }
       notifications.show(
-        title: "读取备份文件失败",
+        title: L10n.tr("读取备份文件失败"),
         content: error.localizedDescription,
         kind: .error,
         channel: "settings.import"
@@ -615,7 +615,7 @@ private struct PendingBackupRestore: Identifiable {
   let filename: String?
 
   var displayName: String {
-    filename?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty ?? "完整 JSON 快照备份"
+    filename?.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty ?? L10n.tr("完整 JSON 快照备份")
   }
 }
 

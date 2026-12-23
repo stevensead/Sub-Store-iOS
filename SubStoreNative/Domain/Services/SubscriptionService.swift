@@ -132,7 +132,7 @@ struct SubscriptionService: Sendable {
       .envelope(
         method: .post,
         pathSegments: ["api", "utils", "node-info"],
-        queryItems: [URLQueryItem(name: "lang", value: "zh-CN")],
+        queryItems: [URLQueryItem(name: "lang", value: AppLocalization.nodeInfoLanguageQueryValue)],
         body: try JSONEncoder().encode(node),
         timeout: 60
       ),

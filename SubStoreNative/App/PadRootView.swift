@@ -16,6 +16,7 @@ struct PadRootView: View {
 
   var body: some View {
     let _ = preferences.themeRevision
+    let _ = preferences.languageRevision
     NavigationSplitView(columnVisibility: $columnVisibility) {
       List(
         sidebarSections,

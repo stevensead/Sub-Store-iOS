@@ -105,7 +105,7 @@ struct ArtifactRowView: View {
             set: { onToggleSync($0) }
           )
         )
-        .accessibilityLabel("加入全部同步")
+        .accessibilityLabel(L10n.tr("加入全部同步"))
         .accessibilityIdentifier("Artifact同步开关-\(artifact.name)")
       }
     }
@@ -119,15 +119,20 @@ struct ArtifactRowView: View {
     }
     if let type = artifact.type {
       let sourceName = artifact.source?.trimmingCharacters(in: .whitespacesAndNewlines)
-      parts.append("\(type.title)「\(sourceName?.isEmpty == false ? sourceName! : "未设置")」")
+      let displaySource = sourceName?.isEmpty == false ? sourceName! : L10n.tr("未设置")
+      parts.append(L10n.tr("%@「%@」", type.title, displaySource))
     } else {
-      parts.append("从 Gist 恢复 · 待补全")
+      parts.append(L10n.tr("从 Gist 恢复 · 待补全"))
     }
 
     if let date = artifact.lastUpdated {
-      parts.append(date.formatted(.relative(presentation: .named)))
+      parts.append(
+        date.formatted(
+          Date.RelativeFormatStyle(presentation: .named).locale(AppLocalization.currentLocale)
+        )
+      )
     } else {
-      parts.append("尚未同步")
+      parts.append(L10n.tr("尚未同步"))
     }
     return parts.joined(separator: " · ")
   }

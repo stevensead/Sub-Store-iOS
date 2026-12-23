@@ -20,33 +20,35 @@ struct NodeInfoPanelContractTests {
 
   @Test
   func 网络摘要组合地区经纬度并保留扩展字段() {
-    let rows = NodeInfoPanelContract.networkRows(
-      from: .object([
-        "query": .string("1.2.3.4"),
-        "country": .string("中国"),
-        "city": .string("香港"),
-        "isp": .string("Demo ISP"),
-        "org": .string("Demo Org"),
-        "timezone": .string("Asia/Hong_Kong"),
-        "lon": .number(114.17),
-        "lat": .number(22.32),
-        "hosting": .bool(false),
-      ])
-    )
+    AppLocalization.withLanguage("zh-Hans") {
+      let rows = NodeInfoPanelContract.networkRows(
+        from: .object([
+          "query": .string("1.2.3.4"),
+          "country": .string("中国"),
+          "city": .string("香港"),
+          "isp": .string("Demo ISP"),
+          "org": .string("Demo Org"),
+          "timezone": .string("Asia/Hong_Kong"),
+          "lon": .number(114.17),
+          "lat": .number(22.32),
+          "hosting": .bool(false),
+        ])
+      )
 
-    #expect(
-      rows.map(\.key)
-        == ["IP", "地区", "ISP", "组织", "时区", "经纬度", "hosting"]
-    )
-    #expect(rows[1].value == .string("中国 - 香港"))
-    #expect(rows[5].value == .string("lon 114.17 - lat 22.32"))
-    #expect(NodeInfoPanelContract.displayText(for: rows[1].value) == "中国 - 香港")
-    #expect(
-      NodeInfoPanelContract.networkRows(
-        from: .object(["country": .string("新加坡"), "city": .string("新加坡")])
-      ).first?.value == .string("新加坡")
-    )
-    #expect(NodeInfoPanelContract.networkRows(from: .array([])).isEmpty)
+      #expect(
+        rows.map(\.key)
+          == ["IP", "地区", "ISP", "组织", "时区", "经纬度", "hosting"]
+      )
+      #expect(rows[1].value == .string("中国 - 香港"))
+      #expect(rows[5].value == .string("lon 114.17 - lat 22.32"))
+      #expect(NodeInfoPanelContract.displayText(for: rows[1].value) == "中国 - 香港")
+      #expect(
+        NodeInfoPanelContract.networkRows(
+          from: .object(["country": .string("新加坡"), "city": .string("新加坡")])
+        ).first?.value == .string("新加坡")
+      )
+      #expect(NodeInfoPanelContract.networkRows(from: .array([])).isEmpty)
+    }
   }
 
   @Test

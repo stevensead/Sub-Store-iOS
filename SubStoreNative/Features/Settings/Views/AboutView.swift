@@ -32,7 +32,7 @@ struct AboutView: View {
             .font(SubStoreTypography.hello)
             .foregroundStyle(SubStorePalette.ink)
 
-          Text(verbatim: "版本 \(version)（\(build)）")
+          Text(verbatim: L10n.tr("版本 %@（%@）", version, build))
             .font(SubStoreTypography.facts)
             .monospacedDigit()
             .foregroundStyle(SubStorePalette.ink3)
@@ -46,65 +46,65 @@ struct AboutView: View {
         updateAvailableSection(update)
       }
 
-      Section("项目信息") {
-        LabeledContent("iOS 客户端", value: "v\(version)（\(build)）")
+      Section(L10n.tr("项目信息")) {
+        LabeledContent(L10n.tr("iOS 客户端"), value: "v\(version)（\(build)）")
         checkUpdateRow
         LabeledContent(
-          appState.environment?.backend ?? "后端",
-          value: appState.environment?.version.map { "v\($0)" } ?? "未连接"
+          appState.environment?.backend ?? L10n.tr("后端"),
+          value: appState.environment?.version.map { "v\($0)" } ?? L10n.tr("未连接")
         )
-        externalLinkRow("Sub-Store iOS 源码", url: "https://github.com/stevensead/Sub-Store-iOS")
+        externalLinkRow(L10n.tr("Sub-Store iOS 源码"), url: "https://github.com/stevensead/Sub-Store-iOS")
         externalLinkRow(
-          "iOS 客户端发布说明",
+          L10n.tr("iOS 客户端发布说明"),
           url: "https://github.com/stevensead/Sub-Store-iOS/releases"
         )
-        externalLinkRow("Sub-Store 后端源码", url: "https://github.com/sub-store-org/Sub-Store")
+        externalLinkRow(L10n.tr("Sub-Store 后端源码"), url: "https://github.com/sub-store-org/Sub-Store")
         externalLinkRow(
-          "后端发布说明",
+          L10n.tr("后端发布说明"),
           url: "https://github.com/sub-store-org/Sub-Store/releases"
         )
         externalLinkRow(
-          "Sub-Store 前端源码",
+          L10n.tr("Sub-Store 前端源码"),
           url: "https://github.com/sub-store-org/Sub-Store-Front-End"
         )
         externalLinkRow(
-          "前端发布说明",
+          L10n.tr("前端发布说明"),
           url: "https://github.com/sub-store-org/Sub-Store-Front-End/releases"
         )
       }
 
-      Section("社区与文档") {
-        externalLinkRow("开发团队", url: "https://github.com/sub-store-org")
-        externalLinkRow("项目 Wiki", url: "https://github.com/sub-store-org/Sub-Store/wiki")
-        externalLinkRow("Telegram 社区", url: "https://telegram.me/cool_scripts")
-        externalLinkRow("脚本教程", url: "https://telegram.me/zhetengsha/214")
+      Section(L10n.tr("社区与文档")) {
+        externalLinkRow(L10n.tr("开发团队"), url: "https://github.com/sub-store-org")
+        externalLinkRow(L10n.tr("项目 Wiki"), url: "https://github.com/sub-store-org/Sub-Store/wiki")
+        externalLinkRow(L10n.tr("Telegram 社区"), url: "https://telegram.me/cool_scripts")
+        externalLinkRow(L10n.tr("脚本教程"), url: "https://telegram.me/zhetengsha/214")
       }
 
-      Section("许可与架构") {
-        LabeledContent("技术栈", value: "原生 SwiftUI · Swift 6.0")
-        LabeledContent("第三方运行时依赖", value: "无")
-        Text("Sub-Store 各上游项目的版权与许可归其作者所有。")
+      Section(L10n.tr("许可与架构")) {
+        LabeledContent(L10n.tr("技术栈"), value: L10n.tr("原生 SwiftUI · Swift 6.0"))
+        LabeledContent(L10n.tr("第三方运行时依赖"), value: L10n.tr("无"))
+        Text(L10n.tr("Sub-Store 各上游项目的版权与许可归其作者所有。"))
           .font(SubStoreTypography.facts)
           .foregroundStyle(SubStorePalette.ink3)
       }
 
       Section {
-        LabeledContent("行为跟踪", value: "无")
-        LabeledContent("第三方分析／崩溃 SDK", value: "无")
+        LabeledContent(L10n.tr("行为跟踪"), value: L10n.tr("无"))
+        LabeledContent(L10n.tr("第三方分析／崩溃 SDK"), value: L10n.tr("无"))
         ShareLink(item: AppDiagnostics.report(appState: appState)) {
-          Label("分享脱敏诊断摘要", systemImage: "stethoscope")
+          Label(L10n.tr("分享脱敏诊断摘要"), systemImage: "stethoscope")
         }
       } header: {
-        Text("隐私与诊断")
+        Text(L10n.tr("隐私与诊断"))
       } footer: {
         FormFootnoteMark {
-          Text("诊断摘要不会包含后端地址、Token、私钥、资源正文或设备标识。")
+          Text(L10n.tr("诊断摘要不会包含后端地址、Token、私钥、资源正文或设备标识。"))
         }
       }
     }
     .deskForm()
     .scrollDismissesKeyboard(.interactively)
-    .navigationTitle("关于 Sub-Store")
+    .navigationTitle(L10n.tr("关于 Sub-Store"))
     .navigationBarTitleDisplayMode(.inline)
     .onAppear {
       installedTools = SideloadInstallTool.installedTools()
@@ -131,7 +131,7 @@ struct AboutView: View {
     return Section {
       VStack(alignment: .leading, spacing: 10) {
         HStack(spacing: 8) {
-          StatusPill(Text(verbatim: "发现新版本 v\(update.version)"), tone: .attention)
+          StatusPill(Text(verbatim: L10n.tr("发现新版本 v%@", update.version)), tone: .attention)
           if let sizeText = update.formattedIPASize {
             KindTag(verbatim: sizeText)
           }
@@ -158,7 +158,7 @@ struct AboutView: View {
             }
           } label: {
             HStack(spacing: 10) {
-              Label("在 \(tool.title) 中直接安装", systemImage: tool.systemImage)
+              Label(L10n.tr("在 %@ 中直接安装", tool.title), systemImage: tool.systemImage)
                 .labelStyle(FormTintedLabelStyle())
               Spacer()
               Image(systemName: "arrow.up.right")
@@ -173,13 +173,13 @@ struct AboutView: View {
         Button {
           UIPasteboard.general.string = ipaURL.absoluteString
           notifications.show(
-            title: "IPA 下载链接已复制",
+            title: L10n.tr("IPA 下载链接已复制"),
             kind: .success,
             channel: "about.update.copy"
           )
         } label: {
           HStack {
-            Text("复制 IPA 下载链接")
+            Text(L10n.tr("复制 IPA 下载链接"))
               .foregroundStyle(SubStorePalette.ink)
             Spacer()
             Image(systemName: "doc.on.doc")
@@ -191,12 +191,12 @@ struct AboutView: View {
         .buttonStyle(.plain)
       }
 
-      externalLinkRow("在浏览器查看更新说明", url: update.releaseURL.absoluteString)
+      externalLinkRow(L10n.tr("在浏览器查看更新说明"), url: update.releaseURL.absoluteString)
     } header: {
-      Text("软件更新")
+      Text(L10n.tr("软件更新"))
     } footer: {
       FormFootnoteMark {
-        Text("下载 IPA 后在系统弹出面板中选择 LCSign、轻松签、Feather 或巨魔等签名工具即可覆盖升级，本地配置不会丢失。")
+        Text(L10n.tr("下载 IPA 后在系统弹出面板中选择 LCSign、轻松签、Feather 或巨魔等签名工具即可覆盖升级，本地配置不会丢失。"))
       }
     }
   }
@@ -212,8 +212,8 @@ struct AboutView: View {
         HStack {
           Text(
             verbatim: progress > 0
-              ? "正在下载 IPA… \(Int((progress * 100).rounded()))%"
-              : "正在连接下载服务器…"
+              ? L10n.tr("正在下载 IPA… %lld%%", Int64(Int((progress * 100).rounded())))
+              : L10n.tr("正在连接下载服务器…")
           )
           .font(SubStoreTypography.facts)
           .monospacedDigit()
@@ -241,7 +241,7 @@ struct AboutView: View {
         Button {
           downloader.cancel()
         } label: {
-          Label("取消下载", systemImage: "xmark")
+          Label(L10n.tr("取消下载"), systemImage: "xmark")
         }
         .buttonStyle(.secondary(.regular, fill: true))
       }
@@ -254,7 +254,7 @@ struct AboutView: View {
         Button {
           downloader.startDownload(for: update)
         } label: {
-          Label("重新下载 IPA", systemImage: "arrow.clockwise")
+          Label(L10n.tr("重新下载 IPA"), systemImage: "arrow.clockwise")
         }
         .buttonStyle(.primary(.regular, fill: true))
       }
@@ -265,7 +265,7 @@ struct AboutView: View {
           downloader.startDownload(for: update)
         } label: {
           Label(
-            hasCachedIPA ? "用签名工具打开已下载的 IPA" : "下载 IPA 并跳转签名工具",
+            hasCachedIPA ? L10n.tr("用签名工具打开已下载的 IPA") : L10n.tr("下载 IPA 并跳转签名工具"),
             systemImage: hasCachedIPA ? "square.and.arrow.up" : "arrow.down.circle.fill"
           )
         }
@@ -275,7 +275,7 @@ struct AboutView: View {
         Button {
           openURL(update.releaseURL)
         } label: {
-          Label("前往发布页下载更新", systemImage: "arrow.up.right.square")
+          Label(L10n.tr("前往发布页下载更新"), systemImage: "arrow.up.right.square")
         }
         .buttonStyle(.primary(.regular, fill: true))
       }
@@ -287,7 +287,7 @@ struct AboutView: View {
       Task { await performManualUpdateCheck() }
     } label: {
       HStack(spacing: 8) {
-        Text("检查更新")
+        Text(L10n.tr("检查更新"))
           .foregroundStyle(SubStorePalette.ink)
         Spacer()
         if appState.isCheckingUpdate {
@@ -318,19 +318,19 @@ struct AboutView: View {
     case .updateAvailable(let release):
       checkStatusText = nil
       notifications.show(
-        title: "发现新版本 v\(release.version)",
+        title: L10n.tr("发现新版本 v%@", release.version),
         kind: .information,
         channel: "about.update.check"
       )
     case .upToDate:
-      checkStatusText = "已是最新版本"
+      checkStatusText = L10n.tr("已是最新版本")
       notifications.show(
-        title: "当前已是最新版本 v\(version)",
+        title: L10n.tr("当前已是最新版本 v%@", version),
         kind: .success,
         channel: "about.update.check"
       )
     case .failed(let message):
-      checkStatusText = "检查失败"
+      checkStatusText = L10n.tr("检查失败")
       notifications.show(
         title: message,
         kind: .error,
@@ -347,12 +347,12 @@ struct AboutView: View {
     Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
   }
 
-  private func externalLinkRow(_ title: LocalizedStringKey, url: String) -> some View {
+  private func externalLinkRow(_ title: String, url: String) -> some View {
     Button {
       if let target = URL(string: url) { openURL(target) }
     } label: {
       HStack {
-        Text(title)
+        Text(verbatim: title)
           .foregroundStyle(SubStorePalette.ink)
         Spacer()
         Image(systemName: "arrow.up.right")

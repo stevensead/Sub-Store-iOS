@@ -33,31 +33,31 @@ final class ArchivesStore {
 
     var title: String {
       switch self {
-      case .all: "全部"
-      case .subscriptions: "订阅"
-      case .files: "文件"
-      case .artifacts: "同步"
-      case .shares: "分享"
+      case .all: L10n.tr("全部")
+      case .subscriptions: L10n.tr("订阅")
+      case .files: L10n.tr("文件")
+      case .artifacts: L10n.tr("同步")
+      case .shares: L10n.tr("分享")
       }
     }
 
     var searchPlaceholder: String {
       switch self {
-      case .all: "搜索归档名称、备注或标签"
-      case .subscriptions: "搜索已归档订阅名称、备注或标签"
-      case .files: "搜索已归档文件名称、备注或标签"
-      case .artifacts: "搜索已归档同步产物名称或备注"
-      case .shares: "搜索已归档分享名称、备注或标签"
+      case .all: L10n.tr("搜索归档名称、备注或标签")
+      case .subscriptions: L10n.tr("搜索已归档订阅名称、备注或标签")
+      case .files: L10n.tr("搜索已归档文件名称、备注或标签")
+      case .artifacts: L10n.tr("搜索已归档同步产物名称或备注")
+      case .shares: L10n.tr("搜索已归档分享名称、备注或标签")
       }
     }
 
     var emptyTitle: String {
       switch self {
-      case .all: "归档回收站为空"
-      case .subscriptions: "暂无已归档订阅"
-      case .files: "暂无已归档文件"
-      case .artifacts: "暂无已归档同步产物"
-      case .shares: "暂无已归档分享"
+      case .all: L10n.tr("归档回收站为空")
+      case .subscriptions: L10n.tr("暂无已归档订阅")
+      case .files: L10n.tr("暂无已归档文件")
+      case .artifacts: L10n.tr("暂无已归档同步产物")
+      case .shares: L10n.tr("暂无已归档分享")
       }
     }
 
@@ -291,7 +291,7 @@ final class ArchivesStore {
   func load(force: Bool = false) async {
     guard force || loadState == .idle || isFailed else { return }
     guard let baseURL, let service else {
-      loadState = .failed("尚未连接后端")
+      loadState = .failed(L10n.tr("尚未连接后端"))
       return
     }
     loadState = entries.isEmpty ? .loading : .refreshing
@@ -308,7 +308,7 @@ final class ArchivesStore {
   func restore(_ entry: ArchiveEntry) async -> Bool {
     writeState = .submitting
     guard let baseURL, let service else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return false
     }
     do {
@@ -321,10 +321,10 @@ final class ArchivesStore {
       vaporizingIDs.remove(entry.id)
       selectedIDs.remove(entry.id)
       updateEmptyState()
-      writeState = .succeeded("已恢复“\(entry.displayTitle)”")
+      writeState = .succeeded(L10n.tr("已恢复“%@”", entry.displayTitle))
       return true
     } catch {
-      writeState = .failed("恢复失败，归档条目已保留：\(error.localizedDescription)")
+      writeState = .failed(L10n.tr("恢复失败，归档条目已保留：%@", error.localizedDescription))
       return false
     }
   }
@@ -332,7 +332,7 @@ final class ArchivesStore {
   func delete(_ entry: ArchiveEntry) async -> Bool {
     writeState = .submitting
     guard let baseURL, let service else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return false
     }
     do {
@@ -345,7 +345,7 @@ final class ArchivesStore {
       vaporizingIDs.remove(entry.id)
       selectedIDs.remove(entry.id)
       updateEmptyState()
-      writeState = .succeeded("已永久删除“\(entry.displayTitle)”")
+      writeState = .succeeded(L10n.tr("已永久删除“%@”", entry.displayTitle))
       return true
     } catch {
       writeState = .failed(error.localizedDescription)
@@ -361,7 +361,7 @@ final class ArchivesStore {
 
     writeState = .submitting
     guard let baseURL, let service else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return []
     }
 
@@ -390,7 +390,7 @@ final class ArchivesStore {
 
     for entry in selected {
       batchProgress = BatchOperationProgress(
-        actionTitle: "正在恢复归档…",
+        actionTitle: L10n.tr("正在恢复归档…"),
         completed: completed,
         total: total,
         currentItemName: entry.displayTitle,
@@ -411,7 +411,7 @@ final class ArchivesStore {
       flushReadyRemovals(forceAll: false)
       completed += 1
       batchProgress = BatchOperationProgress(
-        actionTitle: "正在恢复归档…",
+        actionTitle: L10n.tr("正在恢复归档…"),
         completed: completed,
         total: total,
         currentItemName: entry.displayTitle,
@@ -428,7 +428,7 @@ final class ArchivesStore {
     }
 
     updateEmptyState()
-    finishBatch(action: "恢复", total: selected.count, succeeded: restoredTypes.count)
+    finishBatch(action: L10n.tr("恢复"), total: selected.count, succeeded: restoredTypes.count)
     return restoredTypes
   }
 
@@ -439,7 +439,7 @@ final class ArchivesStore {
 
     writeState = .submitting
     guard let baseURL, let service else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return
     }
 
@@ -468,7 +468,7 @@ final class ArchivesStore {
 
     for entry in selected {
       batchProgress = BatchOperationProgress(
-        actionTitle: "正在永久删除归档…",
+        actionTitle: L10n.tr("正在永久删除归档…"),
         completed: completed,
         total: total,
         currentItemName: entry.displayTitle,
@@ -489,7 +489,7 @@ final class ArchivesStore {
       flushReadyRemovals(forceAll: false)
       completed += 1
       batchProgress = BatchOperationProgress(
-        actionTitle: "正在永久删除归档…",
+        actionTitle: L10n.tr("正在永久删除归档…"),
         completed: completed,
         total: total,
         currentItemName: entry.displayTitle,
@@ -506,7 +506,7 @@ final class ArchivesStore {
     }
 
     updateEmptyState()
-    finishBatch(action: "永久删除", total: selected.count, succeeded: succeeded)
+    finishBatch(action: L10n.tr("永久删除"), total: selected.count, succeeded: succeeded)
   }
 
   func move(
@@ -527,7 +527,7 @@ final class ArchivesStore {
     do {
       entries = try await service.sort(ids: entries.map(\.id), baseURL: baseURL)
     } catch {
-      writeState = .failed("归档排序失败：\(error.localizedDescription)")
+      writeState = .failed(L10n.tr("归档排序失败：%@", error.localizedDescription))
       await load(force: true)
     }
   }
@@ -569,8 +569,8 @@ final class ArchivesStore {
     isSelectionMode = false
     writeState =
       succeeded == total
-      ? .succeeded("已\(action) \(succeeded) 项归档")
-      : .failed("批量\(action)完成：成功 \(succeeded) 项，失败 \(total - succeeded) 项")
+      ? .succeeded(L10n.tr("已%@ %lld 项归档", action, Int64(succeeded)))
+      : .failed(L10n.tr("批量%@完成：成功 %lld 项，失败 %lld 项", action, Int64(succeeded), Int64(total - succeeded)))
   }
 
   private func updateEmptyState() {

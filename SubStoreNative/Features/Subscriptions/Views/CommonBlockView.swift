@@ -38,7 +38,7 @@ struct CommonBlockView: View {
         }
       } label: {
         HStack(spacing: 6) {
-          Text("常用快捷配置")
+          Text(L10n.tr("常用快捷配置"))
           if quickSetting.configuredCount > 0 {
             Text(verbatim: "\(quickSetting.configuredCount) / \(QuickSettingOptionKey.allCases.count)")
               .monospacedDigit()
@@ -57,7 +57,7 @@ struct CommonBlockView: View {
     } footer: {
       if isExpanded {
         FormFootnoteMark {
-          Text("点选上方标签快速开启或关闭对应选项；已启用项会在操作链最先执行，未勾选项目保持节点原设置。")
+          Text(L10n.tr("点选上方标签快速开启或关闭对应选项；已启用项会在操作链最先执行，未勾选项目保持节点原设置。"))
         }
       }
     }
@@ -136,7 +136,7 @@ struct CommonBlockView: View {
           .contentShape(Circle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel("移除 \(key.title)")
+      .accessibilityLabel(L10n.tr("移除 %@", key.title))
       .accessibilityIdentifier("移除快捷配置-\(key.rawValue)")
     }
     .padding(.vertical, 2)

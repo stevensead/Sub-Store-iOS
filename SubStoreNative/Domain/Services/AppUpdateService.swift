@@ -261,13 +261,13 @@ nonisolated enum AppUpdateError: LocalizedError, Sendable {
   var errorDescription: String? {
     switch self {
     case .invalidResponse:
-      "无法解析更新服务器响应"
+      L10n.tr("无法解析更新服务器响应")
     case .httpStatus(let code):
-      code == 403 ? "GitHub 接口请求频率受限，请稍后再试" : "检查更新失败（HTTP \(code)）"
+      code == 403 ? L10n.tr("GitHub 接口请求频率受限，请稍后再试") : L10n.tr("检查更新失败（HTTP %lld）", Int64(code))
     case .missingIPAAsset:
-      "该版本未附带可下载的 IPA 安装包"
+      L10n.tr("该版本未附带可下载的 IPA 安装包")
     case .downloadCancelled:
-      "已取消下载"
+      L10n.tr("已取消下载")
     }
   }
 }
@@ -407,13 +407,13 @@ extension AppUpdateDownloader: URLSessionDownloadDelegate {
           self.state = .completed(destination)
         } catch {
           try? FileManager.default.removeItem(at: tempCopy)
-          self.state = .failed("保存安装包失败：\(error.localizedDescription)")
+          self.state = .failed(L10n.tr("保存安装包失败：%@", error.localizedDescription))
         }
         self.finishSession()
       }
     } catch {
       Task { @MainActor [weak self] in
-        self?.state = .failed("暂存安装包失败：\(error.localizedDescription)")
+        self?.state = .failed(L10n.tr("暂存安装包失败：%@", error.localizedDescription))
         self?.finishSession()
       }
     }
@@ -431,7 +431,7 @@ extension AppUpdateDownloader: URLSessionDownloadDelegate {
       if nsError.domain == NSURLErrorDomain && nsError.code == NSURLErrorCancelled {
         self.state = .idle
       } else {
-        self.state = .failed("下载失败：\(error.localizedDescription)")
+        self.state = .failed(L10n.tr("下载失败：%@", error.localizedDescription))
       }
       self.finishSession()
     }

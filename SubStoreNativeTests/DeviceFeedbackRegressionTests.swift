@@ -428,30 +428,32 @@ struct DeviceFeedbackRegressionTests {
   @Test
   @MainActor
   func SubscriptionsStore统一clone接口支持克隆单条订阅与组合订阅() async throws {
-    let baseURL = try #require(URL(string: "https://backend-a.example.com"))
-    let store = SubscriptionsStore()
-    store.configure(client: Round2MockAPIClient(), baseURL: baseURL)
-    await store.load(force: true)
+    try await AppLocalization.withLanguage("zh-Hans") {
+      let baseURL = try #require(URL(string: "https://backend-a.example.com"))
+      let store = SubscriptionsStore()
+      store.configure(client: Round2MockAPIClient(), baseURL: baseURL)
+      await store.load(force: true)
 
-    let subName = try #require(store.subscriptions.first?.name)
-    let colName = try #require(store.collections.first?.name)
-    let initialSubCount = store.subscriptions.count
-    let initialColCount = store.collections.count
+      let subName = try #require(store.subscriptions.first?.name)
+      let colName = try #require(store.collections.first?.name)
+      let initialSubCount = store.subscriptions.count
+      let initialColCount = store.collections.count
 
-    #expect(await store.clone(kind: .subscription, name: subName))
-    #expect(store.subscriptions.count == initialSubCount + 1)
-    if case .succeeded(let message) = store.writeState {
-      #expect(message.contains("已克隆订阅"))
-    } else {
-      Issue.record("克隆订阅后 writeState 应为 .succeeded")
-    }
+      #expect(await store.clone(kind: .subscription, name: subName))
+      #expect(store.subscriptions.count == initialSubCount + 1)
+      if case .succeeded(let message) = store.writeState {
+        #expect(message.contains("已克隆订阅"))
+      } else {
+        Issue.record("克隆订阅后 writeState 应为 .succeeded")
+      }
 
-    #expect(await store.clone(kind: .collection, name: colName))
-    #expect(store.collections.count == initialColCount + 1)
-    if case .succeeded(let message) = store.writeState {
-      #expect(message.contains("已克隆组合"))
-    } else {
-      Issue.record("克隆组合后 writeState 应为 .succeeded")
+      #expect(await store.clone(kind: .collection, name: colName))
+      #expect(store.collections.count == initialColCount + 1)
+      if case .succeeded(let message) = store.writeState {
+        #expect(message.contains("已克隆组合"))
+      } else {
+        Issue.record("克隆组合后 writeState 应为 .succeeded")
+      }
     }
   }
 
@@ -561,26 +563,28 @@ struct DeviceFeedbackRegressionTests {
     #expect(await client.probeCount(forHost: "backend-a.example.com") == probeCountBeforeSameSwitch)
 
     // 挂起后端 B 的探测请求，验证探测期间 phase 绝不退化为 .connecting
-    await client.armGate(forHost: "backend-b.example.com")
-    appState.switchBackend(to: profileB, notifications: notifications)
+    try await AppLocalization.withLanguage("zh-Hans") {
+      await client.armGate(forHost: "backend-b.example.com")
+      appState.switchBackend(to: profileB, notifications: notifications)
 
-    try await waitUntil {
-      await client.isGateWaiting(forHost: "backend-b.example.com")
-    }
-    #expect(appState.phase == .connected)
-    #expect(appState.isSwitchingBackend)
-    #expect(appState.switchingProfileID == profileB.id)
-    #expect(appState.currentProfile?.id == profileA.id)
+      try await waitUntil {
+        await client.isGateWaiting(forHost: "backend-b.example.com")
+      }
+      #expect(appState.phase == .connected)
+      #expect(appState.isSwitchingBackend)
+      #expect(appState.switchingProfileID == profileB.id)
+      #expect(appState.currentProfile?.id == profileA.id)
 
-    // 放行探测并断言原子切换完成 + 弹出成功 Toast
-    await client.releaseGate(forHost: "backend-b.example.com", shouldFail: false)
-    try await waitUntil {
-      !appState.isSwitchingBackend && appState.currentProfile?.id == profileB.id
+      // 放行探测并断言原子切换完成 + 弹出成功 Toast
+      await client.releaseGate(forHost: "backend-b.example.com", shouldFail: false)
+      try await waitUntil {
+        !appState.isSwitchingBackend && appState.currentProfile?.id == profileB.id
+      }
+      #expect(appState.phase == .connected)
+      #expect(appState.connectionContextID != contextBefore)
+      #expect(notifications.current?.kind == .success)
+      #expect(notifications.current?.title == "已切换至 后端 B")
     }
-    #expect(appState.phase == .connected)
-    #expect(appState.connectionContextID != contextBefore)
-    #expect(notifications.current?.kind == .success)
-    #expect(notifications.current?.title == "已切换至 后端 B")
   }
 
   @Test
@@ -615,23 +619,25 @@ struct DeviceFeedbackRegressionTests {
     try profileStore.save(failingProfile, makeCurrent: false)
     let contextBefore = appState.connectionContextID
 
-    await client.armGate(forHost: "offline.example.com")
-    appState.switchBackend(to: failingProfile, notifications: notifications)
+    try await AppLocalization.withLanguage("zh-Hans") {
+      await client.armGate(forHost: "offline.example.com")
+      appState.switchBackend(to: failingProfile, notifications: notifications)
 
-    try await waitUntil {
-      await client.isGateWaiting(forHost: "offline.example.com")
+      try await waitUntil {
+        await client.isGateWaiting(forHost: "offline.example.com")
+      }
+      #expect(appState.phase == .connected)
+      #expect(appState.switchingProfileID == failingProfile.id)
+
+      await client.releaseGate(forHost: "offline.example.com", shouldFail: true)
+      try await waitUntil { !appState.isSwitchingBackend }
+
+      #expect(appState.phase == .connected)
+      #expect(appState.currentProfile?.id == profileA.id)
+      #expect(appState.connectionContextID == contextBefore)
+      #expect(notifications.current?.kind == .error)
+      #expect(notifications.current?.title.contains("切换至“离线后端”失败") == true)
     }
-    #expect(appState.phase == .connected)
-    #expect(appState.switchingProfileID == failingProfile.id)
-
-    await client.releaseGate(forHost: "offline.example.com", shouldFail: true)
-    try await waitUntil { !appState.isSwitchingBackend }
-
-    #expect(appState.phase == .connected)
-    #expect(appState.currentProfile?.id == profileA.id)
-    #expect(appState.connectionContextID == contextBefore)
-    #expect(notifications.current?.kind == .error)
-    #expect(notifications.current?.title.contains("切换至“离线后端”失败") == true)
   }
 
   // MARK: - Round 3 任务 1.2：删除当前后端自动平滑切至剩余首个后端，仅删空时回初始化页
@@ -741,13 +747,15 @@ struct DeviceFeedbackRegressionTests {
     #expect(store.isFlowCacheValid(for: "Sub-ctx-A"))
 
     // 永久删除后：subscriptions、flowStates、isFlowCacheValid、loadState 均同步清理完成
-    let token = await store.delete(kind: .subscription, name: "Sub-ctx-A", mode: .permanent)
-    #expect(token == nil)
-    #expect(store.subscriptions.isEmpty)
-    #expect(store.flowStates["Sub-ctx-A"] == nil)
-    #expect(!store.isFlowCacheValid(for: "Sub-ctx-A"))
-    #expect(store.loadState == .empty)
-    #expect(store.writeState == .succeeded("已永久删除"))
+    await AppLocalization.withLanguage("zh-Hans") {
+      let token = await store.delete(kind: .subscription, name: "Sub-ctx-A", mode: .permanent)
+      #expect(token == nil)
+      #expect(store.subscriptions.isEmpty)
+      #expect(store.flowStates["Sub-ctx-A"] == nil)
+      #expect(!store.isFlowCacheValid(for: "Sub-ctx-A"))
+      #expect(store.loadState == .empty)
+      #expect(store.writeState == .succeeded("已永久删除"))
+    }
 
     // 同样验证单条订阅归档与组合订阅永久删除清理
     let multiStore = SubscriptionsStore()

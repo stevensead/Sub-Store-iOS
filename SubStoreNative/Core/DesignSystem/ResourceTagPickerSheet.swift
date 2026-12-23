@@ -29,20 +29,20 @@ struct ResourceTagPickerSheet: View {
       .deskGround()
       .environment(\.editMode, $editMode)
       .scrollDismissesKeyboard(.interactively)
-      .searchable(text: $searchText, prompt: "搜索已有标签")
-      .navigationTitle("选择标签")
+      .searchable(text: $searchText, prompt: L10n.tr("搜索已有标签"))
+      .navigationTitle(L10n.tr("选择标签"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("取消") { dismiss() }
+          Button(L10n.tr("取消")) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("完成") { applySelection() }
+          Button(L10n.tr("完成")) { applySelection() }
             .fontWeight(.semibold)
         }
         ToolbarItemGroup(placement: .keyboard) {
           Spacer()
-          Button("完成") {
+          Button(L10n.tr("完成")) {
             UIApplication.shared.sendAction(
               #selector(UIResponder.resignFirstResponder),
               to: nil,
@@ -58,7 +58,7 @@ struct ResourceTagPickerSheet: View {
           Button {
             applySelection()
           } label: {
-            Label("应用 \(selectedTags.count) 个标签", systemImage: "checkmark")
+            Label(L10n.tr("应用 %lld 个标签", Int64(selectedTags.count)), systemImage: "checkmark")
           }
           .buttonStyle(.primary(.large, fill: true))
           .accessibilityIdentifier("应用标签")
@@ -73,7 +73,7 @@ struct ResourceTagPickerSheet: View {
   private var selectedSection: some View {
     Section {
       if selectedTags.isEmpty {
-        Text("尚未选择标签")
+        Text(L10n.tr("尚未选择标签"))
           .foregroundStyle(.secondary)
       } else {
         ForEach(selectedTags, id: \.self) { tag in
@@ -82,7 +82,7 @@ struct ResourceTagPickerSheet: View {
               .foregroundStyle(.tertiary)
             Text(tag)
             Spacer()
-            Button("移除 \(tag)", systemImage: "xmark.circle.fill") {
+            Button(L10n.tr("移除 %@", tag), systemImage: "xmark.circle.fill") {
               selectedTags.removeAll { $0 == tag }
             }
             .labelStyle(.iconOnly)
@@ -96,14 +96,14 @@ struct ResourceTagPickerSheet: View {
         }
       }
     } header: {
-      Text("已选择 · 拖动可排序")
+      Text(L10n.tr("已选择 · 拖动可排序"))
     }
   }
 
   private var availableSection: some View {
-    Section("可用标签") {
+    Section(L10n.tr("可用标签")) {
       if filteredAvailableTags.isEmpty {
-        Text(searchText.isEmpty ? "没有其他可用标签" : "没有匹配的标签")
+        Text(searchText.isEmpty ? L10n.tr("没有其他可用标签") : L10n.tr("没有匹配的标签"))
           .foregroundStyle(.secondary)
       } else {
         ForEach(filteredAvailableTags, id: \.self) { tag in
@@ -122,18 +122,18 @@ struct ResourceTagPickerSheet: View {
   private var createSection: some View {
     Section {
       HStack {
-        TextField("新建标签", text: $newTag)
+        TextField(L10n.tr("新建标签"), text: $newTag)
           .textInputAutocapitalization(.never)
           .submitLabel(.done)
           .onSubmit(addNewTag)
           .accessibilityIdentifier("新建标签")
-        Button("添加", action: addNewTag)
+        Button(L10n.tr("添加"), action: addNewTag)
           .disabled(normalizedNewTag == nil)
       }
     } header: {
-      Text("新建标签")
+      Text(L10n.tr("新建标签"))
     } footer: {
-      Text("标签最多 30 个字符，不能包含逗号。")
+      Text(L10n.tr("标签最多 30 个字符，不能包含逗号。"))
     }
   }
 

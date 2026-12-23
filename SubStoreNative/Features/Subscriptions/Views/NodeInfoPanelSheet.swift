@@ -12,7 +12,7 @@ struct NodeInfoPanelSheet: View {
 
     var title: String {
       switch self {
-      case .overview: "概览"
+      case .overview: L10n.tr("概览")
       case .geoIP: "GeoIP"
       case .json: "JSON"
       }
@@ -91,7 +91,7 @@ struct NodeInfoPanelSheet: View {
 
       if !nodeRows.isEmpty {
         VStack(alignment: .leading, spacing: 6) {
-          Text("扩展字段")
+          Text(L10n.tr("扩展字段"))
             .font(SubStoreTypography.section)
             .foregroundStyle(SubStorePalette.ink3)
             .padding(.horizontal, 12)
@@ -106,9 +106,9 @@ struct NodeInfoPanelSheet: View {
   private var overviewCoreCard: some View {
     let flags = capabilityFlags
     let rows: [(String, String)] = [
-      ("节点名称", PreviewNodeComparison.name(of: node)),
-      ("协议类型", PreviewNodeComparison.type(of: node).uppercased()),
-      ("服务器与端口", PreviewNodeComparison.endpoint(of: node).nilIfEmpty ?? "未提供"),
+      (L10n.tr("节点名称"), PreviewNodeComparison.name(of: node)),
+      (L10n.tr("协议类型"), PreviewNodeComparison.type(of: node).uppercased()),
+      (L10n.tr("服务器与端口"), PreviewNodeComparison.endpoint(of: node).nilIfEmpty ?? L10n.tr("未提供")),
     ]
 
     return VStack(spacing: 0) {
@@ -119,7 +119,7 @@ struct NodeInfoPanelSheet: View {
       }
       if !flags.isEmpty {
         HStack {
-          Text("特性支持")
+          Text(L10n.tr("特性支持"))
             .font(SubStoreTypography.body)
             .foregroundStyle(SubStorePalette.ink)
           Spacer(minLength: 8)
@@ -141,7 +141,7 @@ struct NodeInfoPanelSheet: View {
       QRCodeImage(
         value: shareURL,
         maximumDimension: 180,
-        accessibilityLabel: "节点链接二维码"
+        accessibilityLabel: L10n.tr("节点链接二维码")
       )
 
       Text(verbatim: shareURL)
@@ -159,14 +159,14 @@ struct NodeInfoPanelSheet: View {
       HStack(spacing: 10) {
         Button {
           UIPasteboard.general.string = shareURL
-          notifications.show(title: "节点链接已复制", kind: .success, channel: "node.copy")
+          notifications.show(title: L10n.tr("节点链接已复制"), kind: .success, channel: "node.copy")
         } label: {
-          Label("复制链接", systemImage: "doc.on.doc")
+          Label(L10n.tr("复制链接"), systemImage: "doc.on.doc")
         }
         .buttonStyle(.primary(.regular, fill: true))
 
         ShareLink(item: shareURL) {
-          Label("系统分享", systemImage: "square.and.arrow.up")
+          Label(L10n.tr("系统分享"), systemImage: "square.and.arrow.up")
         }
         .buttonStyle(.secondary(.regular, fill: true))
       }
@@ -184,8 +184,8 @@ struct NodeInfoPanelSheet: View {
           if networkRows.isEmpty {
             EmptyStateCard(
               systemImage: "globe",
-              title: "暂无 GeoIP 归属信息",
-              message: "后端未返回该节点的归属与网络探测字段。"
+              title: L10n.tr("暂无 GeoIP 归属信息"),
+              message: L10n.tr("后端未返回该节点的归属与网络探测字段。")
             )
           } else {
             groupedRowsCard(networkRows)
@@ -200,10 +200,10 @@ struct NodeInfoPanelSheet: View {
       } else if let errorMessage {
         EmptyStateCard(
           systemImage: "exclamationmark.triangle",
-          title: "GeoIP 查询失败",
+          title: L10n.tr("GeoIP 查询失败"),
           message: "\(errorMessage)",
           tone: .bad,
-          actionTitle: "重试",
+          actionTitle: L10n.tr("重试"),
           actionSystemImage: "arrow.clockwise"
         ) {
           loadRequestID += 1
@@ -213,7 +213,7 @@ struct NodeInfoPanelSheet: View {
       } else {
         SubStoreSheetRowsSkeleton(
           rowCount: 4,
-          accessibilityLabelText: "正在查询节点 GeoIP 信息"
+          accessibilityLabelText: L10n.tr("正在查询节点 GeoIP 信息")
         )
         .transition(.opacity)
       }
@@ -226,7 +226,7 @@ struct NodeInfoPanelSheet: View {
   private var jsonContent: some View {
     VStack(alignment: .leading, spacing: 12) {
       HStack(spacing: 8) {
-        SubStoreSearchField("搜索 JSON 字段或值", text: $jsonSearchText, desk: true)
+        SubStoreSearchField(L10n.tr("搜索 JSON 字段或值"), text: $jsonSearchText, desk: true)
 
         Button {
           wrapsJSONLines.toggle()
@@ -238,13 +238,13 @@ struct NodeInfoPanelSheet: View {
             .background(SubStorePalette.selected, in: RoundedRectangle(cornerRadius: 10, style: .continuous))
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(wrapsJSONLines ? "切换为横向滚动" : "切换为自动换行")
+        .accessibilityLabel(wrapsJSONLines ? L10n.tr("切换为横向滚动") : L10n.tr("切换为自动换行"))
 
         Button {
           UIPasteboard.general.string = formattedNode
-          notifications.show(title: "JSON 已复制", kind: .success, channel: "node.copy")
+          notifications.show(title: L10n.tr("JSON 已复制"), kind: .success, channel: "node.copy")
         } label: {
-          Label("复制 JSON", systemImage: "doc.on.doc")
+          Label(L10n.tr("复制 JSON"), systemImage: "doc.on.doc")
         }
         .buttonStyle(.primary(.regular))
         .accessibilityIdentifier("复制 JSON")

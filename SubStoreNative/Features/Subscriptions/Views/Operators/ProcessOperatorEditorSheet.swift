@@ -10,7 +10,7 @@ struct ProcessOperatorEditorSheet: View {
     case rawJSON
 
     var id: Self { self }
-    var title: String { self == .visual ? "可视化配置" : "JSON 原文" }
+    var title: String { self == .visual ? L10n.tr("可视化配置") : L10n.tr("JSON 原文") }
   }
 
   @Environment(\.dismiss) private var dismiss
@@ -90,12 +90,12 @@ struct ProcessOperatorEditorSheet: View {
           } label: {
             Image(systemName: "questionmark.circle")
           }
-          .accessibilityLabel("处理器说明")
+          .accessibilityLabel(L10n.tr("处理器说明"))
           .accessibilityIdentifier("编辑器内处理器说明")
         }
         ToolbarItemGroup(placement: .keyboard) {
           Spacer()
-          Button("完成") {
+          Button(L10n.tr("完成")) {
             dismissKeyboard()
           }
           .fontWeight(.medium)
@@ -120,7 +120,7 @@ struct ProcessOperatorEditorSheet: View {
         dismissKeyboard()
         dismiss()
       } label: {
-        Label("取消", systemImage: "xmark")
+        Label(L10n.tr("取消"), systemImage: "xmark")
       }
       .buttonStyle(.secondary(.large, fill: true))
       .accessibilityIdentifier("取消处理器编辑")
@@ -129,7 +129,7 @@ struct ProcessOperatorEditorSheet: View {
         dismissKeyboard()
         saveAndDismiss()
       } label: {
-        Label("保存", systemImage: "checkmark")
+        Label(L10n.tr("保存"), systemImage: "checkmark")
       }
       .buttonStyle(.primary(.large, fill: true))
       .accessibilityIdentifier("保存处理器编辑")
@@ -165,24 +165,24 @@ struct ProcessOperatorEditorSheet: View {
           get: { process.customName ?? "" },
           set: { process.customName = $0.isEmpty ? nil : $0 }
         ),
-        prompt: Text("自定义名称（可选）").foregroundStyle(SubStorePalette.ink3)
+        prompt: Text(L10n.tr("自定义名称（可选）")).foregroundStyle(SubStorePalette.ink3)
       ) {
-        Text("自定义名称（可选）")
+        Text(L10n.tr("自定义名称（可选）"))
       }
       .accessibilityIdentifier("处理器自定义名称")
 
       if canPreview {
-        Toggle("参与即时预览", isOn: $participatesInPreview)
+        Toggle(L10n.tr("参与即时预览"), isOn: $participatesInPreview)
           .toggleStyle(.soft)
           .accessibilityIdentifier("编辑器内预览开关")
       } else {
-        LabeledContent("即时预览") {
-          Text("仅下载响应阶段生效")
+        LabeledContent(L10n.tr("即时预览")) {
+          Text(L10n.tr("仅下载响应阶段生效"))
             .foregroundStyle(SubStorePalette.ink3)
         }
       }
     } header: {
-      Text("基本设置")
+      Text(L10n.tr("基本设置"))
     }
   }
 
@@ -310,14 +310,14 @@ struct ProcessOperatorEditorSheet: View {
     VStack(spacing: 0) {
       if !visualDraft.supportsVisualForm {
         SubStoreBanner(tone: .blue, systemImage: "puzzlepiece.extension") {
-          Text("检测到后端扩展处理器「\(process.type)」，已切换至 JSON 原文高亮模式并完整保留所有参数。")
+          Text(L10n.tr("检测到后端扩展处理器「%@」，已切换至 JSON 原文高亮模式并完整保留所有参数。", process.type))
         }
         .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
         .padding(.vertical, 8)
       }
 
       SubStoreCodeEditorView(
-        title: "参数 JSON",
+        title: L10n.tr("参数 JSON"),
         text: $jsonText,
         language: $jsonLanguage,
         embedded: true,
@@ -352,7 +352,7 @@ struct ProcessOperatorEditorSheet: View {
         visualDraft = OperatorArgumentsContract.draft(type: process.type, args: parsed)
         mode = .visual
       } catch {
-        jsonSyncError = "JSON 格式无效，无法切换回可视化模式，请先修正语法错误。"
+        jsonSyncError = L10n.tr("JSON 格式无效，无法切换回可视化模式，请先修正语法错误。")
       }
     }
   }
@@ -366,7 +366,7 @@ struct ProcessOperatorEditorSheet: View {
         onSave(process, participatesInPreview)
         dismiss()
       } catch {
-        jsonSyncError = "JSON 格式无效，请先修正语法或使用菜单中的「语法校验」定位问题。"
+        jsonSyncError = L10n.tr("JSON 格式无效，请先修正语法或使用菜单中的「语法校验」定位问题。")
       }
     } else {
       let updated = OperatorArgumentsContract.applying(visualDraft, to: process)

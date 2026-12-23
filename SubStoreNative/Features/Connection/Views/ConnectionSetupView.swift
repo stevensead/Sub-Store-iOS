@@ -64,13 +64,13 @@ struct ConnectionSetupView: View {
         Section {
           HStack(alignment: .top, spacing: 12) {
             VStack(alignment: .leading, spacing: 6) {
-              Text(showsAddBackendCopy ? "添加新后端" : "后端连接配置")
+              Text(showsAddBackendCopy ? L10n.tr("添加新后端") : L10n.tr("后端连接配置"))
                 .font(SubStoreTypography.hello)
                 .foregroundStyle(SubStorePalette.ink)
               Text(
                 showsAddBackendCopy
-                  ? "输入自建或官方 Sub-Store 后端地址，支持 Magic Path 自动解析，可随时取消返回当前后端。"
-                  : "输入自建或官方 Sub-Store 后端地址，支持 Magic Path 自动解析。"
+                  ? L10n.tr("输入自建或官方 Sub-Store 后端地址，支持 Magic Path 自动解析，可随时取消返回当前后端。")
+                  : L10n.tr("输入自建或官方 Sub-Store 后端地址，支持 Magic Path 自动解析。")
               )
               .font(SubStoreTypography.facts)
               .foregroundStyle(SubStorePalette.ink3)
@@ -86,14 +86,14 @@ struct ConnectionSetupView: View {
 
         // 输入与格式提示
         Section {
-          TextField("后端名称（可选，默认使用域名）", text: $customName)
+          TextField(L10n.tr("后端名称（可选，默认使用域名）"), text: $customName)
             .font(SubStoreTypography.body)
             .autocorrectionDisabled()
             .disabled(isConnecting)
             .submitLabel(.next)
             .accessibilityIdentifier("后端名称输入")
 
-          TextField("请输入后端路径或地址", text: $address)
+          TextField(L10n.tr("请输入后端路径或地址"), text: $address)
             .font(SubStoreTypography.body)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -104,16 +104,16 @@ struct ConnectionSetupView: View {
             .accessibilityIdentifier("请输入后端路径或地址")
 
           VStack(alignment: .leading, spacing: 4) {
-            Text("支持以下格式：")
+            Text(L10n.tr("支持以下格式："))
               .font(SubStoreTypography.facts.weight(.semibold))
               .foregroundStyle(SubStorePalette.ink2)
-            Text("• 路径前缀（/path）\n• 主机与路径（host:port/path）\n• 完整地址（https://host:port/path）")
+            Text(L10n.tr("• 路径前缀（/path）\n• 主机与路径（host:port/path）\n• 完整地址（https://host:port/path）"))
               .font(SubStoreTypography.pill)
               .foregroundStyle(SubStorePalette.ink3)
           }
           .padding(.vertical, 2)
         } header: {
-          Text("后端地址")
+          Text(L10n.tr("后端地址"))
         }
 
         // 实时解析预览卡
@@ -121,7 +121,7 @@ struct ConnectionSetupView: View {
           Section {
             VStack(alignment: .leading, spacing: 8) {
               HStack {
-                Label("实时预览", systemImage: "wand.and.sparkles")
+                Label(L10n.tr("实时预览"), systemImage: "wand.and.sparkles")
                   .font(SubStoreTypography.section)
                   .foregroundStyle(SubStorePalette.ink)
                 Spacer()
@@ -137,7 +137,7 @@ struct ConnectionSetupView: View {
 
               if preview.usesInsecureHTTP {
                 SubStoreBanner(tone: .warn, systemImage: "lock.open") {
-                  Text("主机与端口格式按 Web 兼容规则使用 HTTP，仅适合受信任的局域网或内网环境。")
+                  Text(L10n.tr("主机与端口格式按 Web 兼容规则使用 HTTP，仅适合受信任的局域网或内网环境。"))
                 }
               }
             }
@@ -156,7 +156,7 @@ struct ConnectionSetupView: View {
         if !importedShareBaseURL.isEmpty {
           Section {
             SubStoreBanner(tone: .blue, systemImage: "link") {
-              Text(verbatim: "已从导入链接读取独立分享地址：\(importedShareBaseURL)")
+              Text(verbatim: L10n.tr("已从导入链接读取独立分享地址：%@", importedShareBaseURL))
             }
             .formBareRow()
           }
@@ -174,7 +174,7 @@ struct ConnectionSetupView: View {
                 Button {
                   appState.retry()
                 } label: {
-                  Label("重试当前后端", systemImage: "arrow.clockwise")
+                  Label(L10n.tr("重试当前后端"), systemImage: "arrow.clockwise")
                 }
                 .buttonStyle(.secondary(.regular, fill: true))
               }
@@ -197,11 +197,11 @@ struct ConnectionSetupView: View {
             HStack(spacing: 10) {
               ProgressView()
                 .controlSize(.small)
-              Text("正在验证后端连通性…")
+              Text(L10n.tr("正在验证后端连通性…"))
                 .font(SubStoreTypography.facts)
                 .foregroundStyle(SubStorePalette.ink2)
               Spacer()
-              Button("取消") {
+              Button(L10n.tr("取消")) {
                 cancelInFlightConnection()
               }
               .buttonStyle(.quiet(.small))
@@ -220,7 +220,7 @@ struct ConnectionSetupView: View {
                 ProgressView()
                   .tint(SubStorePalette.primaryInk)
               } else {
-                Label("连接", systemImage: "arrow.right.circle.fill")
+                Label(L10n.tr("连接"), systemImage: "arrow.right.circle.fill")
               }
             }
             .buttonStyle(.primary(.large, fill: true))
@@ -228,7 +228,7 @@ struct ConnectionSetupView: View {
             .accessibilityIdentifier("连接")
 
             if canReturnToExistingBackend {
-              Button("取消") {
+              Button(L10n.tr("取消")) {
                 handleCancel()
               }
               .buttonStyle(.secondary(.large, fill: true))
@@ -241,14 +241,14 @@ struct ConnectionSetupView: View {
         // 安全提醒与文档链接
         Section {
           SubStoreBanner(tone: .neutral, systemImage: "shield.lefthalf.filled") {
-            Text("你可以稍后在「设置 → 后端管理」中继续添加或切换后端。管理接口无统一鉴权，请勿直接暴露至公网。")
+            Text(L10n.tr("你可以稍后在「设置 → 后端管理」中继续添加或切换后端。管理接口无统一鉴权，请勿直接暴露至公网。"))
           }
           .formBareRow(bottom: 12)
 
           if let guideURL = URL(string: "https://github.com/sub-store-org/Sub-Store") {
             Link(destination: guideURL) {
               HStack {
-                Text("访问发布与部署指南")
+                Text(L10n.tr("访问发布与部署指南"))
                   .foregroundStyle(SubStorePalette.ink)
                 Spacer()
                 Image(systemName: "arrow.up.right")
@@ -260,7 +260,7 @@ struct ConnectionSetupView: View {
           if let troubleshootingURL = URL(string: "https://telegram.me/zhetengsha/218") {
             Link(destination: troubleshootingURL) {
               HStack {
-                Text("查看 Magic Path 排查说明")
+                Text(L10n.tr("查看 Magic Path 排查说明"))
                   .foregroundStyle(SubStorePalette.ink)
                 Spacer()
                 Image(systemName: "arrow.up.right")
@@ -271,18 +271,18 @@ struct ConnectionSetupView: View {
             .accessibilityIdentifier("Magic Path 排查说明")
           }
         } header: {
-          Text("帮助与安全")
+          Text(L10n.tr("帮助与安全"))
         }
       }
       .deskForm()
       .scrollDismissesKeyboard(.interactively)
-      .navigationTitle(showsAddBackendCopy ? "添加新后端" : "后端连接配置")
+      .navigationTitle(showsAddBackendCopy ? L10n.tr("添加新后端") : L10n.tr("后端连接配置"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar(canReturnToExistingBackend ? .visible : .hidden, for: .navigationBar)
       .toolbar {
         if canReturnToExistingBackend {
           ToolbarItem(placement: .cancellationAction) {
-            Button(isAddBackendMode ? "取消" : "返回") {
+            Button(isAddBackendMode ? L10n.tr("取消") : L10n.tr("返回")) {
               handleCancel()
             }
             .accessibilityIdentifier(isAddBackendMode ? "导航栏取消添加后端" : "返回当前后端")
@@ -290,7 +290,7 @@ struct ConnectionSetupView: View {
         }
         ToolbarItemGroup(placement: .keyboard) {
           Spacer()
-          Button("完成") {
+          Button(L10n.tr("完成")) {
             dismissKeyboard()
           }
           .fontWeight(.medium)
@@ -348,7 +348,7 @@ struct ConnectionSetupView: View {
           isAdding = false
           addTask = nil
           notifications.show(
-            title: "已添加并切换至 \(profile.name)",
+            title: L10n.tr("已添加并切换至 %@", profile.name),
             kind: .success,
             channel: "backend.add"
           )

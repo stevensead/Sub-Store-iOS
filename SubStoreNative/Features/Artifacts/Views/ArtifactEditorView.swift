@@ -34,7 +34,7 @@ struct ArtifactEditorView: View {
         SubStoreFormDeskSkeleton(
           showsSegmented: true,
           showsIconCard: true,
-          accessibilityLabelText: "正在加载 Artifact"
+          accessibilityLabelText: L10n.tr("正在加载 Artifact")
         )
         .transition(.opacity)
       } else if let loadError {
@@ -42,10 +42,10 @@ struct ArtifactEditorView: View {
           Spacer()
           EmptyStateCard(
             systemImage: "exclamationmark.triangle",
-            title: "加载失败",
+            title: L10n.tr("加载失败"),
             message: "\(loadError)",
             tone: .bad,
-            actionTitle: "重试",
+            actionTitle: L10n.tr("重试"),
             actionSystemImage: "arrow.clockwise"
           ) {
             Task { await loadDraft() }
@@ -66,14 +66,14 @@ struct ArtifactEditorView: View {
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
-        Button("取消") {
+        Button(L10n.tr("取消")) {
           requestDismiss()
         }
         .disabled(store.writeState == .submitting)
         .accessibilityIdentifier("关闭 Artifact 编辑")
       }
       ToolbarItem(placement: .confirmationAction) {
-        Button("保存") {
+        Button(L10n.tr("保存")) {
           submitSave()
         }
         .fontWeight(.semibold)
@@ -82,7 +82,7 @@ struct ArtifactEditorView: View {
       }
       ToolbarItemGroup(placement: .keyboard) {
         Spacer()
-        Button("完成") {
+        Button(L10n.tr("完成")) {
           dismissKeyboard()
         }
         .fontWeight(.medium)
@@ -115,23 +115,23 @@ struct ArtifactEditorView: View {
       }
     }
     .alert(
-      "无法继续",
+      L10n.tr("无法继续"),
       isPresented: Binding(
         get: { validationMessage != nil },
         set: { if !$0 { validationMessage = nil } }
       )
     ) {
-      Button("确定") {}
+      Button(L10n.tr("确定")) {}
     } message: {
       Text(validationMessage ?? "")
     }
     .sheet(isPresented: $showsDiscardConfirmation) {
       SubStoreConfirmSheet.destructive(
-        title: "放弃未保存的更改",
+        title: L10n.tr("放弃未保存的更改"),
         headingIcon: "exclamationmark.triangle.fill",
-        reason: "当前 Artifact 的修改尚未保存，放弃后无法恢复。",
-        confirmTitle: "放弃更改",
-        cancelTitle: "继续编辑"
+        reason: L10n.tr("当前 Artifact 的修改尚未保存，放弃后无法恢复。"),
+        confirmTitle: L10n.tr("放弃更改"),
+        cancelTitle: L10n.tr("继续编辑")
       ) {
         draft = baselineDraft
         onClose()
@@ -150,9 +150,9 @@ struct ArtifactEditorView: View {
         ) { tab in
           switch tab {
           case .general:
-            Text("基础与外观")
+            Text(L10n.tr("基础与外观"))
           case .output:
-            Text("来源与同步")
+            Text(L10n.tr("来源与同步"))
           }
         }
         .accessibilityIdentifier("Artifact 编辑分段")
@@ -205,7 +205,7 @@ struct ArtifactEditorView: View {
           }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("从图标仓库选择图标")
+        .accessibilityLabel(L10n.tr("从图标仓库选择图标"))
         .accessibilityIdentifier("打开图标仓库")
 
         VStack(alignment: .leading, spacing: 4) {
@@ -213,7 +213,7 @@ struct ArtifactEditorView: View {
             .font(SubStoreTypography.rowTitle)
             .foregroundStyle(SubStorePalette.ink)
             .lineLimit(1)
-          Text("点击左侧图标打开图标仓库，或在下方粘贴自定义图标地址")
+          Text(L10n.tr("点击左侧图标打开图标仓库，或在下方粘贴自定义图标地址"))
             .font(SubStoreTypography.facts)
             .foregroundStyle(SubStorePalette.ink3)
             .lineLimit(2)
@@ -222,17 +222,17 @@ struct ArtifactEditorView: View {
       }
       .padding(.vertical, 4)
 
-      TextField("图标链接（可选）", text: $draft.icon)
+      TextField(L10n.tr("图标链接（可选）"), text: $draft.icon)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .keyboardType(.URL)
         .accessibilityIdentifier("图标链接")
 
-      Toggle("原色显示图标", isOn: $draft.isIconColor)
+      Toggle(L10n.tr("原色显示图标"), isOn: $draft.isIconColor)
 
       ImageFitPicker(selection: $draft.iconFit)
     } header: {
-      Text("外观与图标")
+      Text(L10n.tr("外观与图标"))
     }
   }
 
@@ -240,14 +240,14 @@ struct ArtifactEditorView: View {
 
   private var identitySection: some View {
     Section {
-      TextField("名称（必填，保存后不可修改）", text: $draft.name)
+      TextField(L10n.tr("名称（必填，保存后不可修改）"), text: $draft.name)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .disabled(draft.originalName != nil)
         .accessibilityIdentifier("Artifact 名称")
 
-      TextField("显示名称（可选）", text: $draft.displayName)
-      TextField("备注（可选）", text: $draft.remark, axis: .vertical)
+      TextField(L10n.tr("显示名称（可选）"), text: $draft.displayName)
+      TextField(L10n.tr("备注（可选）"), text: $draft.remark, axis: .vertical)
         .lineLimit(1...4)
 
       Button {
@@ -256,11 +256,11 @@ struct ArtifactEditorView: View {
         FormChevronRow {
           VStack(alignment: .leading, spacing: 6) {
             HStack {
-              Text("标签")
+              Text(L10n.tr("标签"))
                 .foregroundStyle(SubStorePalette.ink)
               Spacer()
               if draft.normalizedTags.isEmpty {
-                Text("未选择")
+                Text(L10n.tr("未选择"))
                   .font(SubStoreTypography.formValue)
                   .foregroundStyle(SubStorePalette.ink3)
               }
@@ -282,10 +282,10 @@ struct ArtifactEditorView: View {
       .accessibilityIdentifier("选择标签")
       .accessibilityValue(tagSummary)
     } header: {
-      Text("标识与分组")
+      Text(L10n.tr("标识与分组"))
     } footer: {
       FormFootnoteMark {
-        Text("名称保存后不可修改，仅允许字母、数字、点、下划线和连字符。")
+        Text(L10n.tr("名称保存后不可修改，仅允许字母、数字、点、下划线和连字符。"))
       }
     }
   }
@@ -299,7 +299,7 @@ struct ArtifactEditorView: View {
       } label: {
         FormChevronRow {
           HStack {
-            Label("来源资源", systemImage: draft.type.systemImage)
+            Label(L10n.tr("来源资源"), systemImage: draft.type.systemImage)
               .foregroundStyle(SubStorePalette.ink)
             Spacer()
             Text(verbatim: sourceSummary)
@@ -313,7 +313,7 @@ struct ArtifactEditorView: View {
       .accessibilityIdentifier("Artifact 来源选择")
       .accessibilityValue(sourceSummary)
     } header: {
-      Text("数据源")
+      Text(L10n.tr("数据源"))
     }
   }
 
@@ -321,24 +321,24 @@ struct ArtifactEditorView: View {
 
   private var syncSection: some View {
     Section {
-      Toggle("加入全部同步", isOn: $draft.sync)
-      Toggle("上传产物至云端 Gist", isOn: $draft.upload)
+      Toggle(L10n.tr("加入全部同步"), isOn: $draft.sync)
+      Toggle(L10n.tr("上传产物至云端 Gist"), isOn: $draft.upload)
 
       VStack(alignment: .leading, spacing: 4) {
-        TextField("独立 Cron 表达式（如 0 */6 * * *）", text: $draft.cron)
+        TextField(L10n.tr("独立 Cron 表达式（如 0 */6 * * *）"), text: $draft.cron)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
           .font(SubStoreTypography.code)
           .disabled(!isNodeBackend)
         if !isNodeBackend {
-          Text("当前后端不是 Node，独立 Cron 不会自动执行，仍可通过 API 或快捷指令触发。")
+          Text(L10n.tr("当前后端不是 Node，独立 Cron 不会自动执行，仍可通过 API 或快捷指令触发。"))
             .font(SubStoreTypography.pill)
             .foregroundStyle(SubStorePalette.ink3)
         }
       }
 
       VStack(alignment: .leading, spacing: 8) {
-        TextField("age 输出加密公钥（可选）", text: $draft.agePublicKey, axis: .vertical)
+        TextField(L10n.tr("age 输出加密公钥（可选）"), text: $draft.agePublicKey, axis: .vertical)
           .lineLimit(1...3)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
@@ -347,14 +347,14 @@ struct ArtifactEditorView: View {
         Button {
           showsAgeKeyHelper = true
         } label: {
-          Label("打开 age 密钥助手", systemImage: "key.horizontal")
+          Label(L10n.tr("打开 age 密钥助手"), systemImage: "key.horizontal")
         }
         .buttonStyle(.secondary(.small))
         .accessibilityIdentifier("打开 age 密钥助手")
       }
       .padding(.vertical, 2)
     } header: {
-      Text("同步与加密")
+      Text(L10n.tr("同步与加密"))
     }
   }
 
@@ -362,15 +362,15 @@ struct ArtifactEditorView: View {
 
   private var outputPlatformSection: some View {
     Section {
-      Picker("输出平台", selection: $draft.platform) {
+      Picker(L10n.tr("输出平台"), selection: $draft.platform) {
         ForEach(platformOptions, id: \.rawValue) { platform in
           Text(platform.title).tag(platform)
         }
       }
-      Toggle("包含不支持的代理协议", isOn: $draft.includeUnsupportedProxy)
-      Toggle("格式化输出 YAML（prettyYaml）", isOn: $draft.prettyYaml)
+      Toggle(L10n.tr("包含不支持的代理协议"), isOn: $draft.includeUnsupportedProxy)
+      Toggle(L10n.tr("格式化输出 YAML（prettyYaml）"), isOn: $draft.prettyYaml)
     } header: {
-      Text("客户端输出格式")
+      Text(L10n.tr("客户端输出格式"))
     }
   }
 
@@ -385,7 +385,7 @@ struct ArtifactEditorView: View {
           ProgressView()
             .tint(SubStorePalette.primaryInk)
         } else {
-          Label("保存 Artifact", systemImage: "checkmark")
+          Label(L10n.tr("保存 Artifact"), systemImage: "checkmark")
         }
       }
       .buttonStyle(.primary(.large, fill: true))
@@ -401,12 +401,12 @@ struct ArtifactEditorView: View {
     if !display.isEmpty { return display }
     let name = draft.normalizedName
     if !name.isEmpty { return name }
-    return "未命名 Artifact"
+    return L10n.tr("未命名 Artifact")
   }
 
   private var tagSummary: String {
     let tags = draft.normalizedTags
-    return tags.isEmpty ? "未选择" : tags.joined(separator: "、")
+    return tags.isEmpty ? L10n.tr("未选择") : tags.joined(separator: "、")
   }
 
   private var platformOptions: [ArtifactPlatform] {
@@ -504,7 +504,7 @@ struct ArtifactEditorView: View {
   private var sourceSummary: String {
     let name =
       draft.source.isEmpty
-      ? "请选择"
+      ? L10n.tr("请选择")
       : displayName(for: draft.source)
     return "\(draft.type.title) · \(name)"
   }
@@ -525,12 +525,12 @@ struct ArtifactEditorView: View {
     }
   }
 
-  private var navigationTitleKey: LocalizedStringKey {
+  private var navigationTitleKey: String {
     switch route {
     case .create:
-      "新建 Artifact"
+      L10n.tr("新建 Artifact")
     case .edit:
-      "Artifact 编辑"
+      L10n.tr("Artifact 编辑")
     }
   }
 
@@ -552,10 +552,10 @@ struct ArtifactEditorView: View {
     if !draft.isValid {
       if draft.normalizedName.isEmpty {
         selectedTab = .general
-        validationMessage = "请输入 Artifact 名称（字母、数字、点、下划线或连字符）"
+        validationMessage = L10n.tr("请输入 Artifact 名称（字母、数字、点、下划线或连字符）")
       } else {
         selectedTab = .output
-        validationMessage = "请先选择有效的源资源"
+        validationMessage = L10n.tr("请先选择有效的源资源")
       }
       return
     }

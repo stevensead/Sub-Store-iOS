@@ -61,13 +61,13 @@ struct SubscriptionRowView: View, Equatable {
     self.tags = orderedUniqueTags([subscription.tag ?? []])
     let trimmedRemark = subscription.remark?.trimmingCharacters(in: .whitespacesAndNewlines)
     if subscription.noFlow == true {
-      self.fallbackCaption = String(localized: "不查询流量")
+      self.fallbackCaption = L10n.tr("不查询流量")
       self.flowKey = nil
     } else {
       if let trimmedRemark, !trimmedRemark.isEmpty {
         self.fallbackCaption = trimmedRemark
       } else if !subscription.supportsRemoteFlowQuery {
-        self.fallbackCaption = String(localized: "本地订阅")
+        self.fallbackCaption = L10n.tr("本地订阅")
       } else {
         self.fallbackCaption = subscription.name
       }
@@ -106,7 +106,7 @@ struct SubscriptionRowView: View, Equatable {
     let trimmedRemark = collection.remark?.trimmingCharacters(in: .whitespacesAndNewlines)
     self.fallbackCaption =
       (trimmedRemark?.isEmpty == false ? trimmedRemark : nil)
-      ?? "\(collection.subscriptions.count) 条关联订阅"
+      ?? L10n.tr("%lld 条关联订阅", Int64(collection.subscriptions.count))
     self.flowKey =
       (collection.noFlow != true && collection.firstSubFlow != false)
       ? collection.subscriptions.first
@@ -258,9 +258,9 @@ struct SubscriptionFlowCaption: View {
     case .available(let flow):
       return Self.formatFlowSummary(flow)
     case .loading:
-      return "正在获取流量…"
+      return L10n.tr("正在获取流量…")
     case .failed:
-      return showsFailureNotice ? "流量信息获取失败" : fallbackText
+      return showsFailureNotice ? L10n.tr("流量信息获取失败") : fallbackText
     case .unavailable, nil:
       return fallbackText
     }
@@ -271,9 +271,13 @@ struct SubscriptionFlowCaption: View {
     let total = SubStoreByteFormatter.string(fromByteCount: flow.total)
     var parts = ["\(used) / \(total)"]
     if let days = flow.remainingDays {
-      parts.append("剩 \(days) 天")
+      parts.append(L10n.tr("剩 %lld 天", Int64(days)))
     } else if let date = flow.expiresDate {
-      parts.append(date.formatted(date: .numeric, time: .omitted))
+      parts.append(
+        date.formatted(
+          Date.FormatStyle(date: .numeric, time: .omitted).locale(AppLocalization.currentLocale)
+        )
+      )
     }
     if let planName = flow.planName?.trimmingCharacters(in: .whitespacesAndNewlines),
       !planName.isEmpty

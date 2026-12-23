@@ -36,21 +36,21 @@ struct SubscriptionListView: View {
           showsSearchBar: true,
           showsChips: true,
           cardCount: 6,
-          accessibilityLabel: "正在加载订阅"
+          accessibilityLabel: L10n.tr("正在加载订阅")
         ) {
-          SubStoreSkeletonTabHeader(title: "订阅")
+          SubStoreSkeletonTabHeader(title: L10n.tr("订阅"))
         }
         .transition(.opacity)
       case .failed(let message):
         ScrollView {
           VStack(spacing: 16) {
-            TabHello("订阅")
+            TabHello(L10n.tr("订阅"))
             EmptyStateCard(
               systemImage: "exclamationmark.triangle",
-              title: "加载失败",
+              title: L10n.tr("加载失败"),
               message: "\(message)",
               tone: .bad,
-              actionTitle: "重试",
+              actionTitle: L10n.tr("重试"),
               actionSystemImage: "arrow.clockwise"
             ) {
               Task { await store.load(force: true) }
@@ -129,14 +129,14 @@ struct SubscriptionListView: View {
       switch target {
       case .single(let item):
         SubStoreConfirmSheet.resourceDelete(
-          title: item.kind == .collection ? "删除组合订阅" : "删除单条订阅",
+          title: item.kind == .collection ? L10n.tr("删除组合订阅") : L10n.tr("删除单条订阅"),
           subject: SubStoreConfirmSheet.Subject(
             icon: item.systemImage,
             name: item.displayTitle,
             meta: item.meta
           ),
-          reason: "移到归档后可随时从归档回收站恢复；永久删除无法撤销。",
-          legacyReason: "永久删除后无法撤销，请确认继续操作。",
+          reason: L10n.tr("移到归档后可随时从归档回收站恢复；永久删除无法撤销。"),
+          legacyReason: L10n.tr("永久删除后无法撤销，请确认继续操作。"),
           supportsArchive: supportsArchive,
           onArchive: {
             delete(item, mode: .archive)
@@ -147,14 +147,14 @@ struct SubscriptionListView: View {
         )
       case .batch(let count):
         SubStoreConfirmSheet.destructive(
-          title: "永久删除订阅",
+          title: L10n.tr("永久删除订阅"),
           subject: SubStoreConfirmSheet.Subject(
             icon: "square.stack.3d.up",
-            name: "已选 \(count) 项订阅",
-            meta: "单条与组合订阅"
+            name: L10n.tr("已选 %lld 项订阅", Int64(count)),
+            meta: L10n.tr("单条与组合订阅")
           ),
-          reason: "将永久删除所选的 \(count) 项订阅，删除后无法恢复。",
-          confirmTitle: "永久删除"
+          reason: L10n.tr("将永久删除所选的 %lld 项订阅，删除后无法恢复。", Int64(count)),
+          confirmTitle: L10n.tr("永久删除")
         ) {
           deleteSelected(mode: .permanent)
         }
@@ -172,18 +172,18 @@ struct SubscriptionListView: View {
       CreateShareFromResourceView(type: presentation.type, name: presentation.name)
     }
     .alert(
-      "预览失败",
+      L10n.tr("预览失败"),
       isPresented: Binding(
         get: { previewError != nil },
         set: { if !$0 { previewError = nil } }
       )
     ) {
-      Button("好") { previewError = nil }
+      Button(L10n.tr("好")) { previewError = nil }
     } message: {
       Text(previewError ?? "")
     }
     .onChange(of: store.writeState) { _, state in
-      if case .succeeded(let message) = state, message == "已移到归档" {
+      if case .succeeded(let message) = state, message == L10n.tr("已移到归档") {
         // 归档成功由专用 Undo Toast 负责展示，避免覆盖撤销按钮。
         return
       }
@@ -224,7 +224,7 @@ struct SubscriptionListView: View {
   @ViewBuilder
   private var topBarTrailing: some View {
     if store.isSelectionMode {
-      Button("完成") {
+      Button(L10n.tr("完成")) {
         withAnimation(.snappy) {
           store.exitSelectionMode()
         }
@@ -233,7 +233,7 @@ struct SubscriptionListView: View {
       .disabled(store.isRunningBatchOperation)
       .accessibilityIdentifier("完成订阅多选")
     } else if editMode.isEditing {
-      Button("完成") {
+      Button(L10n.tr("完成")) {
         withAnimation(.snappy) {
           editMode = .inactive
         }
@@ -243,7 +243,7 @@ struct SubscriptionListView: View {
     } else {
       Menu {
         if !store.subscriptions.isEmpty || !store.collections.isEmpty {
-          Button("进入多选清理", systemImage: "checkmark.circle") {
+          Button(L10n.tr("进入多选清理"), systemImage: "checkmark.circle") {
             withAnimation(.snappy) {
               editMode = .inactive
               store.isSelectionMode = true
@@ -251,24 +251,24 @@ struct SubscriptionListView: View {
           }
         }
         if !store.isFiltering && (!store.subscriptions.isEmpty || !store.collections.isEmpty) {
-          Button("调整排序", systemImage: "arrow.up.arrow.down") {
+          Button(L10n.tr("调整排序"), systemImage: "arrow.up.arrow.down") {
             withAnimation(.snappy) {
               store.exitSelectionMode()
               editMode = .active
             }
           }
         }
-        Button("管理标签", systemImage: "tag") {
+        Button(L10n.tr("管理标签"), systemImage: "tag") {
           activeSheet = .tagManagement
         }
-        Button("刷新全部流量", systemImage: "arrow.clockwise") {
+        Button(L10n.tr("刷新全部流量"), systemImage: "arrow.clockwise") {
           store.refreshAllFlows()
         }
-        Button("清理后端缓存", systemImage: "sparkles") {
+        Button(L10n.tr("清理后端缓存"), systemImage: "sparkles") {
           refreshBackendCache()
         }
         Divider()
-        Button("打开实时日志", systemImage: "doc.text.magnifyingglass") {
+        Button(L10n.tr("打开实时日志"), systemImage: "doc.text.magnifyingglass") {
           activeSheet = .logs
         }
       } label: {
@@ -282,13 +282,13 @@ struct SubscriptionListView: View {
           .contentShape(Circle().inset(by: -1))
           .subStoreGlass(.surface, in: Capsule(), interactive: true)
       }
-      .accessibilityLabel("更多操作")
+      .accessibilityLabel(L10n.tr("更多操作"))
       .accessibilityIdentifier("订阅更多操作")
 
       let isBackgroundQuota = preferences.quotaDisplayMode == .progressBackground
       GlassCircleButton(
         systemImage: isBackgroundQuota ? "rectangle.lefthalf.inset.filled" : "chart.pie",
-        accessibilityLabel: isBackgroundQuota ? "切换为右上角圆圈进度显示" : "切换为卡片背景进度显示"
+        accessibilityLabel: isBackgroundQuota ? L10n.tr("切换为右上角圆圈进度显示") : L10n.tr("切换为卡片背景进度显示")
       ) {
         withAnimation(.snappy(duration: 0.22)) {
           preferences.quotaDisplayMode = isBackgroundQuota ? .ringAndText : .progressBackground
@@ -299,7 +299,7 @@ struct SubscriptionListView: View {
 
       GlassCircleButton(
         systemImage: "plus",
-        accessibilityLabel: "新建订阅"
+        accessibilityLabel: L10n.tr("新建订阅")
       ) {
         activeSheet = .createType
       }
@@ -315,16 +315,16 @@ struct SubscriptionListView: View {
       List {
         // 顶部大标题、搜索框与筛选胶囊自然随列表滚动
         VStack(alignment: .leading, spacing: 12) {
-          TabHello("订阅") {
+          TabHello(L10n.tr("订阅")) {
             Text(
               verbatim:
-                "\(store.subscriptions.count) 条单条 · \(store.collections.count) 个组合"
+                L10n.tr("%lld 条单条 · %lld 个组合", Int64(store.subscriptions.count), Int64(store.collections.count))
             )
             .monospacedDigit()
           }
           .accessibilityIdentifier("订阅页面标题")
 
-          SubStoreSearchField("搜索订阅名称、备注或标签", text: $store.searchText)
+          SubStoreSearchField(L10n.tr("搜索订阅名称、备注或标签"), text: $store.searchText)
             .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
             .accessibilityIdentifier("搜索订阅")
 
@@ -336,10 +336,10 @@ struct SubscriptionListView: View {
         if store.subscriptions.isEmpty && store.collections.isEmpty {
           EmptyStateCard(
             systemImage: "rectangle.stack.badge.plus",
-            title: "还没有订阅",
-            message: "新建远程或本地订阅，或直接导入 Sub-Store JSON 定义。",
+            title: L10n.tr("还没有订阅"),
+            message: L10n.tr("新建远程或本地订阅，或直接导入 Sub-Store JSON 定义。"),
             tone: .blue,
-            actionTitle: "新建订阅",
+            actionTitle: L10n.tr("新建订阅"),
             actionSystemImage: "plus"
           ) {
             activeSheet = .createType
@@ -350,10 +350,10 @@ struct SubscriptionListView: View {
         } else if store.filteredSubscriptions.isEmpty && store.filteredCollections.isEmpty {
           EmptyStateCard(
             systemImage: "magnifyingglass",
-            title: "没有匹配的订阅",
-            message: "尝试更改搜索词或清除当前筛选条件。",
+            title: L10n.tr("没有匹配的订阅"),
+            message: L10n.tr("尝试更改搜索词或清除当前筛选条件。"),
             tone: .neutral,
-            actionTitle: "清除筛选",
+            actionTitle: L10n.tr("清除筛选"),
             actionSystemImage: "xmark.circle"
           ) {
             store.clearFilters()
@@ -376,7 +376,8 @@ struct SubscriptionListView: View {
               }
             } header: {
               collapsibleSectionHeader(
-                title: "单条订阅",
+                title: L10n.tr("单条订阅"),
+                accessibilityKey: "单条订阅",
                 count: store.filteredSubscriptions.count,
                 collapsed: preferences.subscriptionsSectionCollapsed,
                 topPadding: SubStoreMetrics.Spacing.sectionTopFirst
@@ -402,7 +403,8 @@ struct SubscriptionListView: View {
               }
             } header: {
               collapsibleSectionHeader(
-                title: "组合订阅",
+                title: L10n.tr("组合订阅"),
+                accessibilityKey: "组合订阅",
                 count: store.filteredCollections.count,
                 collapsed: preferences.collectionsSectionCollapsed,
                 topPadding: store.filteredSubscriptions.isEmpty
@@ -468,19 +470,19 @@ struct SubscriptionListView: View {
 
   private func scrubberMeta(for subscription: Subscription) -> String {
     if let firstTag = orderedUniqueTags([subscription.tag ?? []]).first {
-      return "单条 · \(firstTag)"
+      return L10n.tr("单条 · %@", firstTag)
     }
-    return subscription.source == .remote ? "单条 · 远程" : "单条 · 本地"
+    return subscription.source == .remote ? L10n.tr("单条 · 远程") : L10n.tr("单条 · 本地")
   }
 
   private func scrubberMeta(for collection: Collection) -> String {
     if !collection.subscriptions.isEmpty {
-      return "组合 · \(collection.subscriptions.count) 条"
+      return L10n.tr("组合 · %lld 条", Int64(collection.subscriptions.count))
     }
     if let firstTag = orderedUniqueTags([collection.tag ?? []]).first {
-      return "组合 · \(firstTag)"
+      return L10n.tr("组合 · %@", firstTag)
     }
-    return "组合订阅"
+    return L10n.tr("组合订阅")
   }
 
   private static func subscriptionScrubberID(_ name: String) -> String {
@@ -494,7 +496,7 @@ struct SubscriptionListView: View {
   private var filterChipsRow: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 8) {
-        SubStoreFilterChip("全部", selected: store.listFilter == .all) {
+        SubStoreFilterChip(L10n.tr("全部"), selected: store.listFilter == .all) {
           store.listFilter = .all
         }
         ForEach(store.tags, id: \.self) { tag in
@@ -506,21 +508,21 @@ struct SubscriptionListView: View {
           }
         }
         if store.hasRemoteSubscriptions {
-          SubStoreFilterChip("远程订阅", selected: store.listFilter == .remote) {
+          SubStoreFilterChip(L10n.tr("远程订阅"), selected: store.listFilter == .remote) {
             store.listFilter = .remote
           }
         }
         if store.hasLocalSubscriptions {
-          SubStoreFilterChip("本地订阅", selected: store.listFilter == .local) {
+          SubStoreFilterChip(L10n.tr("本地订阅"), selected: store.listFilter == .local) {
             store.listFilter = .local
           }
         }
         if !store.tags.isEmpty && store.hasUntaggedItems {
-          SubStoreFilterChip("未分组", selected: store.listFilter == .untagged) {
+          SubStoreFilterChip(L10n.tr("未分组"), selected: store.listFilter == .untagged) {
             store.listFilter = .untagged
           }
         }
-        SubStoreFilterChip("管理标签", systemImage: "tag", selected: false) {
+        SubStoreFilterChip(L10n.tr("管理标签"), systemImage: "tag", selected: false) {
           activeSheet = .tagManagement
         }
         .accessibilityIdentifier("订阅管理标签入口")
@@ -532,13 +534,14 @@ struct SubscriptionListView: View {
   }
 
   private func collapsibleSectionHeader(
-    title: LocalizedStringKey,
+    title: String,
+    accessibilityKey: String,
     count: Int,
     collapsed: Bool,
     topPadding: CGFloat = SubStoreMetrics.Spacing.sectionTopFirst,
     action: @escaping () -> Void
   ) -> some View {
-    SubStoreSectionTitle(text: Text(title), count: count, topPadding: topPadding) {
+    SubStoreSectionTitle(text: Text(verbatim: title), count: count, topPadding: topPadding) {
       Button(action: action) {
         Image(systemName: collapsed ? "chevron.right" : "chevron.down")
           .font(SubStoreTypography.icon(12, .semibold))
@@ -547,15 +550,9 @@ struct SubscriptionListView: View {
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityIdentifier("\(sectionKey(title))分组开关")
-      .accessibilityLabel(collapsed ? "展开分组" : "折叠分组")
+      .accessibilityIdentifier("\(accessibilityKey)分组开关")
+      .accessibilityLabel(collapsed ? L10n.tr("展开分组") : L10n.tr("折叠分组"))
     }
-  }
-
-  private func sectionKey(_ title: LocalizedStringKey) -> String {
-    if title == "单条订阅" { return "单条订阅" }
-    if title == "组合订阅" { return "组合订阅" }
-    return "分组"
   }
 
   // MARK: - 列表行与零冲突手势矩阵
@@ -602,35 +599,35 @@ struct SubscriptionListView: View {
     }
     .subStoreVaporizeRemoval(store.vaporizingKeys.contains(selectionKey))
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
-      Button("复制链接", systemImage: "doc.on.doc") {
+      Button(L10n.tr("复制链接"), systemImage: "doc.on.doc") {
         copyDownloadLink(kind: .subscription, name: subscription.name)
       }
       .tint(SubStorePalette.swipeControl)
 
       if appState.environment?.supportsShare != false {
-        Button("分享", systemImage: "square.and.arrow.up") {
+        Button(L10n.tr("分享"), systemImage: "square.and.arrow.up") {
           createShare(kind: .subscription, name: subscription.name)
         }
         .tint(SubStorePalette.swipeSuccess)
       }
 
-      Button("预览节点", systemImage: "eye") {
+      Button(L10n.tr("预览节点"), systemImage: "eye") {
         preview(kind: .subscription, name: subscription.name)
       }
       .tint(SubStorePalette.swipeViolet)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-      Button("删除", systemImage: "trash") {
+      Button(L10n.tr("删除"), systemImage: "trash") {
         pendingDeletion = .subscription(subscription)
       }
       .tint(SubStorePalette.swipeDanger)
 
-      Button("复制", systemImage: "plus.square.on.square") {
+      Button(L10n.tr("复制"), systemImage: "plus.square.on.square") {
         clone(kind: .subscription, name: subscription.name)
       }
       .tint(SubStorePalette.swipeAttention)
 
-      Button("编辑", systemImage: "pencil") {
+      Button(L10n.tr("编辑"), systemImage: "pencil") {
         activeSheet = .editor(.editSubscription(subscription.name))
       }
       .tint(SubStorePalette.swipeControl)
@@ -684,35 +681,35 @@ struct SubscriptionListView: View {
     }
     .subStoreVaporizeRemoval(store.vaporizingKeys.contains(selectionKey))
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
-      Button("复制链接", systemImage: "doc.on.doc") {
+      Button(L10n.tr("复制链接"), systemImage: "doc.on.doc") {
         copyDownloadLink(kind: .collection, name: collection.name)
       }
       .tint(SubStorePalette.swipeControl)
 
       if appState.environment?.supportsShare != false {
-        Button("分享", systemImage: "square.and.arrow.up") {
+        Button(L10n.tr("分享"), systemImage: "square.and.arrow.up") {
           createShare(kind: .collection, name: collection.name)
         }
         .tint(SubStorePalette.swipeSuccess)
       }
 
-      Button("预览节点", systemImage: "eye") {
+      Button(L10n.tr("预览节点"), systemImage: "eye") {
         preview(kind: .collection, name: collection.name)
       }
       .tint(SubStorePalette.swipeViolet)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-      Button("删除", systemImage: "trash") {
+      Button(L10n.tr("删除"), systemImage: "trash") {
         pendingDeletion = .collection(collection)
       }
       .tint(SubStorePalette.swipeDanger)
 
-      Button("复制", systemImage: "plus.square.on.square") {
+      Button(L10n.tr("复制"), systemImage: "plus.square.on.square") {
         clone(kind: .collection, name: collection.name)
       }
       .tint(SubStorePalette.swipeAttention)
 
-      Button("编辑", systemImage: "pencil") {
+      Button(L10n.tr("编辑"), systemImage: "pencil") {
         activeSheet = .editor(.editCollection(collection.name))
       }
       .tint(SubStorePalette.swipeControl)
@@ -731,19 +728,19 @@ struct SubscriptionListView: View {
   private func subscriptionContextMenu(_ subscription: Subscription) -> some View {
     let homepageURL = homepageURL(for: subscription.name)
 
-    Button("导出客户端链接", systemImage: "square.and.arrow.up.on.square") {
+    Button(L10n.tr("导出客户端链接"), systemImage: "square.and.arrow.up.on.square") {
       openExportSheet(for: subscription)
     }
-    Button("即时预览对比", systemImage: "eye") {
+    Button(L10n.tr("即时预览对比"), systemImage: "eye") {
       preview(kind: .subscription, name: subscription.name)
     }
-    Button("编辑", systemImage: "pencil") {
+    Button(L10n.tr("编辑"), systemImage: "pencil") {
       activeSheet = .editor(.editSubscription(subscription.name))
     }
-    Button("创建分享", systemImage: "paperplane") {
+    Button(L10n.tr("创建分享"), systemImage: "paperplane") {
       createShare(kind: .subscription, name: subscription.name)
     }
-    Button("克隆配置", systemImage: "doc.on.doc") {
+    Button(L10n.tr("克隆配置"), systemImage: "doc.on.doc") {
       Task {
         if await store.cloneSubscription(subscription) != nil {
           syncBus.notifySubscriptionsChanged(source: .subscriptions)
@@ -751,25 +748,25 @@ struct SubscriptionListView: View {
       }
     }
     if subscription.supportsRemoteFlowQuery {
-      Button("刷新单条流量", systemImage: "arrow.clockwise") {
+      Button(L10n.tr("刷新单条流量"), systemImage: "arrow.clockwise") {
         Task { await store.refreshFlow(name: subscription.name) }
       }
     }
     if let homepageURL {
-      Button("打开官网", systemImage: "safari") {
+      Button(L10n.tr("打开官网"), systemImage: "safari") {
         openURL(homepageURL)
       }
     }
     Divider()
-    Button("导出原始 JSON", systemImage: "curlybraces") {
+    Button(L10n.tr("导出原始 JSON"), systemImage: "curlybraces") {
       export(kind: .subscription, name: subscription.name, processed: false)
     }
     if supportsArchive {
-      Button("移到归档", systemImage: "archivebox") {
+      Button(L10n.tr("移到归档"), systemImage: "archivebox") {
         archiveWithUndo(kind: .subscription, name: subscription.name)
       }
     }
-    Button("永久删除", systemImage: "trash", role: .destructive) {
+    Button(L10n.tr("永久删除"), systemImage: "trash", role: .destructive) {
       pendingDeletion = .subscription(subscription)
     }
   }
@@ -782,19 +779,19 @@ struct SubscriptionListView: View {
       : nil
     let homepageURL = flowName.flatMap { homepageURL(for: $0) }
 
-    Button("导出客户端链接", systemImage: "square.and.arrow.up.on.square") {
+    Button(L10n.tr("导出客户端链接"), systemImage: "square.and.arrow.up.on.square") {
       openExportSheet(for: collection)
     }
-    Button("即时预览对比", systemImage: "eye") {
+    Button(L10n.tr("即时预览对比"), systemImage: "eye") {
       preview(kind: .collection, name: collection.name)
     }
-    Button("编辑", systemImage: "pencil") {
+    Button(L10n.tr("编辑"), systemImage: "pencil") {
       activeSheet = .editor(.editCollection(collection.name))
     }
-    Button("创建分享", systemImage: "paperplane") {
+    Button(L10n.tr("创建分享"), systemImage: "paperplane") {
       createShare(kind: .collection, name: collection.name)
     }
-    Button("克隆配置", systemImage: "doc.on.doc") {
+    Button(L10n.tr("克隆配置"), systemImage: "doc.on.doc") {
       Task {
         if await store.cloneCollection(collection) != nil {
           syncBus.notifySubscriptionsChanged(source: .subscriptions)
@@ -802,25 +799,25 @@ struct SubscriptionListView: View {
       }
     }
     if let flowName {
-      Button("刷新单条流量", systemImage: "arrow.clockwise") {
+      Button(L10n.tr("刷新单条流量"), systemImage: "arrow.clockwise") {
         Task { await store.refreshFlow(name: flowName) }
       }
     }
     if let homepageURL {
-      Button("打开官网", systemImage: "safari") {
+      Button(L10n.tr("打开官网"), systemImage: "safari") {
         openURL(homepageURL)
       }
     }
     Divider()
-    Button("导出原始 JSON", systemImage: "curlybraces") {
+    Button(L10n.tr("导出原始 JSON"), systemImage: "curlybraces") {
       export(kind: .collection, name: collection.name, processed: false)
     }
     if supportsArchive {
-      Button("移到归档", systemImage: "archivebox") {
+      Button(L10n.tr("移到归档"), systemImage: "archivebox") {
         archiveWithUndo(kind: .collection, name: collection.name)
       }
     }
-    Button("永久删除", systemImage: "trash", role: .destructive) {
+    Button(L10n.tr("永久删除"), systemImage: "trash", role: .destructive) {
       pendingDeletion = .collection(collection)
     }
   }
@@ -834,7 +831,7 @@ struct SubscriptionListView: View {
         .transition(.move(edge: .bottom).combined(with: .opacity))
     } else if store.isSelectionMode {
       HStack(spacing: 8) {
-        Button(store.isAllFilteredSelected ? "取消全选" : "全选") {
+        Button(store.isAllFilteredSelected ? L10n.tr("取消全选") : L10n.tr("全选")) {
           store.toggleSelectAll()
         }
         .buttonStyle(.secondary(.regular))
@@ -847,7 +844,7 @@ struct SubscriptionListView: View {
           Button {
             deleteSelected(mode: .archive)
           } label: {
-            Label("归档", systemImage: "archivebox")
+            Label(L10n.tr("归档"), systemImage: "archivebox")
           }
           .buttonStyle(.primary(.regular))
           .disabled(store.selectedCount == 0)
@@ -881,11 +878,11 @@ struct SubscriptionListView: View {
     let title = subscription.displayName?.nilIfEmpty ?? subscription.name
     let subtitle: String
     if subscription.noFlow == true {
-      subtitle = String(localized: "不查询流量")
+      subtitle = L10n.tr("不查询流量")
     } else if case .available(let flow) = store.flowStates[subscription.name] {
       subtitle = SubscriptionFlowCaption.formatFlowSummary(flow)
     } else {
-      subtitle = subscription.source == .remote ? "远程单条订阅" : "本地单条订阅"
+      subtitle = subscription.source == .remote ? L10n.tr("远程单条订阅") : L10n.tr("本地单条订阅")
     }
     activeSheet = .export(
       SubscriptionExportTargetItem(
@@ -911,7 +908,7 @@ struct SubscriptionListView: View {
     {
       subtitle = SubscriptionFlowCaption.formatFlowSummary(flow)
     } else {
-      subtitle = "组合订阅 · \(collection.subscriptions.count) 条来源"
+      subtitle = L10n.tr("组合订阅 · %lld 条来源", Int64(collection.subscriptions.count))
     }
     activeSheet = .export(
       SubscriptionExportTargetItem(
@@ -946,11 +943,11 @@ struct SubscriptionListView: View {
       if let token {
         syncBus.notifySubscriptionsChanged(source: .subscriptions)
         notifications.show(
-          title: "已归档「\(name)」",
+          title: L10n.tr("已归档「%@」", name),
           kind: .success,
           duration: 4.5,
           channel: "subscriptions.archive",
-          actionTitle: "撤销"
+          actionTitle: L10n.tr("撤销")
         ) {
           Task { @MainActor in
             if await store.restoreArchived(token) {
@@ -1028,10 +1025,10 @@ struct SubscriptionListView: View {
     copyFeedbackTrigger += 1
     let supportsShare = appState.environment?.supportsShare != false
     notifications.show(
-      title: String(localized: "已复制通用订阅链接"),
+      title: L10n.tr("已复制通用订阅链接"),
       content: supportsShare
-        ? String(localized: "使用分享/同步功能可不泄露路径")
-        : String(localized: "使用同步功能可不泄露路径"),
+        ? L10n.tr("使用分享/同步功能可不泄露路径")
+        : L10n.tr("使用同步功能可不泄露路径"),
       kind: .success,
       channel: "subscriptions.copy"
     )
@@ -1039,7 +1036,7 @@ struct SubscriptionListView: View {
 
   private func refreshBackendCache() {
     notifications.show(
-      title: "正在清理后端缓存…",
+      title: L10n.tr("正在清理后端缓存…"),
       kind: .progress,
       channel: "backend.cache"
     )
@@ -1048,13 +1045,13 @@ struct SubscriptionListView: View {
         try await appState.refreshBackendCache()
         syncBus.notifyAllChanged()
         notifications.show(
-          title: "后端缓存已刷新",
+          title: L10n.tr("后端缓存已刷新"),
           kind: .success,
           channel: "backend.cache"
         )
       } catch {
         notifications.show(
-          title: "清理缓存失败：\(error.localizedDescription)",
+          title: L10n.tr("清理缓存失败：%@", error.localizedDescription),
           kind: .error,
           channel: "backend.cache"
         )
@@ -1178,7 +1175,7 @@ private struct SingleSubscriptionDeletion: Identifiable {
     self.kind = .subscription
     self.name = subscription.name
     self.displayTitle = subscription.displayName?.nilIfEmpty ?? subscription.name
-    let sourceLabel = subscription.source == .remote ? "远程单条订阅" : "本地单条订阅"
+    let sourceLabel = subscription.source == .remote ? L10n.tr("远程单条订阅") : L10n.tr("本地单条订阅")
     self.meta =
       self.displayTitle == subscription.name
       ? sourceLabel
@@ -1190,7 +1187,7 @@ private struct SingleSubscriptionDeletion: Identifiable {
     self.kind = .collection
     self.name = collection.name
     self.displayTitle = collection.displayName?.nilIfEmpty ?? collection.name
-    let countLabel = "组合订阅 · \(collection.subscriptions.count) 条来源"
+    let countLabel = L10n.tr("组合订阅 · %lld 条来源", Int64(collection.subscriptions.count))
     self.meta =
       self.displayTitle == collection.name
       ? countLabel

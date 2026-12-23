@@ -206,11 +206,11 @@ struct SubStoreSectionTitle<Trail: View>: View {
 
 extension SubStoreSectionTitle where Trail == EmptyView {
   init(
-    _ key: LocalizedStringKey,
+    _ title: String,
     count: Int? = nil,
     topPadding: CGFloat = SubStoreMetrics.Spacing.sectionTopFirst
   ) {
-    self.init(text: Text(key), count: count, topPadding: topPadding) { EmptyView() }
+    self.init(text: Text(verbatim: title), count: count, topPadding: topPadding) { EmptyView() }
   }
 
   init(
@@ -499,7 +499,7 @@ struct SubStoreBatchProgressTray: View {
       .frame(height: 6)
 
       if let name = progress.currentItemName, !name.isEmpty {
-        Text(verbatim: "正在处理：\(name)")
+        Text(verbatim: L10n.tr("正在处理：%@", name))
           .font(SubStoreTypography.facts)
           .foregroundStyle(SubStorePalette.ink3)
           .lineLimit(1)
@@ -514,7 +514,14 @@ struct SubStoreBatchProgressTray: View {
     .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
     .padding(.bottom, 8)
     .accessibilityElement(children: .combine)
-    .accessibilityLabel("\(progress.actionTitle)，已完成 \(progress.completed) 项，共 \(progress.total) 项")
+    .accessibilityLabel(
+      L10n.tr(
+        "%@，已完成 %lld 项，共 %lld 项",
+        progress.actionTitle,
+        Int64(progress.completed),
+        Int64(progress.total)
+      )
+    )
     .accessibilityIdentifier("批量操作进度托盘")
   }
 }
@@ -715,9 +722,9 @@ nonisolated enum ListQuickScrubberMath {
 
   /// 悬浮预览气泡顶行左侧定位文案：`第 X 个，共 N 个`。
   static func positionText(index: Int, total: Int) -> String {
-    guard total > 0 else { return "第 0 个，共 0 个" }
+    guard total > 0 else { return L10n.tr("第 0 个，共 0 个") }
     let clamped = min(max(index, 0), total - 1)
-    return "第 \(clamped + 1) 个，共 \(total) 个"
+    return L10n.tr("第 %lld 个，共 %lld 个", Int64(clamped + 1), Int64(total))
   }
 
   /// 将悬浮预览气泡中心 Y 安全钳制在 `[topInset + h/2, containerHeight - bottomInset - h/2]` 内，防止顶/底裁切。

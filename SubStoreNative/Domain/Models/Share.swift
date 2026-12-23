@@ -28,10 +28,10 @@ enum ShareResourceType: Hashable, Sendable {
 
   var title: String {
     switch self {
-    case .subscription: "单条订阅"
-    case .collection: "组合订阅"
-    case .file: "文件"
-    case .unknown(let value): value.isEmpty ? "未知来源" : "未知类型（\(value)）"
+    case .subscription: L10n.tr("单条订阅")
+    case .collection: L10n.tr("组合订阅")
+    case .file: L10n.tr("文件")
+    case .unknown(let value): value.isEmpty ? L10n.tr("未知来源") : L10n.tr("未知类型（%@）", value)
     }
   }
 
@@ -77,11 +77,11 @@ enum ShareExpirationMode: Hashable, Sendable {
 
   var title: String {
     switch self {
-    case .forever: "永不过期"
-    case .duration: "按时长"
-    case .dateTime: "按日期时间"
-    case .count: "按次数"
-    case .unknown(let value): value.isEmpty ? "未知" : "未知（\(value)）"
+    case .forever: L10n.tr("永不过期")
+    case .duration: L10n.tr("按时长")
+    case .dateTime: L10n.tr("按日期时间")
+    case .count: L10n.tr("按次数")
+    case .unknown(let value): value.isEmpty ? L10n.tr("未知") : L10n.tr("未知（%@）", value)
     }
   }
 }
@@ -153,12 +153,12 @@ enum ShareExpirationUnit: Hashable, Identifiable, Sendable {
 
   var title: String {
     switch self {
-    case .day: "天"
-    case .month: "月"
-    case .season: "季"
-    case .year: "年"
-    case .lifetime: "长期有效"
-    case .unknown(let value): value.isEmpty ? "未知" : value
+    case .day: L10n.tr("天")
+    case .month: L10n.tr("月")
+    case .season: L10n.tr("季")
+    case .year: L10n.tr("年")
+    case .lifetime: L10n.tr("长期有效")
+    case .unknown(let value): value.isEmpty ? L10n.tr("未知") : value
     }
   }
 
@@ -247,9 +247,9 @@ struct ShareRecord: Codable, Equatable, Sendable, Identifiable {
 
     var title: String {
       switch self {
-      case .valid: "有效"
-      case .expiringSoon: "即将过期"
-      case .expired: "已过期"
+      case .valid: L10n.tr("有效")
+      case .expiringSoon: L10n.tr("即将过期")
+      case .expired: L10n.tr("已过期")
       }
     }
   }
@@ -294,23 +294,23 @@ struct ShareRecord: Codable, Equatable, Sendable, Identifiable {
 
   var expirationSummary: String {
     if isLifetimeExpiration {
-      return String(localized: "长期有效")
+      return L10n.tr("长期有效")
     }
     switch effectiveExpirationMode {
     case .forever:
-      return String(localized: "永不过期")
+      return L10n.tr("永不过期")
     case .duration:
       if let expirationDate {
-        return "有效至 \(Self.formattedDate(expirationDate))"
+        return L10n.tr("有效至 %@", Self.formattedDate(expirationDate))
       }
-      return expiresIn.map { "有效时长 \($0)" } ?? "按时长失效"
+      return expiresIn.map { L10n.tr("有效时长 %@", $0) } ?? L10n.tr("按时长失效")
     case .dateTime:
-      return expirationDate.map { "有效至 \(Self.formattedDate($0))" }
-        ?? "按日期时间失效"
+      return expirationDate.map { L10n.tr("有效至 %@", Self.formattedDate($0)) }
+        ?? L10n.tr("按日期时间失效")
     case .count:
-      return "已使用 \(usedCount ?? 0) / \(count ?? 0) 次"
+      return L10n.tr("已使用 %lld / %lld 次", Int64(usedCount ?? 0), Int64(count ?? 0))
     case .unknown(let value):
-      return value.isEmpty ? "失效方式未知" : "失效方式：\(value)"
+      return value.isEmpty ? L10n.tr("失效方式未知") : L10n.tr("失效方式：%@", value)
     }
   }
 
@@ -343,7 +343,7 @@ struct ShareRecord: Codable, Equatable, Sendable, Identifiable {
   private static func formattedDate(_ date: Date) -> String {
     date.formatted(
       Date.FormatStyle(date: .abbreviated, time: .shortened)
-        .locale(Locale(identifier: "zh_CN"))
+        .locale(AppLocalization.currentLocale)
     )
   }
 }
@@ -359,9 +359,9 @@ enum SharePublicURLError: Error, LocalizedError, Equatable, Sendable {
   var errorDescription: String? {
     switch self {
     case .missingBaseURL:
-      "尚未配置后端地址"
+      L10n.tr("尚未配置后端地址")
     case .invalidSecretPath:
-      "SUB_STORE_FRONTEND_BACKEND_PATH 必须以 / 开头，当前分享链接异常，请检查运行环境或在后端配置中设置独立分享地址"
+      L10n.tr("SUB_STORE_FRONTEND_BACKEND_PATH 必须以 / 开头，当前分享链接异常，请检查运行环境或在后端配置中设置独立分享地址")
     }
   }
 }

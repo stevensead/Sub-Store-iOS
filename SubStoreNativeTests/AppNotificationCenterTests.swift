@@ -7,24 +7,26 @@ import Testing
 struct AppNotificationCenterTests {
   @Test
   func 通知会规范文案类型与展示时长() throws {
-    let center = AppNotificationCenter(
-      defaultDuration: 2.5,
-      minimumDuration: 0.8,
-      maximumDuration: 10
-    )
+    try AppLocalization.withLanguage("zh-Hans") {
+      let center = AppNotificationCenter(
+        defaultDuration: 2.5,
+        minimumDuration: 0.8,
+        maximumDuration: 10
+      )
 
-    center.show(
-      title: "   ",
-      content: "\n  请求失败详情  ",
-      kind: .error,
-      duration: 30
-    )
+      center.show(
+        title: "   ",
+        content: "\n  请求失败详情  ",
+        kind: .error,
+        duration: 30
+      )
 
-    let current = try #require(center.current)
-    #expect(current.title == "操作失败")
-    #expect(current.content == "请求失败详情")
-    #expect(current.kind == .error)
-    #expect(current.duration == 10)
+      let current = try #require(center.current)
+      #expect(current.title == "操作失败")
+      #expect(current.content == "请求失败详情")
+      #expect(current.kind == .error)
+      #expect(current.duration == 10)
+    }
   }
 
   @Test

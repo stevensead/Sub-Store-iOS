@@ -92,9 +92,11 @@ struct SyntaxHighlighterTests {
     #expect(!result.formatted.contains(#"\/"#))
 
     let badJSON = "{\n  \"a\": 1,\n  \"b\": \n}"
-    let validation = SubStoreCodeFormatter.validate(badJSON, language: .json)
-    #expect(validation.isValid == false)
-    #expect(validation.message.contains("JSON 语法错误"))
+    AppLocalization.withLanguage("zh-Hans") {
+      let validation = SubStoreCodeFormatter.validate(badJSON, language: .json)
+      #expect(validation.isValid == false)
+      #expect(validation.message.contains("JSON 语法错误"))
+    }
 
     #expect(throws: CodeFormatError.self) {
       _ = try SubStoreCodeFormatter.format(badJSON, language: .json)

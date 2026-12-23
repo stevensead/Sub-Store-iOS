@@ -183,54 +183,58 @@ struct ArtifactServiceTests {
 
   @Test @MainActor
   func 取消同步会进入已取消状态() async throws {
-    let baseURL = try #require(URL(string: "https://example.com"))
-    let store = ArtifactsStore()
-    store.configure(
-      client: CancellableArtifactSyncClient(),
-      baseURL: baseURL
-    )
-    await store.load(force: true)
+    try await AppLocalization.withLanguage("zh-Hans") {
+      let baseURL = try #require(URL(string: "https://example.com"))
+      let store = ArtifactsStore()
+      store.configure(
+        client: CancellableArtifactSyncClient(),
+        baseURL: baseURL
+      )
+      await store.load(force: true)
 
-    let task = Task { await store.syncAll() }
-    try? await Task.sleep(for: .milliseconds(30))
-    task.cancel()
-    await task.value
+      let task = Task { await store.syncAll() }
+      try? await Task.sleep(for: .milliseconds(30))
+      task.cancel()
+      await task.value
 
-    guard case .finished(let summary) = store.syncState else {
-      Issue.record("同步应进入终态")
-      return
+      guard case .finished(let summary) = store.syncState else {
+        Issue.record("同步应进入终态")
+        return
+      }
+      #expect(summary.outcome == .canceled)
+      #expect(summary.message == "同步已取消")
     }
-    #expect(summary.outcome == .canceled)
-    #expect(summary.message == "同步已取消")
   }
 
   @Test @MainActor
   func 同步多选支持全选与批量归档并退出多选() async throws {
-    let baseURL = try #require(URL(string: "https://example.com"))
-    let client = InMemoryArtifactsAPIClient()
-    let store = ArtifactsStore()
-    store.configure(client: client, baseURL: baseURL)
-    await store.load(force: true)
+    try await AppLocalization.withLanguage("zh-Hans") {
+      let baseURL = try #require(URL(string: "https://example.com"))
+      let client = InMemoryArtifactsAPIClient()
+      let store = ArtifactsStore()
+      store.configure(client: client, baseURL: baseURL)
+      await store.load(force: true)
 
-    #expect(store.artifacts.count == 2)
-    store.isSelectionMode = true
-    store.toggleSelectAll()
-    #expect(store.isAllFilteredSelected)
-    #expect(store.selectedCount == 2)
+      #expect(store.artifacts.count == 2)
+      store.isSelectionMode = true
+      store.toggleSelectAll()
+      #expect(store.isAllFilteredSelected)
+      #expect(store.selectedCount == 2)
 
-    store.toggleSelectAll()
-    #expect(!store.isAllFilteredSelected)
-    #expect(store.selectedCount == 0)
+      store.toggleSelectAll()
+      #expect(!store.isAllFilteredSelected)
+      #expect(store.selectedCount == 0)
 
-    let first = try #require(store.artifacts.first)
-    store.toggleSelection(first)
-    let archived = await store.deleteSelected(mode: .archive)
+      let first = try #require(store.artifacts.first)
+      store.toggleSelection(first)
+      let archived = await store.deleteSelected(mode: .archive)
 
-    #expect(archived == 1)
-    #expect(!store.isSelectionMode)
-    #expect(store.selectedCount == 0)
-    #expect(store.artifacts.map(\.name) == ["clash.yaml"])
-    #expect(store.writeState == .succeeded("已归档 1 项同步产物"))
+      #expect(archived == 1)
+      #expect(!store.isSelectionMode)
+      #expect(store.selectedCount == 0)
+      #expect(store.artifacts.map(\.name) == ["clash.yaml"])
+      #expect(store.writeState == .succeeded("已归档 1 项同步产物"))
+    }
   }
 }
 

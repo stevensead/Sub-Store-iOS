@@ -9,8 +9,8 @@ struct NewFileTypeSheet: View {
   var body: some View {
     FittedSheet(desk: true) {
       SheetHeader(
-        title: Text("新建文件"),
-        note: Text("选择创建普通文件、Mihomo 配置或导入 JSON 定义")
+        title: Text(L10n.tr("新建文件")),
+        note: Text(L10n.tr("选择创建普通文件、Mihomo 配置或导入 JSON 定义"))
       ) {
         HStack(spacing: 4) {
           Button {
@@ -28,7 +28,7 @@ struct NewFileTypeSheet: View {
           }
           .buttonStyle(.plain)
           .padding(-6)
-          .accessibilityLabel("导入说明")
+          .accessibilityLabel(L10n.tr("导入说明"))
           .accessibilityIdentifier("文件导入说明")
 
           SheetCloseButton()
@@ -37,8 +37,8 @@ struct NewFileTypeSheet: View {
     } content: {
       VStack(spacing: 0) {
         optionRow(
-          title: "普通文件",
-          subtitle: "规则集、Surge/Quantumult X 配置模板或远程文本文件",
+          title: L10n.tr("普通文件"),
+          subtitle: L10n.tr("规则集、Surge/Quantumult X 配置模板或远程文本文件"),
           systemImage: "doc.text",
           tone: .blue,
           identifier: "普通文件",
@@ -49,8 +49,8 @@ struct NewFileTypeSheet: View {
         }
 
         optionRow(
-          title: "Mihomo 配置",
-          subtitle: "基于订阅/组合/模板动态生成 Clash Meta / Mihomo 配置",
+          title: L10n.tr("Mihomo 配置"),
+          subtitle: L10n.tr("基于订阅/组合/模板动态生成 Clash Meta / Mihomo 配置"),
           systemImage: "slider.horizontal.3",
           tone: .attention,
           identifier: "Mihomo 配置",
@@ -61,8 +61,8 @@ struct NewFileTypeSheet: View {
         }
 
         optionRow(
-          title: "从 JSON 文件导入",
-          subtitle: "支持 Sub-Store 导出的普通文件、Mihomo 配置或数组 JSON",
+          title: L10n.tr("从 JSON 文件导入"),
+          subtitle: L10n.tr("支持 Sub-Store 导出的普通文件、Mihomo 配置或数组 JSON"),
           systemImage: "square.and.arrow.down",
           tone: .violet,
           identifier: "导入",
@@ -82,8 +82,8 @@ struct NewFileTypeSheet: View {
   }
 
   private func optionRow(
-    title: LocalizedStringKey,
-    subtitle: LocalizedStringKey,
+    title: String,
+    subtitle: String,
     systemImage: String,
     tone: SubStoreTone,
     identifier: String,
@@ -95,10 +95,10 @@ struct NewFileTypeSheet: View {
       HStack(spacing: 12) {
         SubStoreTile(systemImage: systemImage, tone: tone, size: .regular)
         VStack(alignment: .leading, spacing: 2) {
-          Text(title)
+          Text(verbatim: title)
             .font(SubStoreTypography.rowTitle)
             .foregroundStyle(SubStorePalette.ink)
-          Text(subtitle)
+          Text(verbatim: subtitle)
             .font(SubStoreTypography.facts)
             .foregroundStyle(SubStorePalette.ink3)
             .lineLimit(2)

@@ -25,17 +25,17 @@ struct SubStoreLogsContentView: View {
           SubStoreCodeLinesSkeleton(
             lineCount: 14,
             cardStyle: false,
-            accessibilityLabelText: "正在加载后端日志"
+            accessibilityLabelText: L10n.tr("正在加载后端日志")
           )
           .transition(.opacity)
         case .failed(let message):
           ScrollView {
             EmptyStateCard(
               systemImage: "exclamationmark.triangle",
-              title: "加载失败",
+              title: L10n.tr("加载失败"),
               message: "\(message)",
               tone: .bad,
-              actionTitle: "重试",
+              actionTitle: L10n.tr("重试"),
               actionSystemImage: "arrow.clockwise"
             ) {
               Task { await store.load() }
@@ -49,12 +49,12 @@ struct SubStoreLogsContentView: View {
           ScrollView {
             EmptyStateCard(
               systemImage: "list.bullet.rectangle",
-              title: "没有匹配的日志",
+              title: L10n.tr("没有匹配的日志"),
               message: store.keyword.isEmpty
-                ? "后端当前没有持久化日志记录。"
-                : "请调整搜索关键词、正则规则或级别筛选条件。",
+                ? L10n.tr("后端当前没有持久化日志记录。")
+                : L10n.tr("请调整搜索关键词、正则规则或级别筛选条件。"),
               tone: .neutral,
-              actionTitle: store.keyword.isEmpty ? "刷新" : "清除条件",
+              actionTitle: store.keyword.isEmpty ? L10n.tr("刷新") : L10n.tr("清除条件"),
               actionSystemImage: store.keyword.isEmpty ? "arrow.clockwise" : "xmark.circle"
             ) {
               if !store.keyword.isEmpty {
@@ -76,7 +76,7 @@ struct SubStoreLogsContentView: View {
       .subStoreContentReveal(value: store.loadState.skeletonVisualStage)
     }
     .deskGround()
-    .navigationTitle("实时日志")
+    .navigationTitle(L10n.tr("实时日志"))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar { toolbarContent }
     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -95,19 +95,19 @@ struct SubStoreLogsContentView: View {
     }
     .sheet(isPresented: $showsClearConfirmation) {
       SubStoreConfirmSheet.destructive(
-        title: "清空全部后端日志",
+        title: L10n.tr("清空全部后端日志"),
         subject: SubStoreConfirmSheet.Subject(
           icon: "list.bullet.rectangle",
-          name: "当前后端持久化日志",
-          meta: "共 \(store.total) 条日志记录"
+          name: L10n.tr("当前后端持久化日志"),
+          meta: L10n.tr("共 %lld 条日志记录", Int64(store.total))
         ),
-        reason: "当前后端将清空全部持久化日志，此操作无法撤销。",
-        confirmTitle: "清空"
+        reason: L10n.tr("当前后端将清空全部持久化日志，此操作无法撤销。"),
+        confirmTitle: L10n.tr("清空")
       ) {
         Task {
           if await store.clear() {
             notifications.show(
-              title: "后端日志已清空",
+              title: L10n.tr("后端日志已清空"),
               kind: .success,
               channel: "logs.clear"
             )
@@ -116,13 +116,13 @@ struct SubStoreLogsContentView: View {
       }
     }
     .alert(
-      "操作失败",
+      L10n.tr("操作失败"),
       isPresented: Binding(
         get: { store.writeError != nil },
         set: { if !$0 { store.clearError() } }
       )
     ) {
-      Button("确定") {}
+      Button(L10n.tr("确定")) {}
     } message: {
       Text(store.writeError ?? "")
     }
@@ -134,12 +134,12 @@ struct SubStoreLogsContentView: View {
   private var toolbarContent: some ToolbarContent {
     if presentedInSheet {
       ToolbarItem(placement: .cancellationAction) {
-        Button("关闭") { dismiss() }
+        Button(L10n.tr("关闭")) { dismiss() }
       }
     }
     ToolbarItemGroup(placement: .topBarTrailing) {
       if store.isSelectionMode {
-        Button("完成") {
+        Button(L10n.tr("完成")) {
           withAnimation(.snappy) {
             store.exitSelectionMode()
           }
@@ -151,35 +151,35 @@ struct SubStoreLogsContentView: View {
         } label: {
           Image(systemName: "arrow.clockwise")
         }
-        .accessibilityLabel("刷新日志")
+        .accessibilityLabel(L10n.tr("刷新日志"))
 
         Menu {
-          Button("批量选择复制", systemImage: "checkmark.circle") {
+          Button(L10n.tr("批量选择复制"), systemImage: "checkmark.circle") {
             withAnimation(.snappy) {
               store.isSelectionMode = true
             }
           }
           .disabled(store.visibleLogs.isEmpty)
 
-          Button("复制全部可见日志", systemImage: "doc.on.doc") {
+          Button(L10n.tr("复制全部可见日志"), systemImage: "doc.on.doc") {
             copyAllVisible()
           }
           .disabled(store.visibleLogs.isEmpty)
 
           Divider()
 
-          Button("清空后端日志", systemImage: "trash", role: .destructive) {
+          Button(L10n.tr("清空后端日志"), systemImage: "trash", role: .destructive) {
             showsClearConfirmation = true
           }
         } label: {
           Image(systemName: "ellipsis")
         }
-        .accessibilityLabel("更多日志操作")
+        .accessibilityLabel(L10n.tr("更多日志操作"))
       }
     }
     ToolbarItemGroup(placement: .keyboard) {
       Spacer()
-      Button("搜索") {
+      Button(L10n.tr("搜索")) {
         dismissKeyboard()
         Task { await store.load() }
       }
@@ -193,7 +193,7 @@ struct SubStoreLogsContentView: View {
     @Bindable var store = store
     return VStack(alignment: .leading, spacing: 10) {
       HStack(spacing: 8) {
-        SubStoreSearchField("关键词或正则（回车查询）", text: $store.keyword, desk: true)
+        SubStoreSearchField(L10n.tr("关键词或正则（回车查询）"), text: $store.keyword, desk: true)
           .onSubmit {
             Task { await store.load() }
           }
@@ -215,19 +215,19 @@ struct SubStoreLogsContentView: View {
             )
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("执行日志搜索")
+        .accessibilityLabel(L10n.tr("执行日志搜索"))
       }
       .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
 
       // 选项芯片：忽略大小写、正则、自动刷新
       ScrollView(.horizontal) {
         HStack(spacing: 8) {
-          SubStoreFilterChip("忽略大小写", selected: store.ignoresCase, desk: true) {
+          SubStoreFilterChip(L10n.tr("忽略大小写"), selected: store.ignoresCase, desk: true) {
             store.ignoresCase.toggle()
             Task { await store.load(showsProgress: false) }
           }
 
-          SubStoreFilterChip("正则", selected: store.usesRegex, desk: true) {
+          SubStoreFilterChip(L10n.tr("正则"), selected: store.usesRegex, desk: true) {
             store.usesRegex.toggle()
             Task { await store.load(showsProgress: false) }
           }
@@ -250,8 +250,8 @@ struct SubStoreLogsContentView: View {
                 .font(SubStoreTypography.icon(12, .semibold))
               Text(
                 store.autoRefreshInterval == .off
-                  ? "自动刷新"
-                  : "每 \(store.autoRefreshInterval.title)"
+                  ? L10n.tr("自动刷新")
+                  : L10n.tr("每 %@", store.autoRefreshInterval.title)
               )
               .font(SubStoreTypography.pill)
               .monospacedDigit()
@@ -296,13 +296,13 @@ struct SubStoreLogsContentView: View {
 
       // 数量概览
       HStack {
-        Text(verbatim: "显示 \(store.visibleLogs.count) / 共 \(store.total) 条")
+        Text(verbatim: L10n.tr("显示 %lld / 共 %lld 条", Int64(store.visibleLogs.count), Int64(store.total)))
           .font(SubStoreTypography.facts)
           .monospacedDigit()
           .foregroundStyle(SubStorePalette.ink3)
         Spacer()
         if store.maxCount > 0 {
-          Text(verbatim: "持久上限 \(store.maxCount)")
+          Text(verbatim: L10n.tr("持久上限 %lld", Int64(store.maxCount)))
             .font(SubStoreTypography.facts)
             .monospacedDigit()
             .foregroundStyle(SubStorePalette.ink3)
@@ -321,10 +321,10 @@ struct SubStoreLogsContentView: View {
       if store.visibleLogs.isEmpty {
         EmptyStateCard(
           systemImage: "line.3.horizontal.decrease.circle",
-          title: "当前级别下无日志",
-          message: "尝试切换为「全部」级别查看所有日志记录。",
+          title: L10n.tr("当前级别下无日志"),
+          message: L10n.tr("尝试切换为「全部」级别查看所有日志记录。"),
           tone: .neutral,
-          actionTitle: "显示全部级别",
+          actionTitle: L10n.tr("显示全部级别"),
           actionSystemImage: "arrow.uturn.backward"
         ) {
           store.levelFilter = .all
@@ -378,7 +378,7 @@ struct SubStoreLogsContentView: View {
                   KindTag(verbatim: tag)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("按标签 \(tag) 筛选")
+                .accessibilityLabel(L10n.tr("按标签 %@ 筛选", tag))
               }
             }
           }
@@ -387,7 +387,11 @@ struct SubStoreLogsContentView: View {
 
         Spacer(minLength: 4)
 
-        Text(log.date.formatted(date: .omitted, time: .standard))
+        Text(
+          verbatim: log.date.formatted(
+            Date.FormatStyle(date: .omitted, time: .standard).locale(AppLocalization.currentLocale)
+          )
+        )
           .font(SubStoreTypography.pill)
           .monospacedDigit()
           .foregroundStyle(SubStorePalette.ink3)
@@ -427,11 +431,11 @@ struct SubStoreLogsContentView: View {
     .accessibilityIdentifier("后端日志-\(log.id)")
     .contentShape(.contextMenuPreview, cardShape)
     .contextMenu {
-      Button("复制这条日志", systemImage: "doc.on.doc") {
+      Button(L10n.tr("复制这条日志"), systemImage: "doc.on.doc") {
         copy(log)
       }
       if !store.isSelectionMode {
-        Button("进入多选批量复制", systemImage: "checkmark.circle") {
+        Button(L10n.tr("进入多选批量复制"), systemImage: "checkmark.circle") {
           store.isSelectionMode = true
           store.toggleSelection(log)
         }
@@ -445,7 +449,7 @@ struct SubStoreLogsContentView: View {
   private var selectionTray: some View {
     if store.isSelectionMode {
       HStack(spacing: 8) {
-        Button("全选") {
+        Button(L10n.tr("全选")) {
           store.toggleSelectAllVisible()
         }
         .buttonStyle(.secondary(.regular))
@@ -455,7 +459,7 @@ struct SubStoreLogsContentView: View {
         Button {
           copySelected()
         } label: {
-          Label("复制已选 (\(store.selectedIDs.count))", systemImage: "doc.on.doc")
+          Label(L10n.tr("复制已选 (%lld)", Int64(store.selectedIDs.count)), systemImage: "doc.on.doc")
         }
         .buttonStyle(.primary(.regular))
         .disabled(store.selectedIDs.isEmpty)
@@ -499,7 +503,7 @@ struct SubStoreLogsContentView: View {
     UIPasteboard.general.string = formatted(log)
     copyFeedbackTrigger += 1
     notifications.show(
-      title: "已复制 1 条日志",
+      title: L10n.tr("已复制 1 条日志"),
       kind: .success,
       channel: "logs.copy"
     )
@@ -512,7 +516,7 @@ struct SubStoreLogsContentView: View {
     copyFeedbackTrigger += 1
     store.exitSelectionMode()
     notifications.show(
-      title: "已复制 \(chosen.count) 条日志",
+      title: L10n.tr("已复制 %lld 条日志", Int64(chosen.count)),
       kind: .success,
       channel: "logs.copy"
     )
@@ -523,15 +527,17 @@ struct SubStoreLogsContentView: View {
     UIPasteboard.general.string = store.visibleLogs.map(formatted).joined(separator: "\n")
     copyFeedbackTrigger += 1
     notifications.show(
-      title: "已复制 \(store.visibleLogs.count) 条日志",
+      title: L10n.tr("已复制 %lld 条日志", Int64(store.visibleLogs.count)),
       kind: .success,
       channel: "logs.copy"
     )
   }
 
   private func formatted(_ log: BackendLog) -> String {
-    "[\(log.date.formatted(date: .numeric, time: .standard))] "
-      + "[\(log.level.rawValue)] \(log.message)"
+    let timestamp = log.date.formatted(
+      Date.FormatStyle(date: .numeric, time: .standard).locale(AppLocalization.currentLocale)
+    )
+    return "[\(timestamp)] [\(log.level.rawValue)] \(log.message)"
   }
 
   private func dismissKeyboard() {

@@ -10,20 +10,20 @@ struct RequestSettingsView: View {
   var body: some View {
     Form {
       Section {
-        TextField("默认代理／策略（可选）", text: $draft.defaultProxy)
+        TextField(L10n.tr("默认代理／策略（可选）"), text: $draft.defaultProxy)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
 
-        TextField("默认 User-Agent（可选）", text: $draft.defaultUserAgent)
+        TextField(L10n.tr("默认 User-Agent（可选）"), text: $draft.defaultUserAgent)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
 
-        TextField("默认流量 User-Agent（可选）", text: $draft.defaultFlowUserAgent)
+        TextField(L10n.tr("默认流量 User-Agent（可选）"), text: $draft.defaultFlowUserAgent)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
 
         HStack {
-          Text("默认超时（毫秒）")
+          Text(L10n.tr("默认超时（毫秒）"))
             .foregroundStyle(SubStorePalette.ink)
           Spacer()
           TextField("15000", text: $draft.defaultTimeout)
@@ -33,12 +33,12 @@ struct RequestSettingsView: View {
             .frame(maxWidth: 120)
         }
       } header: {
-        Text("默认网络参数")
+        Text(L10n.tr("默认网络参数"))
       }
 
       Section {
         HStack {
-          Text("最大并发数")
+          Text(L10n.tr("最大并发数"))
             .foregroundStyle(SubStorePalette.ink)
           Spacer()
           TextField("6", text: $draft.backendRequestConcurrency)
@@ -49,7 +49,7 @@ struct RequestSettingsView: View {
         }
 
         HStack {
-          Text("并发等待时间（毫秒）")
+          Text(L10n.tr("并发等待时间（毫秒）"))
             .foregroundStyle(SubStorePalette.ink)
           Spacer()
           TextField("0", text: $draft.backendRequestConcurrencyWaitTime)
@@ -59,21 +59,21 @@ struct RequestSettingsView: View {
             .frame(maxWidth: 120)
         }
       } header: {
-        Text("后端并发控制")
+        Text(L10n.tr("后端并发控制"))
       } footer: {
         FormFootnoteMark {
-          Text("并发数必须为正整数，等待时间可以为 0。")
+          Text(L10n.tr("并发数必须为正整数，等待时间可以为 0。"))
         }
       }
     }
     .deskForm()
     .scrollDismissesKeyboard(.interactively)
-    .navigationTitle("请求配置")
+    .navigationTitle(L10n.tr("请求配置"))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItemGroup(placement: .keyboard) {
         Spacer()
-        Button("完成") {
+        Button(L10n.tr("完成")) {
           dismissKeyboard()
         }
         .fontWeight(.medium)
@@ -97,7 +97,7 @@ struct RequestSettingsView: View {
           ProgressView()
             .tint(SubStorePalette.primaryInk)
         } else {
-          Label("保存请求配置", systemImage: "checkmark")
+          Label(L10n.tr("保存请求配置"), systemImage: "checkmark")
         }
       }
       .buttonStyle(.primary(.large, fill: true))

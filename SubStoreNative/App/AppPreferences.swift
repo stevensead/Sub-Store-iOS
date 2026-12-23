@@ -13,9 +13,9 @@ nonisolated enum TabBarScrollBehavior: String, CaseIterable, Identifiable, Senda
 
   var title: String {
     switch self {
-    case .compactShrink: "居中缩小"
-    case .systemMinimize: "系统折叠"
-    case .alwaysExpanded: "始终展开"
+    case .compactShrink: L10n.tr("居中缩小")
+    case .systemMinimize: L10n.tr("系统折叠")
+    case .alwaysExpanded: L10n.tr("始终展开")
     }
   }
 }
@@ -23,6 +23,19 @@ nonisolated enum TabBarScrollBehavior: String, CaseIterable, Identifiable, Senda
 @MainActor
 @Observable
 final class AppPreferences {
+  /// 当前运行期实际生效的语言码（`"zh-Hans"` 或 `"en"`）。
+  var effectiveLanguageCode: String {
+    language.resolvedLanguageCode()
+  }
+
+  /// 当前运行期实际生效的 `Locale`（始终解析为 `zh-Hans` 或 `en`，与 `AppLocalization` 保持严格一致）。
+  var effectiveLocale: Locale {
+    Locale(identifier: effectiveLanguageCode)
+  }
+
+  /// 语言修订号，每次语言变更递增，便于依赖语言切换的界面或测试显式感知变化。
+  var languageRevision: Int = 0
+
   enum Appearance: String, CaseIterable, Identifiable {
     case system
     case light
@@ -31,9 +44,9 @@ final class AppPreferences {
     var id: Self { self }
     var title: String {
       switch self {
-      case .system: "跟随系统"
-      case .light: "浅色"
-      case .dark: "深色"
+      case .system: L10n.tr("跟随系统")
+      case .light: L10n.tr("浅色")
+      case .dark: L10n.tr("深色")
       }
     }
 
@@ -50,33 +63,38 @@ final class AppPreferences {
     case system
     case simplifiedChinese
     case english
-    case russian
 
     var id: Self { self }
     var title: String {
       switch self {
-      case .system: "跟随系统"
+      case .system: L10n.tr("跟随系统")
       case .simplifiedChinese: "简体中文"
       case .english: "English"
-      case .russian: "Русский"
       }
     }
 
     var locale: Locale {
-      switch self {
-      case .system: .autoupdatingCurrent
-      case .simplifiedChinese: Locale(identifier: "zh-Hans")
-      case .english: Locale(identifier: "en")
-      case .russian: Locale(identifier: "ru")
-      }
+      Locale(identifier: resolvedLanguageCode())
     }
 
     var localeIdentifier: String? {
       switch self {
       case .system: nil
-      case .simplifiedChinese: "zh-Hans"
-      case .english: "en"
-      case .russian: "ru"
+      case .simplifiedChinese: AppLocalization.simplifiedChineseCode
+      case .english: AppLocalization.englishCode
+      }
+    }
+
+    nonisolated func resolvedLanguageCode(
+      preferredLanguages: [String] = Locale.preferredLanguages
+    ) -> String {
+      switch self {
+      case .system:
+        AppLocalization.resolveSystemLanguageCode(preferredLanguages: preferredLanguages)
+      case .simplifiedChinese:
+        AppLocalization.simplifiedChineseCode
+      case .english:
+        AppLocalization.englishCode
       }
     }
   }
@@ -91,10 +109,10 @@ final class AppPreferences {
 
     var title: String {
       switch self {
-      case .progressBackground: "卡片进度背景"
-      case .ringAndText: "配额环 + 摘要"
-      case .textOnly: "仅文字摘要"
-      case .hidden: "隐藏"
+      case .progressBackground: L10n.tr("卡片进度背景")
+      case .ringAndText: L10n.tr("配额环 + 摘要")
+      case .textOnly: L10n.tr("仅文字摘要")
+      case .hidden: L10n.tr("隐藏")
       }
     }
   }
@@ -151,7 +169,13 @@ final class AppPreferences {
   private(set) var themeRevision = 0
 
   var language: Language {
-    didSet { defaults.set(language.rawValue, forKey: Keys.language) }
+    didSet {
+      defaults.set(language.rawValue, forKey: Keys.language)
+      languageRevision &+= 1
+      if syncsGlobalLocalization {
+        AppLocalization.setLanguageCode(effectiveLanguageCode)
+      }
+    }
   }
   var subscriptionListViewMode: ListPageViewMode {
     didSet {
@@ -257,6 +281,7 @@ final class AppPreferences {
   }
 
   @ObservationIgnored private let defaults: UserDefaults
+  @ObservationIgnored private let syncsGlobalLocalization: Bool
   @ObservationIgnored private var hasExplicitQuotaDisplayModeOverride: Bool
   @ObservationIgnored private var isSyncingRemoteQuotaDisplayMode = false
   @ObservationIgnored private var pendingAlternateIconRestore: SubStoreAppIcon?
@@ -280,8 +305,9 @@ final class AppPreferences {
     return (.original, false)
   }
 
-  init(defaults: UserDefaults = .standard) {
+  init(defaults: UserDefaults = .standard, syncsGlobalLocalization: Bool? = nil) {
     self.defaults = defaults
+    self.syncsGlobalLocalization = syncsGlobalLocalization ?? (defaults === UserDefaults.standard)
     appearance =
       Appearance(rawValue: defaults.string(forKey: Keys.appearance) ?? "") ?? .system
     themePalette =
@@ -310,6 +336,7 @@ final class AppPreferences {
     }
     brandFollowsIcon =
       defaults.object(forKey: Keys.brandFollowsIcon) as? Bool ?? true
+    // 未设置、历史遗留 "russian" 或未知值均安全回落为 .system（跟随系统）
     language =
       Language(rawValue: defaults.string(forKey: Keys.language) ?? "") ?? .system
     subscriptionListViewMode =
@@ -364,6 +391,14 @@ final class AppPreferences {
       quotaDisplayMode = resolvedProgressStyle == .background ? .progressBackground : .ringAndText
     }
     syncThemeRuntime(bumpRevision: false)
+    if self.syncsGlobalLocalization {
+      syncLocalization()
+    }
+  }
+
+  /// 将当前语言偏好显式同步到全局运行时本地化引擎 `AppLocalization`。
+  func syncLocalization() {
+    AppLocalization.setLanguageCode(effectiveLanguageCode)
   }
 
   /// 点选主题配色预设：仅更新主题配色并刷新强调色/流光色系，完整保留用户上一次选定的画布背景与卡片材质。
@@ -376,7 +411,7 @@ final class AppPreferences {
     guard UIApplication.shared.supportsAlternateIcons else {
       pendingAlternateIconRestore = nil
       selectedAppIcon = icon
-      return "当前设备暂不支持切换桌面图标，已同步应用内预览图标"
+      return L10n.tr("当前设备暂不支持切换桌面图标，已同步应用内预览图标")
     }
     do {
       try await UIApplication.shared.setAlternateIconName(icon.alternateIconName)
@@ -384,7 +419,7 @@ final class AppPreferences {
       selectedAppIcon = icon
       return nil
     } catch {
-      return "切换图标失败：\(error.localizedDescription)"
+      return L10n.tr("切换图标失败：%@", error.localizedDescription)
     }
   }
 

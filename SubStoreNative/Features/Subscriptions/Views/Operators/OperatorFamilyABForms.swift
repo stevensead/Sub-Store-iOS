@@ -16,10 +16,10 @@ struct FlagOperatorForm: View {
       .formBareRow()
       .accessibilityIdentifier("旗帜操作模式分段")
     } header: {
-      Text("操作模式")
+      Text(L10n.tr("操作模式"))
     } footer: {
       FormFootnoteMark {
-        Text("自动识别节点名称中的国家或地区关键词，并统一添加或移除 Emoji 国旗前缀。")
+        Text(L10n.tr("自动识别节点名称中的国家或地区关键词，并统一添加或移除 Emoji 国旗前缀。"))
       }
     }
 
@@ -34,10 +34,10 @@ struct FlagOperatorForm: View {
         .formBareRow()
         .accessibilityIdentifier("台湾旗帜替换分段")
       } header: {
-        Text("识别为台湾地区时显示为")
+        Text(L10n.tr("识别为台湾地区时显示为"))
       } footer: {
         FormFootnoteMark {
-          Text("免责声明：本选项仅用于调整 Emoji 旗帜以便在不同客户端正确展示，不包含任何政治意味。")
+          Text(L10n.tr("免责声明：本选项仅用于调整 Emoji 旗帜以便在不同客户端正确展示，不包含任何政治意味。"))
         }
       }
     }
@@ -62,10 +62,10 @@ struct SortOperatorForm: View {
         .accessibilityIdentifier("节点排序选项-\(order.rawValue)")
       }
     } header: {
-      Text("排序方式")
+      Text(L10n.tr("排序方式"))
     } footer: {
       FormFootnoteMark {
-        Text("对当前管线中的全部节点重新排序；如需按特定地区优先排序，请使用「正则排序」。")
+        Text(L10n.tr("对当前管线中的全部节点重新排序；如需按特定地区优先排序，请使用「正则排序」。"))
       }
     }
   }
@@ -80,7 +80,7 @@ struct ResolveDomainOperatorForm: View {
     if draft.hasIPAPIIPv6Conflict {
       Section {
         SubStoreBanner(tone: .warn, systemImage: "exclamationmark.triangle.fill") {
-          Text("IP-API 不支持 IPv6 解析，请更换其他 DNS 提供商或切换解析类型为 IPv4。")
+          Text(L10n.tr("IP-API 不支持 IPv6 解析，请更换其他 DNS 提供商或切换解析类型为 IPv4。"))
         }
         .formBareRow()
         .accessibilityIdentifier("域名解析IPAPI警告")
@@ -104,7 +104,7 @@ struct ResolveDomainOperatorForm: View {
       if draft.provider == .custom {
         VStack(alignment: .leading, spacing: 6) {
           Text(
-            "自定义 DNS:\n全平台支持 DoH\nNode.js 支持 DoH, DoT 和 TCP/UDP DNS\nLoon(Build ≥ 988) 支持 DoH/DoH3/DoQ 和 UDP DNS, 支持 auto(当前 DNS), system(系统 DNS). 除 DoH 外, 不支持 EDNS 和自定义证书校验"
+            L10n.tr("自定义 DNS:\n全平台支持 DoH\nNode.js 支持 DoH, DoT 和 TCP/UDP DNS\nLoon(Build ≥ 988) 支持 DoH/DoH3/DoQ 和 UDP DNS, 支持 auto(当前 DNS), system(系统 DNS). 除 DoH 外, 不支持 EDNS 和自定义证书校验")
           )
           .font(SubStoreTypography.facts)
           .foregroundStyle(SubStorePalette.ink3)
@@ -112,12 +112,12 @@ struct ResolveDomainOperatorForm: View {
           TextField(
             text: $draft.url,
             prompt: Text(
-              "每行一个 DNS: DoH 或 [udp://]1.1.1.1[:53] 或 tcp://1.1.1.1[:53] 或 tls://223.5.5.5[:853] 或 h3://dns.example[:443]/dns-query 或 quic://dns.adguard-dns.com[:853] 或 auto 或 system (括号内可省略, 具体支持哪些请查看上面不同运行环境说明)"
+              L10n.tr("每行一个 DNS: DoH 或 [udp://]1.1.1.1[:53] 或 tcp://1.1.1.1[:53] 或 tls://223.5.5.5[:853] 或 h3://dns.example[:443]/dns-query 或 quic://dns.adguard-dns.com[:853] 或 auto 或 system (括号内可省略, 具体支持哪些请查看上面不同运行环境说明)")
             )
             .foregroundStyle(SubStorePalette.ink3),
             axis: .vertical
           ) {
-            Text("自定义 DNS 地址")
+            Text(L10n.tr("自定义 DNS 地址"))
           }
           .font(SubStoreTypography.code)
           .lineLimit(3...8)
@@ -129,7 +129,7 @@ struct ResolveDomainOperatorForm: View {
         .padding(.vertical, 4)
 
         Toggle(
-          "跳过 TLS 证书验证",
+          L10n.tr("跳过 TLS 证书验证"),
           isOn: Binding(
             get: { draft.tlsSkipCertVerify == .enabled },
             set: { draft.tlsSkipCertVerify = $0 ? .enabled : .disabled }
@@ -138,12 +138,12 @@ struct ResolveDomainOperatorForm: View {
         .toggleStyle(.soft)
         .accessibilityIdentifier("域名解析跳过TLS验证")
 
-        LabeledContent("DNS 并发数") {
+        LabeledContent(L10n.tr("DNS 并发数")) {
           TextField(
             text: $draft.dnsConcurrency,
-            prompt: Text("默认").foregroundStyle(SubStorePalette.ink3)
+            prompt: Text(L10n.tr("默认")).foregroundStyle(SubStorePalette.ink3)
           ) {
-            Text("DNS 并发数")
+            Text(L10n.tr("DNS 并发数"))
           }
             .multilineTextAlignment(.trailing)
             .keyboardType(.numberPad)
@@ -152,7 +152,7 @@ struct ResolveDomainOperatorForm: View {
         }
       }
     } header: {
-      Text("DNS 提供商")
+      Text(L10n.tr("DNS 提供商"))
     }
 
     Section {
@@ -165,7 +165,7 @@ struct ResolveDomainOperatorForm: View {
       .padding(.vertical, 2)
       .accessibilityIdentifier("域名解析类型分段")
 
-      Picker("过滤结果", selection: $draft.filter) {
+      Picker(L10n.tr("过滤结果"), selection: $draft.filter) {
         ForEach(ResolveDomainOperatorDraft.FilterMode.allCases) { mode in
           Text(verbatim: mode.title).tag(mode)
         }
@@ -173,7 +173,7 @@ struct ResolveDomainOperatorForm: View {
       .accessibilityIdentifier("域名解析过滤策略")
 
       Toggle(
-        "启用解析缓存",
+        L10n.tr("启用解析缓存"),
         isOn: Binding(
           get: { draft.cache == .enabled },
           set: { draft.cache = $0 ? .enabled : .disabled }
@@ -183,12 +183,12 @@ struct ResolveDomainOperatorForm: View {
       .accessibilityIdentifier("域名解析缓存开关")
 
       if draft.cache == .enabled {
-        LabeledContent("缓存有效期 (cacheTtl)") {
+        LabeledContent(L10n.tr("缓存有效期 (cacheTtl)")) {
           TextField(
             text: $draft.cacheTtl,
-            prompt: Text("默认").foregroundStyle(SubStorePalette.ink3)
+            prompt: Text(L10n.tr("默认")).foregroundStyle(SubStorePalette.ink3)
           ) {
-            Text("缓存有效期")
+            Text(L10n.tr("缓存有效期"))
           }
             .multilineTextAlignment(.trailing)
             .keyboardType(.numberPad)
@@ -197,20 +197,20 @@ struct ResolveDomainOperatorForm: View {
         }
       }
     } header: {
-      Text("解析与缓存策略")
+      Text(L10n.tr("解析与缓存策略"))
     } footer: {
       FormFootnoteMark {
-        Text("选择 IPv6 解析时会自动兼容转换 NATMap 的 IP4P 地址记录。")
+        Text(L10n.tr("选择 IPv6 解析时会自动兼容转换 NATMap 的 IP4P 地址记录。"))
       }
     }
 
     Section {
-      LabeledContent("EDNS 客户端 IP") {
+      LabeledContent(L10n.tr("EDNS 客户端 IP")) {
         TextField(
           text: $draft.edns,
-          prompt: Text("如 223.6.6.6").foregroundStyle(SubStorePalette.ink3)
+          prompt: Text(L10n.tr("如 223.6.6.6")).foregroundStyle(SubStorePalette.ink3)
         ) {
-          Text("EDNS 客户端 IP")
+          Text(L10n.tr("EDNS 客户端 IP"))
         }
           .font(SubStoreTypography.code)
           .multilineTextAlignment(.trailing)
@@ -220,34 +220,34 @@ struct ResolveDomainOperatorForm: View {
           .accessibilityIdentifier("域名解析EDNS")
       }
 
-      LabeledContent("节点并发数") {
+      LabeledContent(L10n.tr("节点并发数")) {
         TextField(
           text: $draft.concurrency,
-          prompt: Text("默认").foregroundStyle(SubStorePalette.ink3)
+          prompt: Text(L10n.tr("默认")).foregroundStyle(SubStorePalette.ink3)
         ) {
-          Text("节点并发数")
+          Text(L10n.tr("节点并发数"))
         }
           .multilineTextAlignment(.trailing)
           .keyboardType(.numberPad)
           .frame(maxWidth: 120)
       }
 
-      LabeledContent("超时时间 (ms)") {
+      LabeledContent(L10n.tr("超时时间 (ms)")) {
         TextField(
           text: $draft.timeout,
-          prompt: Text("默认").foregroundStyle(SubStorePalette.ink3)
+          prompt: Text(L10n.tr("默认")).foregroundStyle(SubStorePalette.ink3)
         ) {
-          Text("超时时间")
+          Text(L10n.tr("超时时间"))
         }
           .multilineTextAlignment(.trailing)
           .keyboardType(.numberPad)
           .frame(maxWidth: 120)
       }
     } header: {
-      Text("高级网络参数（可选）")
+      Text(L10n.tr("高级网络参数（可选）"))
     } footer: {
       FormFootnoteMark {
-        Text("留空的数值字段在保存时会自动省略，交由后端采用默认策略。Loon DNS API 除 DoH 外不支持 EDNS 和自定义证书校验。")
+        Text(L10n.tr("留空的数值字段在保存时会自动省略，交由后端采用默认策略。Loon DNS API 除 DoH 外不支持 EDNS 和自定义证书校验。"))
       }
     }
   }
@@ -270,12 +270,12 @@ struct RegionFilterForm: View {
         selection: $draft.keep,
         options: [true, false]
       ) { keep in
-        Text(keep ? "保留匹配节点" : "移除匹配节点")
+        Text(keep ? L10n.tr("保留匹配节点") : L10n.tr("移除匹配节点"))
       }
       .formBareRow()
       .accessibilityIdentifier("区域过滤模式分段")
     } header: {
-      Text("过滤方式")
+      Text(L10n.tr("过滤方式"))
     }
 
     Section {
@@ -285,19 +285,19 @@ struct RegionFilterForm: View {
           .monospacedDigit()
           .foregroundStyle(SubStorePalette.ink3)
         Spacer()
-        Button("全选") {
+        Button(L10n.tr("全选")) {
           draft.selectAllPresets()
           feedbackCount += 1
         }
         .buttonStyle(.secondary(.small))
 
-        Button("反选") {
+        Button(L10n.tr("反选")) {
           draft.invertPresets()
           feedbackCount += 1
         }
         .buttonStyle(.secondary(.small))
 
-        Button("清空") {
+        Button(L10n.tr("清空")) {
           draft.clearPresets()
           feedbackCount += 1
         }
@@ -317,7 +317,7 @@ struct RegionFilterForm: View {
       }
       .formBareRow()
     } header: {
-      Text("选择国家或地区")
+      Text(L10n.tr("选择国家或地区"))
     }
 
     if !draft.customCodes.isEmpty {
@@ -331,10 +331,10 @@ struct RegionFilterForm: View {
         }
         .padding(.vertical, 4)
       } header: {
-        Text("自定义地区码（已无损保留）")
+        Text(L10n.tr("自定义地区码（已无损保留）"))
       } footer: {
         FormFootnoteMark {
-          Text("点击上方标签可移除该自定义地区码。")
+          Text(L10n.tr("点击上方标签可移除该自定义地区码。"))
         }
       }
     }
@@ -410,16 +410,16 @@ struct TypeFilterForm: View {
         selection: $draft.keep,
         options: [true, false]
       ) { keep in
-        Text(keep ? "保留匹配协议" : "移除匹配协议")
+        Text(keep ? L10n.tr("保留匹配协议") : L10n.tr("移除匹配协议"))
       }
       .formBareRow()
       .accessibilityIdentifier("协议过滤模式分段")
     } header: {
-      Text("过滤方式")
+      Text(L10n.tr("过滤方式"))
     }
 
     Section {
-      SubStoreSearchField("搜索 30 种代理协议", text: $searchText, desk: true)
+      SubStoreSearchField(L10n.tr("搜索 30 种代理协议"), text: $searchText, desk: true)
         .formBareRow(bottom: 12)
         .accessibilityIdentifier("协议搜索框")
 
@@ -429,19 +429,19 @@ struct TypeFilterForm: View {
           .monospacedDigit()
           .foregroundStyle(SubStorePalette.ink3)
         Spacer()
-        Button("常用协议") {
+        Button(L10n.tr("常用协议")) {
           draft.selectCommon()
           feedbackCount += 1
         }
         .buttonStyle(.secondary(.small))
 
-        Button("全选") {
+        Button(L10n.tr("全选")) {
           draft.selectAll()
           feedbackCount += 1
         }
         .buttonStyle(.secondary(.small))
 
-        Button("清空") {
+        Button(L10n.tr("清空")) {
           draft.clearKnown()
           feedbackCount += 1
         }
@@ -455,18 +455,18 @@ struct TypeFilterForm: View {
       Section {
         protocolChipsGrid(ProxyProtocolOption.common)
       } header: {
-        Text("常用主流协议")
+        Text(L10n.tr("常用主流协议"))
       }
 
       Section {
         protocolChipsGrid(ProxyProtocolOption.all)
       } header: {
-        Text("全部 30 种协议")
+        Text(L10n.tr("全部 30 种协议"))
       }
     } else {
       Section {
         if filteredOptions.isEmpty {
-          Text("未找到匹配的协议")
+          Text(L10n.tr("未找到匹配的协议"))
             .font(SubStoreTypography.facts)
             .foregroundStyle(SubStorePalette.ink3)
             .padding(.vertical, 6)
@@ -474,7 +474,7 @@ struct TypeFilterForm: View {
           protocolChipsGrid(filteredOptions)
         }
       } header: {
-        Text("搜索结果 · \(filteredOptions.count)")
+        Text(L10n.tr("搜索结果 · %lld", Int64(filteredOptions.count)))
       }
     }
 
@@ -489,7 +489,7 @@ struct TypeFilterForm: View {
         }
         .padding(.vertical, 4)
       } header: {
-        Text("扩展协议标识（已无损保留）")
+        Text(L10n.tr("扩展协议标识（已无损保留）"))
       }
     }
   }

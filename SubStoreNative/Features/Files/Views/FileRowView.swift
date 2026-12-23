@@ -71,7 +71,7 @@ struct FileRowView: View, Equatable {
         ProgressView()
           .controlSize(.small)
           .tint(SubStorePalette.ink2)
-          .accessibilityLabel("正在加载预览")
+          .accessibilityLabel(L10n.tr("正在加载预览"))
       }
     }
     .resourceListCardSurface()
@@ -89,25 +89,25 @@ struct FileRowView: View, Equatable {
       switch sourceType {
       case .subscription:
         if let name = file.sourceName, !name.isEmpty {
-          parts.append("订阅「\(name)」")
+          parts.append(L10n.tr("订阅「%@」", name))
         } else {
-          parts.append("单条订阅")
+          parts.append(L10n.tr("单条订阅"))
         }
       case .collection:
         if let name = file.sourceName, !name.isEmpty {
-          parts.append("组合「\(name)」")
+          parts.append(L10n.tr("组合「%@」", name))
         } else {
-          parts.append("组合订阅")
+          parts.append(L10n.tr("组合订阅"))
         }
       case .remote:
-        parts.append("远程")
+        parts.append(L10n.tr("远程"))
       case .local:
-        parts.append("本地")
+        parts.append(L10n.tr("本地"))
       case .none:
-        parts.append("无来源")
+        parts.append(L10n.tr("无来源"))
       }
     } else {
-      parts.append(file.source == "remote" ? "远程" : "本地")
+      parts.append(file.source == "remote" ? L10n.tr("远程") : L10n.tr("本地"))
       if let language = file.editorLanguage.flatMap({ EditorLanguage(rawValue: $0) }),
         language != .auto
       {
@@ -115,7 +115,7 @@ struct FileRowView: View, Equatable {
       }
     }
     if file.download?.boolValue == true {
-      parts.append("启用下载")
+      parts.append(L10n.tr("启用下载"))
     }
     return parts.joined(separator: " · ")
   }

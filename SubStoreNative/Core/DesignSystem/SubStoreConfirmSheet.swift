@@ -41,14 +41,14 @@ struct SubStoreConfirmSheet: View {
   /// 动作按钮描述。
   @MainActor
   struct Action {
-    let title: LocalizedStringKey
+    let title: String
     let systemImage: String?
     let kind: SubStoreButtonStyle.Kind
     let accessibilityIdentifier: String?
     let handler: @MainActor () -> Void
 
     init(
-      title: LocalizedStringKey,
+      title: String,
       systemImage: String? = nil,
       kind: SubStoreButtonStyle.Kind,
       accessibilityIdentifier: String? = nil,
@@ -66,20 +66,20 @@ struct SubStoreConfirmSheet: View {
   @MainActor
   enum Layout {
     /// 二元确认：横向左「取消」+ 右确认钮，宽度不足时自动堆叠（确认在上、取消在下）。
-    case binary(confirm: Action, cancelTitle: LocalizedStringKey = "取消")
+    case binary(confirm: Action, cancelTitle: String = L10n.tr("取消"))
     /// 三态选择（如「移到归档 / 永久删除 / 取消」）：前两项自适应并排或堆叠，下方配「取消」。
-    case ternary(primary: Action, destructive: Action, cancelTitle: LocalizedStringKey = "取消")
+    case ternary(primary: Action, destructive: Action, cancelTitle: String = L10n.tr("取消"))
   }
 
   /// 可选附加勾选行（例如 Gist 下载确认弹窗中的「不再询问」）。
   @MainActor
   struct OptionToggle {
-    let title: LocalizedStringKey
+    let title: String
     let isOn: Binding<Bool>
     let accessibilityIdentifier: String?
 
     init(
-      title: LocalizedStringKey,
+      title: String,
       isOn: Binding<Bool>,
       accessibilityIdentifier: String? = nil
     ) {
@@ -91,9 +91,9 @@ struct SubStoreConfirmSheet: View {
 
   let tone: Tone
   let headingIcon: String
-  let title: LocalizedStringKey
+  let title: String
   let subject: Subject?
-  let reason: LocalizedStringKey?
+  let reason: String?
   let optionToggle: OptionToggle?
   let isIrreversible: Bool
   let layout: Layout
@@ -121,9 +121,9 @@ struct SubStoreConfirmSheet: View {
   init(
     tone: Tone = .danger,
     headingIcon: String = "exclamationmark.triangle.fill",
-    title: LocalizedStringKey,
+    title: String,
     subject: Subject? = nil,
-    reason: LocalizedStringKey? = nil,
+    reason: String? = nil,
     optionToggle: OptionToggle? = nil,
     isIrreversible: Bool = true,
     layout: Layout,
@@ -196,7 +196,7 @@ struct SubStoreConfirmSheet: View {
         }
         .accessibilityHidden(true)
 
-      Text(title)
+      Text(verbatim: title)
         .font(SubStoreTypography.navTitle)
         .foregroundStyle(SubStorePalette.ink)
         .fixedSize(horizontal: false, vertical: true)
@@ -285,13 +285,13 @@ struct SubStoreConfirmSheet: View {
 
   // MARK: - 3. Reason 风险说明条
 
-  private func reasonStrip(_ text: LocalizedStringKey) -> some View {
+  private func reasonStrip(_ text: String) -> some View {
     HStack(alignment: .top, spacing: 10) {
       RoundedRectangle(cornerRadius: 1, style: .continuous)
         .fill(isIrreversible ? SubStorePalette.dangerStrong : SubStorePalette.line)
         .frame(width: 2)
 
-      Text(text)
+      Text(verbatim: text)
         .font(SubStoreTypography.facts)
         .foregroundStyle(SubStorePalette.ink2)
         .fixedSize(horizontal: false, vertical: true)
@@ -310,7 +310,7 @@ struct SubStoreConfirmSheet: View {
         Image(systemName: option.isOn.wrappedValue ? "checkmark.square.fill" : "square")
           .font(SubStoreTypography.icon(18, .medium))
           .foregroundStyle(option.isOn.wrappedValue ? SubStorePalette.control : SubStorePalette.ink3)
-        Text(option.title)
+        Text(verbatim: option.title)
           .font(SubStoreTypography.facts)
           .foregroundStyle(SubStorePalette.ink2)
           .fixedSize(horizontal: false, vertical: true)
@@ -378,9 +378,13 @@ struct SubStoreConfirmSheet: View {
     } label: {
       Group {
         if let systemImage = action.systemImage {
-          Label(action.title, systemImage: systemImage)
+          Label {
+            Text(verbatim: action.title)
+          } icon: {
+            Image(systemName: systemImage)
+          }
         } else {
-          Text(action.title)
+          Text(verbatim: action.title)
         }
       }
       .fixedSize(horizontal: singleLineIdeal, vertical: false)
@@ -396,11 +400,11 @@ struct SubStoreConfirmSheet: View {
     }
   }
 
-  private func cancelButton(title: LocalizedStringKey, singleLineIdeal: Bool) -> some View {
+  private func cancelButton(title: String, singleLineIdeal: Bool) -> some View {
     Button(role: .cancel) {
       dismissAndSchedule(onCancel)
     } label: {
-      Text(title)
+      Text(verbatim: title)
         .fixedSize(horizontal: singleLineIdeal, vertical: false)
     }
     .buttonStyle(.secondary(.large, fill: true))
@@ -426,14 +430,14 @@ extension SubStoreConfirmSheet {
   /// 三态资源删除弹窗（移到归档 / 永久删除 / 取消），适用于订阅、组合、文件、分享、同步产物。
   /// 当后端未启用归档能力（`supportsArchive == false`）时，自动降级为二元永久删除确认弹窗。
   static func resourceDelete(
-    title: LocalizedStringKey,
+    title: String,
     subject: Subject,
-    reason: LocalizedStringKey = "移到归档后可在归档回收站中随时恢复；永久删除无法撤销。",
-    legacyReason: LocalizedStringKey = "永久删除后无法恢复，请确认继续操作。",
+    reason: String = L10n.tr("移到归档后可在归档回收站中随时恢复；永久删除无法撤销。"),
+    legacyReason: String = L10n.tr("永久删除后无法恢复，请确认继续操作。"),
     supportsArchive: Bool = true,
-    archiveTitle: LocalizedStringKey = "移到归档",
-    deleteTitle: LocalizedStringKey = "永久删除",
-    cancelTitle: LocalizedStringKey = "取消",
+    archiveTitle: String = L10n.tr("移到归档"),
+    deleteTitle: String = L10n.tr("永久删除"),
+    cancelTitle: String = L10n.tr("取消"),
     onArchive: @MainActor @escaping () -> Void,
     onDelete: @MainActor @escaping () -> Void,
     onCancel: (@MainActor () -> Void)? = nil
@@ -480,13 +484,13 @@ extension SubStoreConfirmSheet {
 
   /// 二元高危删除确认弹窗（取消 / 确认删除），适用于删除后端、永久删除归档、清空回收站、移除处理器等。
   static func destructive(
-    title: LocalizedStringKey,
+    title: String,
     headingIcon: String = "trash.fill",
     subject: Subject? = nil,
-    reason: LocalizedStringKey,
-    confirmTitle: LocalizedStringKey = "确认删除",
+    reason: String,
+    confirmTitle: String = L10n.tr("确认删除"),
     confirmIcon: String = "trash",
-    cancelTitle: LocalizedStringKey = "取消",
+    cancelTitle: String = L10n.tr("取消"),
     onConfirm: @MainActor @escaping () -> Void,
     onCancel: (@MainActor () -> Void)? = nil
   ) -> SubStoreConfirmSheet {
@@ -513,13 +517,13 @@ extension SubStoreConfirmSheet {
 
   /// 二元提醒确认弹窗（取消 / 确认动作），适用于归档恢复等非破坏性提醒场景。
   static func attentionConfirm(
-    title: LocalizedStringKey,
+    title: String,
     headingIcon: String = "arrow.uturn.backward.circle.fill",
     subject: Subject? = nil,
-    reason: LocalizedStringKey,
-    confirmTitle: LocalizedStringKey,
+    reason: String,
+    confirmTitle: String,
     confirmIcon: String? = nil,
-    cancelTitle: LocalizedStringKey = "取消",
+    cancelTitle: String = L10n.tr("取消"),
     onConfirm: @MainActor @escaping () -> Void,
     onCancel: (@MainActor () -> Void)? = nil
   ) -> SubStoreConfirmSheet {

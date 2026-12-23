@@ -7,10 +7,10 @@ enum DistributionSubTab: String, CaseIterable, Hashable, Identifiable, Sendable 
 
   var id: Self { self }
 
-  var title: LocalizedStringKey {
+  var title: String {
     switch self {
-    case .shares: "分享"
-    case .sync: "同步"
+    case .shares: L10n.tr("分享")
+    case .sync: L10n.tr("同步")
     }
   }
 }
@@ -36,16 +36,16 @@ enum AppSection: String, CaseIterable, Hashable, Identifiable, Sendable {
 
   var id: Self { self }
 
-  var title: LocalizedStringKey {
+  var title: String {
     switch self {
-    case .subscriptions: "订阅"
-    case .files: "文件"
-    case .distribution: "分发"
-    case .sync: "同步"
-    case .shares: "分享"
-    case .archives: "归档"
-    case .settings: "设置"
-    case .search: "搜索"
+    case .subscriptions: L10n.tr("订阅")
+    case .files: L10n.tr("文件")
+    case .distribution: L10n.tr("分发")
+    case .sync: L10n.tr("同步")
+    case .shares: L10n.tr("分享")
+    case .archives: L10n.tr("归档")
+    case .settings: L10n.tr("设置")
+    case .search: L10n.tr("搜索")
     }
   }
 

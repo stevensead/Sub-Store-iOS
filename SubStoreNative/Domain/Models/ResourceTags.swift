@@ -25,10 +25,10 @@ enum ResourceTagScope: String, CaseIterable, Codable, Hashable, Sendable {
 
   var title: String {
     switch self {
-    case .subscriptions: "订阅"
-    case .files: "文件"
-    case .artifacts: "同步产物"
-    case .shares: "分享"
+    case .subscriptions: L10n.tr("订阅")
+    case .files: L10n.tr("文件")
+    case .artifacts: L10n.tr("同步产物")
+    case .shares: L10n.tr("分享")
     }
   }
 }

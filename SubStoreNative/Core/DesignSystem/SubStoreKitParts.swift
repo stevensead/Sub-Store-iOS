@@ -61,12 +61,12 @@ struct StatusPill: View {
   }
 
   init(
-    _ key: LocalizedStringKey,
+    _ title: String,
     tone: SubStoreTone = .neutral,
     systemImage: String? = nil,
     outline: Bool = false
   ) {
-    self.init(Text(key), tone: tone, systemImage: systemImage, outline: outline)
+    self.init(Text(verbatim: title), tone: tone, systemImage: systemImage, outline: outline)
   }
 
   var body: some View {
@@ -110,8 +110,8 @@ struct KindTag: View {
     self.systemImage = systemImage
   }
 
-  init(_ key: LocalizedStringKey, systemImage: String? = nil) {
-    self.init(Text(key), systemImage: systemImage)
+  init(_ title: String, systemImage: String? = nil) {
+    self.init(Text(verbatim: title), systemImage: systemImage)
   }
 
   init(verbatim title: String, systemImage: String? = nil) {
@@ -211,7 +211,7 @@ struct ResourceCardTagStrip: View, Equatable {
       }
       .frame(minWidth: 28, maxWidth: .infinity, alignment: .leading)
       .accessibilityElement(children: .ignore)
-      .accessibilityLabel("标签：\(tags.joined(separator: "、"))")
+      .accessibilityLabel(L10n.tr("标签：%@", tags.joined(separator: "、")))
     }
   }
 
@@ -382,7 +382,7 @@ struct SubStoreFilterChip: View {
   }
 
   init(
-    _ key: LocalizedStringKey,
+    _ title: String,
     systemImage: String? = nil,
     selected: Bool,
     large: Bool = false,
@@ -390,7 +390,7 @@ struct SubStoreFilterChip: View {
     action: @escaping () -> Void
   ) {
     self.init(
-      Text(key),
+      Text(verbatim: title),
       systemImage: systemImage,
       selected: selected,
       large: large,
@@ -685,12 +685,12 @@ struct SubStoreSearchField: View {
   }
 
   init(
-    _ prompt: LocalizedStringKey,
+    _ prompt: String,
     text: Binding<String>,
     raised: Bool = false,
     desk: Bool = false
   ) {
-    self.prompt = Text(prompt)
+    self.prompt = Text(verbatim: prompt)
     _text = text
     self.raised = raised
     self.desk = desk
@@ -722,7 +722,7 @@ struct SubStoreSearchField: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("清除搜索")
+        .accessibilityLabel(L10n.tr("清除搜索"))
       }
     }
     .padding(.horizontal, 11)
@@ -761,11 +761,11 @@ struct TabHello<Sub: View>: View {
   @ViewBuilder var sub: Sub
 
   init(
-    _ key: LocalizedStringKey,
+    _ title: String,
     horizontalPadding: CGFloat = SubStoreMetrics.Spacing.flatListHorizontal,
     @ViewBuilder sub: () -> Sub
   ) {
-    self.title = Text(key)
+    self.title = Text(verbatim: title)
     self.horizontalPadding = horizontalPadding
     self.sub = sub()
   }
@@ -802,10 +802,10 @@ struct TabHello<Sub: View>: View {
 
 extension TabHello where Sub == EmptyView {
   init(
-    _ key: LocalizedStringKey,
+    _ title: String,
     horizontalPadding: CGFloat = SubStoreMetrics.Spacing.flatListHorizontal
   ) {
-    self.init(key, horizontalPadding: horizontalPadding) { EmptyView() }
+    self.init(title, horizontalPadding: horizontalPadding) { EmptyView() }
   }
 
   init(
@@ -819,10 +819,10 @@ extension TabHello where Sub == EmptyView {
 /// 带主 CTA 按钮的统一空状态卡片，替代枯燥无引导的纯文字空状态。
 struct EmptyStateCard: View {
   let systemImage: String
-  let title: LocalizedStringKey
-  let message: LocalizedStringKey
+  let title: String
+  let message: String
   var tone: SubStoreTone? = nil
-  var actionTitle: LocalizedStringKey?
+  var actionTitle: String?
   var actionSystemImage: String?
   var action: (() -> Void)?
 
@@ -831,11 +831,11 @@ struct EmptyStateCard: View {
       SubStoreTile(systemImage: systemImage, tone: tone, size: .large)
 
       VStack(spacing: 4) {
-        Text(title)
+        Text(verbatim: title)
           .font(SubStoreTypography.navTitle)
           .foregroundStyle(SubStorePalette.ink)
           .multilineTextAlignment(.center)
-        Text(message)
+        Text(verbatim: message)
           .font(SubStoreTypography.banner)
           .foregroundStyle(SubStorePalette.ink2)
           .multilineTextAlignment(.center)
@@ -845,9 +845,13 @@ struct EmptyStateCard: View {
       if let actionTitle, let action {
         Button(action: action) {
           if let actionSystemImage {
-            Label(actionTitle, systemImage: actionSystemImage)
+            Label {
+              Text(verbatim: actionTitle)
+            } icon: {
+              Image(systemName: actionSystemImage)
+            }
           } else {
-            Text(actionTitle)
+            Text(verbatim: actionTitle)
           }
         }
         .buttonStyle(.primary(.regular))

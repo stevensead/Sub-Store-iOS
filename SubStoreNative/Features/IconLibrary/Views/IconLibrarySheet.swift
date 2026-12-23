@@ -22,33 +22,33 @@ struct IconLibrarySheet: View {
         content
       }
       .deskGround()
-      .navigationTitle("图标仓库")
+      .navigationTitle(L10n.tr("图标仓库"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("关闭") { dismiss() }
+          Button(L10n.tr("关闭")) { dismiss() }
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
           if !browseOnly {
-            Button("清除图标", systemImage: "xmark.circle") {
+            Button(L10n.tr("清除图标"), systemImage: "xmark.circle") {
               iconURL = ""
               dismiss()
             }
           }
-          Menu("更多", systemImage: "ellipsis") {
-            Button("自定义图标集 URL", systemImage: "link") {
+          Menu(L10n.tr("更多"), systemImage: "ellipsis") {
+            Button(L10n.tr("自定义图标集 URL"), systemImage: "link") {
               withAnimation(.snappy(duration: 0.2)) {
                 showsCustomCollection.toggle()
               }
             }
-            Button("恢复默认仓库", systemImage: "arrow.counterclockwise") {
+            Button(L10n.tr("恢复默认仓库"), systemImage: "arrow.counterclockwise") {
               Task { await store.resetCollections() }
             }
           }
         }
         ToolbarItemGroup(placement: .keyboard) {
           Spacer()
-          Button("完成") {
+          Button(L10n.tr("完成")) {
             dismissKeyboard()
           }
           .fontWeight(.medium)
@@ -78,7 +78,7 @@ struct IconLibrarySheet: View {
   private var headerControls: some View {
     @Bindable var store = store
     return VStack(alignment: .leading, spacing: 10) {
-      SubStoreSearchField("搜索图标名称", text: $store.searchText, desk: true)
+      SubStoreSearchField(L10n.tr("搜索图标名称"), text: $store.searchText, desk: true)
         .accessibilityIdentifier("搜索图标")
 
       Button {
@@ -103,7 +103,7 @@ struct IconLibrarySheet: View {
                 .foregroundStyle(SubStorePalette.ink3)
                 .lineLimit(1)
             } else {
-              Text(verbatim: "共 \(store.options.count) 套图标集可选")
+              Text(verbatim: L10n.tr("共 %lld 套图标集可选", Int64(store.options.count)))
                 .font(SubStoreTypography.facts)
                 .monospacedDigit()
                 .foregroundStyle(SubStorePalette.ink3)
@@ -125,7 +125,7 @@ struct IconLibrarySheet: View {
 
       if showsCustomCollection {
         HStack(spacing: 8) {
-          TextField("粘贴自定义图标集 JSON URL", text: $store.customCollectionURL)
+          TextField(L10n.tr("粘贴自定义图标集 JSON URL"), text: $store.customCollectionURL)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .keyboardType(.URL)
@@ -143,7 +143,7 @@ struct IconLibrarySheet: View {
             dismissKeyboard()
             Task { await store.loadCustomCollection() }
           } label: {
-            Label("加载", systemImage: "arrow.down.circle")
+            Label(L10n.tr("加载"), systemImage: "arrow.down.circle")
           }
           .buttonStyle(.primary(.small))
           .accessibilityIdentifier("加载自定义图标仓库")
@@ -161,7 +161,7 @@ struct IconLibrarySheet: View {
     if let option = store.options.first(where: { $0.url == store.selectedCollectionURL }) {
       return option.name
     }
-    return "选择图标仓库"
+    return L10n.tr("选择图标仓库")
   }
 
   // MARK: - 18 套图标集 FittedSheet 选择器
@@ -169,8 +169,8 @@ struct IconLibrarySheet: View {
   private var collectionPickerSheet: some View {
     FittedSheet(desk: true) {
       SheetHeader(
-        title: Text("选择图标集"),
-        note: Text("内置 \(store.options.count) 套社区图标仓库，点击即切换")
+        title: Text(L10n.tr("选择图标集")),
+        note: Text(L10n.tr("内置 %lld 套社区图标仓库，点击即切换", Int64(store.options.count)))
       )
     } content: {
       VStack(spacing: 0) {
@@ -228,10 +228,10 @@ struct IconLibrarySheet: View {
         ScrollView {
           EmptyStateCard(
             systemImage: "exclamationmark.triangle",
-            title: "仓库加载失败",
+            title: L10n.tr("仓库加载失败"),
             message: "\(message)",
             tone: .bad,
-            actionTitle: "重试",
+            actionTitle: L10n.tr("重试"),
             actionSystemImage: "arrow.clockwise"
           ) {
             Task { await store.selectCollection(store.selectedCollectionURL) }
@@ -245,8 +245,8 @@ struct IconLibrarySheet: View {
         ScrollView {
           EmptyStateCard(
             systemImage: "photo.on.rectangle.angled",
-            title: "暂无图标数据",
-            message: "请切换其他图标仓库或加载自定义图标集 URL。",
+            title: L10n.tr("暂无图标数据"),
+            message: L10n.tr("请切换其他图标仓库或加载自定义图标集 URL。"),
             tone: .neutral
           )
           .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
@@ -267,10 +267,10 @@ struct IconLibrarySheet: View {
       if store.filteredIcons.isEmpty {
         EmptyStateCard(
           systemImage: "magnifyingglass",
-          title: "没有匹配的图标",
-          message: "请尝试其他关键词或切换图标仓库。",
+          title: L10n.tr("没有匹配的图标"),
+          message: L10n.tr("请尝试其他关键词或切换图标仓库。"),
           tone: .neutral,
-          actionTitle: "清除搜索",
+          actionTitle: L10n.tr("清除搜索"),
           actionSystemImage: "xmark.circle"
         ) {
           store.searchText = ""
@@ -326,7 +326,7 @@ struct IconLibrarySheet: View {
       UIPasteboard.general.string = item.url
       copyFeedbackTrigger += 1
       notifications.show(
-        title: "已复制「\(item.name)」图标链接",
+        title: L10n.tr("已复制「%@」图标链接", item.name),
         kind: .success,
         channel: "iconlibrary.copy"
       )

@@ -16,7 +16,7 @@ nonisolated enum SubStoreCodeLanguage: String, CaseIterable, Identifiable, Hasha
     case .json: "JSON"
     case .javascript: "JavaScript"
     case .typescript: "TypeScript"
-    case .plainText: "纯文本"
+    case .plainText: L10n.tr("纯文本")
     }
   }
 

@@ -8,34 +8,38 @@ import Testing
 struct SubscriptionsPhase2Tests {
   @Test
   func 克隆名称防重名递增编号准确() {
-    let existing: Set<String> = ["机场A", "机场A 副本", "机场A 副本 2"]
-    #expect(
-      SubscriptionsStore.uniqueCloneName(for: "机场A", existingNames: existing) == "机场A 副本 3"
-    )
-    #expect(
-      SubscriptionsStore.uniqueCloneName(for: "机场B", existingNames: existing) == "机场B 副本"
-    )
+    AppLocalization.withLanguage("zh-Hans") {
+      let existing: Set<String> = ["机场A", "机场A 副本", "机场A 副本 2"]
+      #expect(
+        SubscriptionsStore.uniqueCloneName(for: "机场A", existingNames: existing) == "机场A 副本 3"
+      )
+      #expect(
+        SubscriptionsStore.uniqueCloneName(for: "机场B", existingNames: existing) == "机场B 副本"
+      )
+    }
   }
 
   @Test
   func 克隆订阅与组合会自动避重并保留配置() async throws {
-    let baseURL = try #require(URL(string: "https://example.com"))
-    let client = InMemorySubscriptionsAPIClient()
-    let store = SubscriptionsStore()
-    store.configure(client: client, baseURL: baseURL)
-    await store.load(force: true)
+    try await AppLocalization.withLanguage("zh-Hans") {
+      let baseURL = try #require(URL(string: "https://example.com"))
+      let client = InMemorySubscriptionsAPIClient()
+      let store = SubscriptionsStore()
+      store.configure(client: client, baseURL: baseURL)
+      await store.load(force: true)
 
-    let sourceSub = try #require(store.subscriptions.first)
-    let clonedSub1 = try #require(await store.cloneSubscription(sourceSub))
-    let clonedSub2 = try #require(await store.cloneSubscription(sourceSub))
-    #expect(clonedSub1.name == "\(sourceSub.name) 副本")
-    #expect(clonedSub2.name == "\(sourceSub.name) 副本 2")
-    #expect(clonedSub1.url == sourceSub.url)
+      let sourceSub = try #require(store.subscriptions.first)
+      let clonedSub1 = try #require(await store.cloneSubscription(sourceSub))
+      let clonedSub2 = try #require(await store.cloneSubscription(sourceSub))
+      #expect(clonedSub1.name == "\(sourceSub.name) 副本")
+      #expect(clonedSub2.name == "\(sourceSub.name) 副本 2")
+      #expect(clonedSub1.url == sourceSub.url)
 
-    let sourceCol = try #require(store.collections.first)
-    let clonedCol = try #require(await store.cloneCollection(sourceCol))
-    #expect(clonedCol.name == "\(sourceCol.name) 副本")
-    #expect(clonedCol.subscriptions == sourceCol.subscriptions)
+      let sourceCol = try #require(store.collections.first)
+      let clonedCol = try #require(await store.cloneCollection(sourceCol))
+      #expect(clonedCol.name == "\(sourceCol.name) 副本")
+      #expect(clonedCol.subscriptions == sourceCol.subscriptions)
+    }
   }
 
   @Test
@@ -141,13 +145,15 @@ struct SubscriptionsPhase2Tests {
     store.toggleSelection(.collection("日常使用"))
     #expect(store.selectedCount == 2)
 
-    let deleted = await store.deleteSelected(mode: .archive)
-    #expect(deleted == 2)
-    #expect(!store.isSelectionMode)
-    #expect(store.selectedCount == 0)
-    #expect(store.subscriptions.map(\.name) == ["Sub-B"])
-    #expect(store.collections.isEmpty)
-    #expect(store.writeState == .succeeded("已归档 2 项订阅"))
+    await AppLocalization.withLanguage("zh-Hans") {
+      let deleted = await store.deleteSelected(mode: .archive)
+      #expect(deleted == 2)
+      #expect(!store.isSelectionMode)
+      #expect(store.selectedCount == 0)
+      #expect(store.subscriptions.map(\.name) == ["Sub-B"])
+      #expect(store.collections.isEmpty)
+      #expect(store.writeState == .succeeded("已归档 2 项订阅"))
+    }
   }
 }
 

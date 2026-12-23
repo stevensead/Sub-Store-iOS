@@ -154,7 +154,7 @@ private final class RegexKeyboardAccessoryView: UIInputView {
         self?.textField?.resignFirstResponder()
       }
     )
-    dismissButton.accessibilityLabel = "收起键盘"
+    dismissButton.accessibilityLabel = L10n.tr("收起键盘")
     dismissButton.translatesAutoresizingMaskIntoConstraints = false
 
     addSubview(scrollView)
@@ -199,18 +199,18 @@ struct RegexFilterForm: View {
   var body: some View {
     Section {
       SubStoreSegmented(selection: $draft.keep, options: [true, false]) { keep in
-        Text(keep ? "保留匹配节点" : "移除匹配节点")
+        Text(keep ? L10n.tr("保留匹配节点") : L10n.tr("移除匹配节点"))
       }
       .formBareRow()
       .accessibilityIdentifier("正则过滤模式分段")
     } header: {
-      Text("过滤方式")
+      Text(L10n.tr("过滤方式"))
     }
 
     RegexPatternListSection(
-      title: "正则表达式列表",
-      placeholder: "输入匹配正则，如 (?i)香港|HK",
-      footnote: "支持拖动排序与左滑删除；输入已禁用系统智能引号，红色提示仅供参考不阻塞保存 JS 正则。",
+      title: L10n.tr("正则表达式列表"),
+      placeholder: L10n.tr("输入匹配正则，如 (?i)香港|HK"),
+      footnote: L10n.tr("支持拖动排序与左滑删除；输入已禁用系统智能引号，红色提示仅供参考不阻塞保存 JS 正则。"),
       rules: $draft.rules
     )
   }
@@ -230,13 +230,13 @@ struct RegexSortOperatorForm: View {
       .formBareRow()
       .accessibilityIdentifier("正则排序方向分段")
     } header: {
-      Text("匹配后组内排序")
+      Text(L10n.tr("匹配后组内排序"))
     }
 
     RegexPatternListSection(
-      title: "优先级正则列表（从上到下优先）",
-      placeholder: "输入优先匹配正则，如 HK|香港",
-      footnote: "节点将按列表中从上到下的正则优先级依次归组排序；可开启排序模式拖拽调整顺序。",
+      title: L10n.tr("优先级正则列表（从上到下优先）"),
+      placeholder: L10n.tr("输入优先匹配正则，如 HK|香港"),
+      footnote: L10n.tr("节点将按列表中从上到下的正则优先级依次归组排序；可开启排序模式拖拽调整顺序。"),
       rules: $draft.expressions
     )
   }
@@ -247,9 +247,9 @@ struct RegexDeleteOperatorForm: View {
 
   var body: some View {
     RegexPatternListSection(
-      title: "要删除的正则表达式",
-      placeholder: "输入要从节点名中删除的正则，如 \\[.*?\\]",
-      footnote: "将依次从节点名称中移除所有命中以下正则表达式的片段。",
+      title: L10n.tr("要删除的正则表达式"),
+      placeholder: L10n.tr("输入要从节点名中删除的正则，如 \\[.*?\\]"),
+      footnote: L10n.tr("将依次从节点名称中移除所有命中以下正则表达式的片段。"),
       rules: $draft.expressions
     )
   }
@@ -272,15 +272,15 @@ private struct OperatorSectionReorderButton: View {
         }
       } label: {
         if isReordering {
-          Text("完成")
+          Text(L10n.tr("完成"))
         } else {
-          Label("排序", systemImage: "arrow.up.arrow.down")
+          Label(L10n.tr("排序"), systemImage: "arrow.up.arrow.down")
         }
       }
       .font(SubStoreTypography.buttonSmall)
       .foregroundStyle(SubStorePalette.primaryInk)
       .buttonStyle(.plain)
-      .accessibilityLabel(isReordering ? "完成排序" : "调整规则顺序")
+      .accessibilityLabel(isReordering ? L10n.tr("完成排序") : L10n.tr("调整规则顺序"))
     }
   }
 }
@@ -323,7 +323,7 @@ private struct RegexPatternListSection: View {
           }
           .buttonStyle(.plain)
           .disabled(draftInput.isEmpty)
-          .accessibilityLabel("添加正则规则")
+          .accessibilityLabel(L10n.tr("添加正则规则"))
           .accessibilityIdentifier("添加正则规则按钮")
         }
 
@@ -335,7 +335,7 @@ private struct RegexPatternListSection: View {
       }
 
       if rules.isEmpty {
-        Text("暂无正则规则，请在上方输入后点击加号添加。")
+        Text(L10n.tr("暂无正则规则，请在上方输入后点击加号添加。"))
           .font(SubStoreTypography.facts)
           .foregroundStyle(SubStorePalette.ink3)
           .padding(.vertical, 6)
@@ -353,7 +353,7 @@ private struct RegexPatternListSection: View {
                 }
                 .frame(minHeight: 32)
 
-                Button("完成") {
+                Button(L10n.tr("完成")) {
                   expandedRuleID = nil
                 }
                 .buttonStyle(.primary(.small))
@@ -363,7 +363,7 @@ private struct RegexPatternListSection: View {
                 expandedRuleID = rule.id
               } label: {
                 HStack(spacing: 8) {
-                  Text(verbatim: rule.pattern.isEmpty ? "(空表达式)" : rule.pattern)
+                  Text(verbatim: rule.pattern.isEmpty ? L10n.tr("(空表达式)") : rule.pattern)
                     .font(SubStoreTypography.code)
                     .foregroundStyle(
                       rule.pattern.isEmpty ? SubStorePalette.faint : SubStorePalette.ink
@@ -389,7 +389,7 @@ private struct RegexPatternListSection: View {
             Button(role: .destructive) {
               rules.removeAll { $0.id == rule.id }
             } label: {
-              Label("删除", systemImage: "trash")
+              Label(L10n.tr("删除"), systemImage: "trash")
             }
           }
         }
@@ -431,7 +431,7 @@ struct RegexRenameOperatorForm: View {
     Section {
       VStack(alignment: .leading, spacing: 8) {
         RegexSafeTextField(
-          placeholder: "匹配正则 (expr)，如 Hong\\s*Kong",
+          placeholder: L10n.tr("匹配正则 (expr)，如 Hong\\s*Kong"),
           text: $newExpr,
           accessibilityIdentifier: "新增重命名匹配正则"
         )
@@ -441,7 +441,7 @@ struct RegexRenameOperatorForm: View {
 
         HStack(spacing: 8) {
           RegexSafeTextField(
-            placeholder: "替换为 (now)，可留空表示删除",
+            placeholder: L10n.tr("替换为 (now)，可留空表示删除"),
             text: $newNow,
             showsRegexAccessory: false,
             accessibilityIdentifier: "新增重命名替换文本"
@@ -453,7 +453,7 @@ struct RegexRenameOperatorForm: View {
           Button {
             appendRule()
           } label: {
-            Label("添加", systemImage: "plus")
+            Label(L10n.tr("添加"), systemImage: "plus")
           }
           .buttonStyle(.primary(.small))
           .disabled(newExpr.isEmpty)
@@ -468,12 +468,12 @@ struct RegexRenameOperatorForm: View {
       }
       .padding(.vertical, 2)
     } header: {
-      Text("添加重命名规则")
+      Text(L10n.tr("添加重命名规则"))
     }
 
     Section {
       if draft.rules.isEmpty {
-        Text("暂无重命名规则，请在上方填写匹配正则与替换内容后添加。")
+        Text(L10n.tr("暂无重命名规则，请在上方填写匹配正则与替换内容后添加。"))
           .font(SubStoreTypography.facts)
           .foregroundStyle(SubStorePalette.ink3)
           .padding(.vertical, 6)
@@ -483,19 +483,19 @@ struct RegexRenameOperatorForm: View {
           VStack(alignment: .leading, spacing: 6) {
             if isEditing {
               VStack(alignment: .leading, spacing: 6) {
-                RegexSafeTextField(placeholder: "匹配正则 (expr)", text: $rule.expr)
+                RegexSafeTextField(placeholder: L10n.tr("匹配正则 (expr)"), text: $rule.expr)
                   .frame(minHeight: 30)
                 Divider()
                 HStack(spacing: 8) {
                   RegexSafeTextField(
-                    placeholder: "替换为 (now)",
+                    placeholder: L10n.tr("替换为 (now)"),
                     text: $rule.now,
                     showsRegexAccessory: false
                   ) {
                     expandedRuleID = nil
                   }
                   .frame(minHeight: 30)
-                  Button("完成") {
+                  Button(L10n.tr("完成")) {
                     expandedRuleID = nil
                   }
                   .buttonStyle(.primary(.small))
@@ -507,14 +507,14 @@ struct RegexRenameOperatorForm: View {
               } label: {
                 HStack(spacing: 8) {
                   VStack(alignment: .leading, spacing: 3) {
-                    Text(verbatim: rule.expr.isEmpty ? "(空正则)" : rule.expr)
+                    Text(verbatim: rule.expr.isEmpty ? L10n.tr("(空正则)") : rule.expr)
                       .font(SubStoreTypography.code)
                       .foregroundStyle(SubStorePalette.ink)
                     HStack(spacing: 4) {
                       Image(systemName: "arrow.right")
                         .font(SubStoreTypography.icon(11, .semibold))
                         .foregroundStyle(SubStorePalette.control)
-                      Text(verbatim: rule.now.isEmpty ? "(替换为空)" : rule.now)
+                      Text(verbatim: rule.now.isEmpty ? L10n.tr("(替换为空)") : rule.now)
                         .font(SubStoreTypography.code)
                         .foregroundStyle(
                           rule.now.isEmpty ? SubStorePalette.faint : SubStorePalette.ink2
@@ -542,7 +542,7 @@ struct RegexRenameOperatorForm: View {
             Button(role: .destructive) {
               draft.rules.removeAll { $0.id == rule.id }
             } label: {
-              Label("删除", systemImage: "trash")
+              Label(L10n.tr("删除"), systemImage: "trash")
             }
           }
         }
@@ -552,13 +552,13 @@ struct RegexRenameOperatorForm: View {
       }
     } header: {
       HStack(spacing: 8) {
-        FormCountedHeader(title: Text("重命名规则"), count: draft.rules.count)
+        FormCountedHeader(title: Text(L10n.tr("重命名规则")), count: draft.rules.count)
         Spacer()
         OperatorSectionReorderButton(itemCount: draft.rules.count)
       }
     } footer: {
       FormFootnoteMark {
-        Text("按从上到下顺序依次执行替换；支持 $1 / $2 捕获组引用，单击任意行可直接编辑。")
+        Text(L10n.tr("按从上到下顺序依次执行替换；支持 $1 / $2 捕获组引用，单击任意行可直接编辑。"))
       }
     }
   }
@@ -578,7 +578,7 @@ struct HandleDuplicateOperatorForm: View {
   @State private var customFieldInput = ""
 
   private var previewSamples: [String] {
-    draft.previewRenamedSamples(baseName: "香港", count: 3)
+    draft.previewRenamedSamples(baseName: L10n.tr("香港"), count: 3)
   }
 
   var body: some View {
@@ -597,16 +597,16 @@ struct HandleDuplicateOperatorForm: View {
       HStack(spacing: 8) {
         TextField(
           text: $customFieldInput,
-          prompt: Text("添加自定义字段名，如 cipher").foregroundStyle(SubStorePalette.ink3)
+          prompt: Text(L10n.tr("添加自定义字段名，如 cipher")).foregroundStyle(SubStorePalette.ink3)
         ) {
-          Text("自定义去重字段")
+          Text(L10n.tr("自定义去重字段"))
         }
           .font(SubStoreTypography.code)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
           .onSubmit { appendCustomField() }
 
-        Button("添加") {
+        Button(L10n.tr("添加")) {
           appendCustomField()
         }
         .buttonStyle(.secondary(.small))
@@ -639,7 +639,7 @@ struct HandleDuplicateOperatorForm: View {
               Button(role: .destructive) {
                 draft.fields.removeAll { $0 == field }
               } label: {
-                Label("删除", systemImage: "trash")
+                Label(L10n.tr("删除"), systemImage: "trash")
               }
             }
           }
@@ -650,13 +650,13 @@ struct HandleDuplicateOperatorForm: View {
       }
     } header: {
       HStack(spacing: 8) {
-        FormCountedHeader(title: Text("去重依据字段"), count: draft.fields.count)
+        FormCountedHeader(title: Text(L10n.tr("去重依据字段")), count: draft.fields.count)
         Spacer()
         OperatorSectionReorderButton(itemCount: draft.fields.count)
       }
     } footer: {
       FormFootnoteMark {
-        Text("按所选字段组合判定节点是否重复；默认按 name（节点名称）去重。")
+        Text(L10n.tr("按所选字段组合判定节点是否重复；默认按 name（节点名称）去重。"))
       }
     }
 
@@ -670,7 +670,7 @@ struct HandleDuplicateOperatorForm: View {
       .formBareRow()
       .accessibilityIdentifier("去重处理方式分段")
     } header: {
-      Text("重复处理方式")
+      Text(L10n.tr("重复处理方式"))
     }
 
     if draft.action == .rename {
@@ -680,13 +680,13 @@ struct HandleDuplicateOperatorForm: View {
             Image(systemName: "sparkles")
               .font(SubStoreTypography.icon(13, .semibold))
               .foregroundStyle(SubStorePalette.control)
-            Text("实时命名效果预览")
+            Text(L10n.tr("实时命名效果预览"))
               .font(SubStoreTypography.section)
               .foregroundStyle(SubStorePalette.ink2)
           }
 
           HStack(spacing: 6) {
-            Text("香港")
+            Text(L10n.tr("香港"))
               .font(SubStoreTypography.code)
               .foregroundStyle(SubStorePalette.ink3)
             Image(systemName: "arrow.right")
@@ -713,12 +713,12 @@ struct HandleDuplicateOperatorForm: View {
         .accessibilityIdentifier("去重序号位置分段")
 
         VStack(alignment: .leading, spacing: 8) {
-          LabeledContent("连接符") {
+          LabeledContent(L10n.tr("连接符")) {
             TextField(
               text: $draft.link,
-              prompt: Text("例如 - 或空格").foregroundStyle(SubStorePalette.ink3)
+              prompt: Text(L10n.tr("例如 - 或空格")).foregroundStyle(SubStorePalette.ink3)
             ) {
-              Text("连接符")
+              Text(L10n.tr("连接符"))
             }
               .font(SubStoreTypography.code)
               .multilineTextAlignment(.trailing)
@@ -729,7 +729,7 @@ struct HandleDuplicateOperatorForm: View {
           }
 
           SubStoreFlowLayout(horizontalSpacing: 6, verticalSpacing: 6) {
-            ForEach([("-", "连字符 -"), (" ", "空格"), ("_", "下划线 _"), ("", "无连接符")], id: \.0) {
+            ForEach([("-", L10n.tr("连字符 -")), (" ", L10n.tr("空格")), ("_", L10n.tr("下划线 _")), ("", L10n.tr("无连接符"))], id: \.0) {
               value, label in
               SubStoreFilterChip(Text(verbatim: label), selected: draft.link == value) {
                 draft.link = value
@@ -740,14 +740,14 @@ struct HandleDuplicateOperatorForm: View {
         .padding(.vertical, 2)
 
         VStack(alignment: .leading, spacing: 8) {
-          Text("编号字符模板（空格分隔）")
+          Text(L10n.tr("编号字符模板（空格分隔）"))
             .font(SubStoreTypography.facts)
             .foregroundStyle(SubStorePalette.ink3)
           TextField(
             text: $draft.template,
             prompt: Text("0 1 2 3 4 5 6 7 8 9").foregroundStyle(SubStorePalette.ink3)
           ) {
-            Text("编号字符模板")
+            Text(L10n.tr("编号字符模板"))
           }
             .font(SubStoreTypography.code)
             .textInputAutocapitalization(.never)
@@ -767,7 +767,7 @@ struct HandleDuplicateOperatorForm: View {
         }
         .padding(.vertical, 2)
       } header: {
-        Text("序号样式")
+        Text(L10n.tr("序号样式"))
       }
     }
   }
@@ -821,7 +821,7 @@ struct AddProxiesFromSubscriptionForm: View {
         SourcePickerCandidate(
           name: $0.name,
           displayTitle: $0.displayName.flatMap { $0.isEmpty ? nil : $0 } ?? $0.name,
-          subtitle: "包含 \($0.subscriptions.count) 条订阅"
+          subtitle: L10n.tr("包含 %lld 条订阅", Int64($0.subscriptions.count))
         )
       }
     }
@@ -850,7 +850,7 @@ struct AddProxiesFromSubscriptionForm: View {
               .foregroundStyle(SubStorePalette.ink)
             Text(
               verbatim: draft.sourceName.isEmpty
-                ? "点击从现有列表中选择"
+                ? L10n.tr("点击从现有列表中选择")
                 : displayTitle(for: draft.sourceName)
             )
             .font(SubStoreTypography.facts)
@@ -866,21 +866,21 @@ struct AddProxiesFromSubscriptionForm: View {
         text: $draft.sourceName,
         prompt: Text("或手动输入\(draft.sourceType.title)名称").foregroundStyle(SubStorePalette.ink3)
       ) {
-        Text("手动输入来源名称")
+        Text(L10n.tr("手动输入来源名称"))
       }
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .accessibilityIdentifier("合并节点来源名称输入")
     } header: {
-      Text("节点来源")
+      Text(L10n.tr("节点来源"))
     } footer: {
       FormFootnoteMark {
-        Text("切换单条订阅与组合订阅时会自动暂存各自已选名称，切回不会丢失。")
+        Text(L10n.tr("切换单条订阅与组合订阅时会自动暂存各自已选名称，切回不会丢失。"))
       }
     }
 
     Section {
-      Toggle("包含客户端不支持的协议", isOn: $draft.includeUnsupportedProxy)
+      Toggle(L10n.tr("包含客户端不支持的协议"), isOn: $draft.includeUnsupportedProxy)
         .toggleStyle(.soft)
         .accessibilityIdentifier("包含未支持协议开关")
 
@@ -893,10 +893,10 @@ struct AddProxiesFromSubscriptionForm: View {
       .padding(.vertical, 2)
       .accessibilityIdentifier("合并节点插入位置分段")
     } header: {
-      Text("写入策略")
+      Text(L10n.tr("写入策略"))
     } footer: {
       FormFootnoteMark {
-        Text("控制将来源订阅的代理节点写入 Mihomo 配置 `proxies` 列表的方式。")
+        Text(L10n.tr("控制将来源订阅的代理节点写入 Mihomo 配置 `proxies` 列表的方式。"))
       }
     }
     .onAppear {
@@ -910,7 +910,7 @@ struct AddProxiesFromSubscriptionForm: View {
     }
     .sheet(isPresented: $showsSourcePicker) {
       SubscriptionSourcePickerFittedSheet(
-        title: "选择\(draft.sourceType.title)",
+        title: L10n.tr("选择%@", draft.sourceType.title),
         candidates: availableCandidates,
         selectedName: draft.sourceName,
         isLoading: isLoadingSources
@@ -978,21 +978,21 @@ private struct SubscriptionSourcePickerFittedSheet: View {
     } content: {
       VStack(alignment: .leading, spacing: 12) {
         if candidates.count > 4 {
-          SubStoreSearchField("搜索订阅名称", text: $searchText, desk: true)
+          SubStoreSearchField(L10n.tr("搜索订阅名称"), text: $searchText, desk: true)
         }
 
         ZStack {
           if isLoading && candidates.isEmpty {
             SubStoreSheetRowsSkeleton(
               rowCount: 4,
-              accessibilityLabelText: "正在加载订阅列表"
+              accessibilityLabelText: L10n.tr("正在加载订阅列表")
             )
             .transition(.opacity)
           } else if filtered.isEmpty {
             EmptyStateCard(
               systemImage: "tray",
-              title: "暂无可选来源",
-              message: "请先创建对应订阅或组合订阅，也可返回手动输入名称。"
+              title: L10n.tr("暂无可选来源"),
+              message: L10n.tr("请先创建对应订阅或组合订阅，也可返回手动输入名称。")
             )
             .transition(.opacity)
           } else {

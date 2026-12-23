@@ -22,10 +22,10 @@ struct ProcessChainEditor: View {
       if processes.isEmpty {
         EmptyStateCard(
           systemImage: "point.3.connected.trianglepath.dotted",
-          title: "还没有节点操作",
-          message: "添加过滤、排序、重命名、去重或脚本处理器，按顺序编排你的节点管线。",
+          title: L10n.tr("还没有节点操作"),
+          message: L10n.tr("添加过滤、排序、重命名、去重或脚本处理器，按顺序编排你的节点管线。"),
           tone: .blue,
-          actionTitle: "添加操作",
+          actionTitle: L10n.tr("添加操作"),
           actionSystemImage: "plus"
         ) {
           showsCatalog = true
@@ -41,10 +41,10 @@ struct ProcessChainEditor: View {
       }
     } header: {
       HStack(spacing: 8) {
-        FormCountedHeader(title: Text("操作链"), count: processes.count)
+        FormCountedHeader(title: Text(L10n.tr("操作链")), count: processes.count)
         Spacer()
         if !processes.isEmpty {
-          Button(isReordering ? "完成" : "排序") {
+          Button(isReordering ? L10n.tr("完成") : L10n.tr("排序")) {
             withAnimation(.snappy(duration: 0.2)) {
               isReordering.toggle()
             }
@@ -55,10 +55,10 @@ struct ProcessChainEditor: View {
         }
 
         Menu {
-          Button("从剪贴板导入", systemImage: "doc.on.clipboard") {
+          Button(L10n.tr("从剪贴板导入"), systemImage: "doc.on.clipboard") {
             importFromPasteboard()
           }
-          Button("复制全部操作", systemImage: "doc.on.doc") {
+          Button(L10n.tr("复制全部操作"), systemImage: "doc.on.doc") {
             copyAll()
           }
           .disabled(processes.isEmpty)
@@ -67,7 +67,7 @@ struct ProcessChainEditor: View {
             .font(SubStoreTypography.icon(16, .medium))
             .foregroundStyle(SubStorePalette.ink2)
         }
-        .accessibilityLabel("操作链更多功能")
+        .accessibilityLabel(L10n.tr("操作链更多功能"))
 
         Button {
           helpContent = .overview
@@ -77,12 +77,12 @@ struct ProcessChainEditor: View {
             .foregroundStyle(SubStorePalette.ink2)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("节点操作帮助")
+        .accessibilityLabel(L10n.tr("节点操作帮助"))
         .accessibilityIdentifier("节点操作帮助")
       }
     } footer: {
       FormFootnoteMark {
-        Text("单击卡片配置参数，左滑删除，右滑复制或切换预览；操作按自上而下顺序执行。")
+        Text(L10n.tr("单击卡片配置参数，左滑删除，右滑复制或切换预览；操作按自上而下顺序执行。"))
       }
     }
     .environment(\.editMode, .constant(isReordering ? .active : .inactive))
@@ -92,7 +92,7 @@ struct ProcessChainEditor: View {
         Button {
           showsCatalog = true
         } label: {
-          Label("添加操作", systemImage: "plus.circle.fill")
+          Label(L10n.tr("添加操作"), systemImage: "plus.circle.fill")
             .labelStyle(FormTintedLabelStyle())
             .frame(maxWidth: .infinity, alignment: .center)
         }
@@ -137,26 +137,26 @@ struct ProcessChainEditor: View {
       .sheet(item: $pendingDeletion) { presentation in
         let definition = ProcessDefinition.definition(for: presentation.process.type)
         SubStoreConfirmSheet.destructive(
-          title: "删除操作",
+          title: L10n.tr("删除操作"),
           subject: SubStoreConfirmSheet.Subject(
             icon: definition?.systemImage ?? "puzzlepiece.extension",
             name: displayName(presentation),
             meta: ProcessSummaryFormatter.summarize(presentation.process)
           ),
-          reason: "删除后无法恢复；如果只是暂时停用，可以关闭右侧开关。",
-          confirmTitle: "删除操作"
+          reason: L10n.tr("删除后无法恢复；如果只是暂时停用，可以关闭右侧开关。"),
+          confirmTitle: L10n.tr("删除操作")
         ) {
           deleteProcess(presentation.process)
         }
       }
       .alert(
-        "无法导入操作链",
+        L10n.tr("无法导入操作链"),
         isPresented: Binding(
           get: { importError != nil },
           set: { if !$0 { importError = nil } }
         )
       ) {
-        Button("确定") {}
+        Button(L10n.tr("确定")) {}
       } message: {
         Text(importError ?? "")
       }
@@ -219,12 +219,12 @@ struct ProcessChainEditor: View {
         Image(systemName: "eye.slash")
           .font(SubStoreTypography.icon(13, .medium))
           .foregroundStyle(SubStorePalette.faint)
-          .accessibilityLabel(canPreview ? "已排除即时预览" : "不支持即时预览")
+          .accessibilityLabel(canPreview ? L10n.tr("已排除即时预览") : L10n.tr("不支持即时预览"))
       }
 
       SoftSwitch(on: enabledBinding(for: process, fallbackIndex: index))
         .controlSize(.small)
-        .accessibilityLabel("启用 \(title)")
+        .accessibilityLabel(L10n.tr("启用 %@", title))
         .accessibilityIdentifier("启用处理器-\(process.type)")
     }
     .padding(.vertical, 3)
@@ -232,7 +232,7 @@ struct ProcessChainEditor: View {
       Button {
         pendingDeletion = ProcessPresentation(process: process)
       } label: {
-        Label("删除", systemImage: "trash")
+        Label(L10n.tr("删除"), systemImage: "trash")
       }
       .tint(SubStorePalette.swipeDanger)
       .accessibilityIdentifier("删除处理器-\(process.type)")
@@ -243,7 +243,7 @@ struct ProcessChainEditor: View {
           togglePreviewParticipation(for: process)
         } label: {
           Label(
-            previewExcluded ? "参与预览" : "排除预览",
+            previewExcluded ? L10n.tr("参与预览") : L10n.tr("排除预览"),
             systemImage: previewExcluded ? "eye" : "eye.slash"
           )
         }
@@ -253,19 +253,19 @@ struct ProcessChainEditor: View {
       Button {
         copy(process)
       } label: {
-        Label("复制 JSON", systemImage: "doc.on.doc")
+        Label(L10n.tr("复制 JSON"), systemImage: "doc.on.doc")
       }
       .tint(SubStorePalette.swipeNeutral)
     }
     .contextMenu {
-      Button("编辑配置", systemImage: "slider.horizontal.3") {
+      Button(L10n.tr("编辑配置"), systemImage: "slider.horizontal.3") {
         openEditor(for: process)
       }
-      Button("复制 JSON", systemImage: "doc.on.doc") {
+      Button(L10n.tr("复制 JSON"), systemImage: "doc.on.doc") {
         copy(process)
       }
       Button(
-        isDisabled ? "启用处理器" : "停用处理器",
+        isDisabled ? L10n.tr("启用处理器") : L10n.tr("停用处理器"),
         systemImage: isDisabled ? "power.circle" : "pause.circle"
       ) {
         let binding = enabledBinding(for: process, fallbackIndex: index)
@@ -273,17 +273,17 @@ struct ProcessChainEditor: View {
       }
       if canPreview {
         Button(
-          previewExcluded ? "参与即时预览" : "从即时预览中排除",
+          previewExcluded ? L10n.tr("参与即时预览") : L10n.tr("从即时预览中排除"),
           systemImage: previewExcluded ? "eye" : "eye.slash"
         ) {
           togglePreviewParticipation(for: process)
         }
       }
-      Button("查看处理器说明", systemImage: "questionmark.circle") {
+      Button(L10n.tr("查看处理器说明"), systemImage: "questionmark.circle") {
         helpContent = .process(process)
       }
       Divider()
-      Button("删除操作", systemImage: "trash", role: .destructive) {
+      Button(L10n.tr("删除操作"), systemImage: "trash", role: .destructive) {
         pendingDeletion = ProcessPresentation(process: process)
       }
     }
@@ -418,7 +418,7 @@ struct ProcessChainEditor: View {
   private func importFromPasteboard() {
     guard let value = UIPasteboard.general.string, let data = value.data(using: .utf8)
     else {
-      importError = "剪贴板中没有文本"
+      importError = L10n.tr("剪贴板中没有文本")
       return
     }
     do {
@@ -429,7 +429,7 @@ struct ProcessChainEditor: View {
         processes.append(normalizingID(value))
       }
     } catch {
-      importError = "剪贴板内容不是有效的 Sub-Store 操作 JSON"
+      importError = L10n.tr("剪贴板内容不是有效的 Sub-Store 操作 JSON")
     }
   }
 
@@ -459,7 +459,7 @@ private struct ProcessCatalogSheet: View {
 
   var body: some View {
     FittedSheet(desk: true) {
-      SheetHeader("添加操作", note: "按场景选择节点处理器并追加到管线末尾")
+      SheetHeader(L10n.tr("添加操作"), note: L10n.tr("按场景选择节点处理器并追加到管线末尾"))
     } content: {
       VStack(alignment: .leading, spacing: 18) {
         ForEach(groups, id: \.category.id) { group in

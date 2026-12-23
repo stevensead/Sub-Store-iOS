@@ -11,10 +11,10 @@ enum GlobalSearchScope: String, CaseIterable, Identifiable, Sendable {
 
   var title: String {
     switch self {
-    case .all: "全部"
-    case .subscriptions: "订阅"
-    case .files: "文件"
-    case .distribution: "分发"
+    case .all: L10n.tr("全部")
+    case .subscriptions: L10n.tr("订阅")
+    case .files: L10n.tr("文件")
+    case .distribution: L10n.tr("分发")
     }
   }
 }

@@ -126,7 +126,7 @@ struct SubStoreResourceListSkeleton<Header: View>: View {
   var showsChips = true
   var cardCount = 6
   var trailingKind: TrailingKind = .none
-  var accessibilityLabelText: LocalizedStringKey = "正在加载列表"
+  var accessibilityLabelText: String = L10n.tr("正在加载列表")
   @ViewBuilder var header: Header
 
   private let titleWidths: [CGFloat] = [138, 114, 156, 126, 144, 108, 150]
@@ -137,7 +137,7 @@ struct SubStoreResourceListSkeleton<Header: View>: View {
     showsChips: Bool = true,
     cardCount: Int = 6,
     trailingKind: TrailingKind = .none,
-    accessibilityLabel: LocalizedStringKey = "正在加载列表",
+    accessibilityLabel: String = L10n.tr("正在加载列表"),
     @ViewBuilder header: () -> Header
   ) {
     self.showsSearchBar = showsSearchBar
@@ -229,7 +229,7 @@ extension SubStoreResourceListSkeleton where Header == EmptyView {
     showsChips: Bool = true,
     cardCount: Int = 6,
     trailingKind: TrailingKind = .none,
-    accessibilityLabel: LocalizedStringKey = "正在加载列表"
+    accessibilityLabel: String = L10n.tr("正在加载列表")
   ) {
     self.init(
       showsSearchBar: showsSearchBar,
@@ -245,12 +245,12 @@ extension SubStoreResourceListSkeleton where Header == EmptyView {
 
 /// 带真实大标题与骨架副标题的 TabHello 组合头。
 struct SubStoreSkeletonTabHeader: View {
-  let title: LocalizedStringKey
+  let title: String
   var horizontalPadding: CGFloat = SubStoreMetrics.Spacing.flatListHorizontal
 
   var body: some View {
     VStack(alignment: .leading, spacing: 8) {
-      Text(title)
+      Text(verbatim: title)
         .font(SubStoreTypography.hello)
         .foregroundStyle(SubStorePalette.ink)
         .accessibilityAddTraits(.isHeader)
@@ -270,7 +270,7 @@ struct SubStoreSettingsDeskSkeleton: View {
   var body: some View {
     ScrollView {
       VStack(alignment: .leading, spacing: 0) {
-        TabHello("设置", horizontalPadding: SubStoreMetrics.Spacing.formSectionIndent)
+        TabHello(L10n.tr("设置"), horizontalPadding: SubStoreMetrics.Spacing.formSectionIndent)
           .padding(.bottom, 12)
 
         skeletonFormGroup(titleWidth: 74, rowWidths: [118, 102], showsIcon: true, showsTrailingValue: true)
@@ -283,7 +283,7 @@ struct SubStoreSettingsDeskSkeleton: View {
     .deskGround()
     .subStoreScrollEdgeSoftBottom()
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("正在加载设置")
+    .accessibilityLabel(L10n.tr("正在加载设置"))
   }
 }
 
@@ -293,7 +293,7 @@ struct SubStoreSettingsDeskSkeleton: View {
 struct SubStoreFormDeskSkeleton: View {
   var showsSegmented = true
   var showsIconCard = true
-  var accessibilityLabelText: LocalizedStringKey = "正在加载表单"
+  var accessibilityLabelText: String = L10n.tr("正在加载表单")
 
   var body: some View {
     ScrollView {
@@ -365,7 +365,7 @@ struct SubStoreFormDeskSkeleton: View {
 struct SubStoreCodeLinesSkeleton: View {
   var lineCount = 10
   var cardStyle = false
-  var accessibilityLabelText: LocalizedStringKey = "正在加载内容"
+  var accessibilityLabelText: String = L10n.tr("正在加载内容")
 
   private let fractions: [CGFloat] = [0.72, 0.88, 0.56, 0.94, 0.64, 0.82, 0.48, 0.90, 0.68, 0.78]
 
@@ -425,14 +425,14 @@ struct SubStoreIconGridSkeleton: View {
     }
     .scrollDisabled(true)
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("正在加载图标")
+    .accessibilityLabel(L10n.tr("正在加载图标"))
   }
 }
 
 /// FittedSheet 内的分组列表骨架屏（如来源选择器、节点 GeoIP 字段）。
 struct SubStoreSheetRowsSkeleton: View {
   var rowCount = 4
-  var accessibilityLabelText: LocalizedStringKey = "正在加载选项"
+  var accessibilityLabelText: String = L10n.tr("正在加载选项")
 
   private let widths: [CGFloat] = [132, 158, 118, 146, 124]
 

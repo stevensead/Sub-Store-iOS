@@ -35,7 +35,7 @@ struct ScriptProcessEditor: View {
       Form {
         Section {
           TextField(
-            "自定义名称（可选）",
+            L10n.tr("自定义名称（可选）"),
             text: Binding(
               get: { process.customName ?? "" },
               set: { process.customName = $0.isEmpty ? nil : $0 }
@@ -43,7 +43,7 @@ struct ScriptProcessEditor: View {
           )
           .accessibilityIdentifier("脚本自定义名称")
         } header: {
-          Text("显示")
+          Text(L10n.tr("显示"))
         }
 
         Section {
@@ -58,7 +58,7 @@ struct ScriptProcessEditor: View {
 
           if draft.mode == .link {
             VStack(alignment: .leading, spacing: 6) {
-              Text("脚本链接 URL")
+              Text(L10n.tr("脚本链接 URL"))
                 .font(SubStoreTypography.facts)
                 .foregroundStyle(SubStorePalette.ink3)
               TextField("https://example.com/script.js", text: $draft.linkURL, axis: .vertical)
@@ -71,16 +71,16 @@ struct ScriptProcessEditor: View {
             }
             .padding(.vertical, 2)
           } else {
-            Picker("脚本语言", selection: $draft.editorLanguage) {
+            Picker(L10n.tr("脚本语言"), selection: $draft.editorLanguage) {
               Text("JavaScript").tag("javascript")
               Text("TypeScript").tag("typescript")
-              Text("纯文本").tag("text")
+              Text(L10n.tr("纯文本")).tag("text")
             }
 
             SubStoreCodePreviewCard(
               content: draft.scriptContent,
               language: SubStoreCodeLanguage(scriptEditorLanguage: draft.editorLanguage),
-              placeholder: "点击打开全屏语法高亮代码编辑器",
+              placeholder: L10n.tr("点击打开全屏语法高亮代码编辑器"),
               previewLines: 6
             ) {
               showsFullScreenCodeEditor = true
@@ -94,17 +94,17 @@ struct ScriptProcessEditor: View {
                 context: context
               )
             } label: {
-              Label("填入参考脚本模板", systemImage: "text.badge.plus")
+              Label(L10n.tr("填入参考脚本模板"), systemImage: "text.badge.plus")
                 .labelStyle(FormTintedLabelStyle())
             }
             .accessibilityIdentifier("填入参考脚本模板")
           }
         } header: {
           HStack {
-            Text("脚本内容")
+            Text(L10n.tr("脚本内容"))
             Spacer()
             if let documentationURL {
-              Link("使用说明", destination: documentationURL)
+              Link(L10n.tr("使用说明"), destination: documentationURL)
                 .font(SubStoreTypography.buttonSmall)
                 .foregroundStyle(SubStorePalette.primaryInk)
             }
@@ -113,28 +113,28 @@ struct ScriptProcessEditor: View {
           FormFootnoteMark {
             Text(
               draft.mode == .link
-                ? "链接参数会写入 URL Fragment，不会发送到脚本托管服务器。"
-                : "点击上方代码预览卡进入全屏高亮编辑器，支持行号、查找替换与键盘符号条。"
+                ? L10n.tr("链接参数会写入 URL Fragment，不会发送到脚本托管服务器。")
+                : L10n.tr("点击上方代码预览卡进入全屏高亮编辑器，支持行号、查找替换与键盘符号条。")
             )
           }
         }
 
         if draft.mode == .link {
           Section {
-            Toggle("不使用缓存", isOn: $draft.noCache)
+            Toggle(L10n.tr("不使用缓存"), isOn: $draft.noCache)
               .toggleStyle(.soft)
               .accessibilityIdentifier("脚本不使用缓存")
-            Toggle("允许不安全证书", isOn: $draft.insecure)
+            Toggle(L10n.tr("允许不安全证书"), isOn: $draft.insecure)
               .toggleStyle(.soft)
               .accessibilityIdentifier("脚本允许不安全证书")
           } header: {
-            Text("远程选项")
+            Text(L10n.tr("远程选项"))
           }
         }
 
         Section {
           if draft.parameters.isEmpty {
-            Text("暂无参数，可点击下方按钮添加；参数可在脚本中按键名读取。")
+            Text(L10n.tr("暂无参数，可点击下方按钮添加；参数可在脚本中按键名读取。"))
               .font(SubStoreTypography.facts)
               .foregroundStyle(SubStorePalette.ink3)
               .padding(.vertical, 4)
@@ -152,7 +152,7 @@ struct ScriptProcessEditor: View {
               ScriptProcessParameter(key: "", value: "", isFlag: false)
             )
           } label: {
-            Label("添加参数", systemImage: "plus.circle.fill")
+            Label(L10n.tr("添加参数"), systemImage: "plus.circle.fill")
               .labelStyle(FormTintedLabelStyle())
           }
           .accessibilityIdentifier("添加脚本参数")
@@ -164,21 +164,21 @@ struct ScriptProcessEditor: View {
             .formBareRow()
           }
         } header: {
-          FormCountedHeader(title: Text("脚本参数"), count: draft.parameters.count)
+          FormCountedHeader(title: Text(L10n.tr("脚本参数")), count: draft.parameters.count)
         } footer: {
           FormFootnoteMark {
-            Text("裸标记只写入 Key；普通参数写入 Key=Value。Key 必须唯一且不能为空。")
+            Text(L10n.tr("裸标记只写入 Key；普通参数写入 Key=Value。Key 必须唯一且不能为空。"))
           }
         }
       }
       .deskForm()
       .scrollDismissesKeyboard(.interactively)
-      .navigationTitle(ProcessDefinition.definition(for: process.type)?.title ?? "脚本编辑器")
+      .navigationTitle(ProcessDefinition.definition(for: process.type)?.title ?? L10n.tr("脚本编辑器"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItemGroup(placement: .keyboard) {
           Spacer()
-          Button("完成") {
+          Button(L10n.tr("完成")) {
             dismissKeyboard()
           }
           .fontWeight(.medium)
@@ -200,7 +200,7 @@ struct ScriptProcessEditor: View {
       }
       .fullScreenCover(isPresented: $showsFullScreenCodeEditor) {
         SubStoreCodeEditorView(
-          title: ProcessDefinition.definition(for: process.type)?.title ?? "本地脚本",
+          title: ProcessDefinition.definition(for: process.type)?.title ?? L10n.tr("本地脚本"),
           text: $draft.scriptContent,
           language: codeLanguageBinding
         )
@@ -229,12 +229,12 @@ struct ScriptProcessEditor: View {
             .accessibilityIdentifier("脚本参数Value")
         }
       }
-      Toggle("裸标记（仅传 Key）", isOn: parameter.isFlag)
+      Toggle(L10n.tr("裸标记（仅传 Key）"), isOn: parameter.isFlag)
         .toggleStyle(.soft)
         .controlSize(.small)
         .font(SubStoreTypography.facts)
       if isDuplicate {
-        Label("Key 与其他参数重复", systemImage: "exclamationmark.triangle.fill")
+        Label(L10n.tr("Key 与其他参数重复"), systemImage: "exclamationmark.triangle.fill")
           .font(SubStoreTypography.pill)
           .foregroundStyle(SubStorePalette.danger)
       }
@@ -248,7 +248,7 @@ struct ScriptProcessEditor: View {
         dismissKeyboard()
         dismiss()
       } label: {
-        Label("取消", systemImage: "xmark")
+        Label(L10n.tr("取消"), systemImage: "xmark")
       }
       .buttonStyle(.secondary(.large, fill: true))
       .accessibilityIdentifier("取消脚本编辑")
@@ -257,7 +257,7 @@ struct ScriptProcessEditor: View {
         dismissKeyboard()
         save()
       } label: {
-        Label("保存", systemImage: "checkmark")
+        Label(L10n.tr("保存"), systemImage: "checkmark")
       }
       .buttonStyle(.primary(.large, fill: true))
       .accessibilityIdentifier("保存脚本编辑")
@@ -274,11 +274,11 @@ struct ScriptProcessEditor: View {
   private func save() {
     let duplicateKeys = ScriptProcessContract.duplicateKeys(in: draft.parameters)
     guard duplicateKeys.isEmpty else {
-      validationError = "参数 Key 不能重复：\(duplicateKeys.sorted().joined(separator: "、"))"
+      validationError = L10n.tr("参数 Key 不能重复：%@", duplicateKeys.sorted().joined(separator: "、"))
       return
     }
     guard !ScriptProcessContract.hasEmptyKeys(in: draft.parameters) else {
-      validationError = "参数 Key 不能为空"
+      validationError = L10n.tr("参数 Key 不能为空")
       return
     }
     onSave(ScriptProcessContract.applying(draft, to: process))

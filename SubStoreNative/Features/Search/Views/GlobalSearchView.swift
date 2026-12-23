@@ -127,10 +127,10 @@ struct GlobalSearchView: View {
       } else if totalVisibleMatchCount == 0 {
         EmptyStateCard(
           systemImage: "magnifyingglass",
-          title: "没有匹配结果",
-          message: "未在\(scope.title)中找到「\(trimmedQuery)」，可尝试切换范围或更换关键词。",
+          title: L10n.tr("没有匹配结果"),
+          message: L10n.tr("未在%@中找到「%@」，可尝试切换范围或更换关键词。", scope.title, trimmedQuery),
           tone: .neutral,
-          actionTitle: scope == .all ? "清空搜索" : "切换到全部范围",
+          actionTitle: scope == .all ? L10n.tr("清空搜索") : L10n.tr("切换到全部范围"),
           actionSystemImage: scope == .all ? "xmark.circle" : "line.3.horizontal.decrease.circle"
         ) {
           if scope == .all {
@@ -148,13 +148,13 @@ struct GlobalSearchView: View {
     }
     .plainList(bottomMargin: SubStoreMetrics.Spacing.tabBottomClearance)
     .scrollDismissesKeyboard(.interactively)
-    .navigationTitle("搜索")
+    .navigationTitle(L10n.tr("搜索"))
     .navigationBarTitleDisplayMode(.large)
     .searchable(
       text: $query,
       isPresented: $isSearchPresented,
       placement: .navigationBarDrawer(displayMode: .always),
-      prompt: "搜索订阅、文件、分享或同步产物"
+      prompt: L10n.tr("搜索订阅、文件、分享或同步产物")
     )
     .sensoryFeedback(.selection, trigger: copyFeedbackTrigger)
     .refreshable {
@@ -253,10 +253,10 @@ struct GlobalSearchView: View {
       switch target {
       case .deleteSubscription(let kind, let name, let displayTitle, let meta, let icon):
         SubStoreConfirmSheet.resourceDelete(
-          title: kind == .collection ? "删除组合订阅" : "删除单条订阅",
+          title: kind == .collection ? L10n.tr("删除组合订阅") : L10n.tr("删除单条订阅"),
           subject: SubStoreConfirmSheet.Subject(icon: icon, name: displayTitle, meta: meta),
-          reason: "移到归档后可随时从归档回收站恢复；永久删除无法撤销。",
-          legacyReason: "永久删除后无法撤销，请确认继续操作。",
+          reason: L10n.tr("移到归档后可随时从归档回收站恢复；永久删除无法撤销。"),
+          legacyReason: L10n.tr("永久删除后无法撤销，请确认继续操作。"),
           supportsArchive: supportsArchive,
           onArchive: {
             deleteSubscription(kind: kind, name: name, displayTitle: displayTitle, mode: .archive)
@@ -267,14 +267,14 @@ struct GlobalSearchView: View {
         )
       case .deleteFile(let file):
         SubStoreConfirmSheet.resourceDelete(
-          title: "删除文件",
+          title: L10n.tr("删除文件"),
           subject: SubStoreConfirmSheet.Subject(
             icon: file.normalizedType.systemImage,
             name: file.displayTitle,
             meta: file.normalizedType.title
           ),
-          reason: "移到归档后可随时从归档回收站恢复；永久删除无法撤销。",
-          legacyReason: "永久删除后无法撤销，请确认继续操作。",
+          reason: L10n.tr("移到归档后可随时从归档回收站恢复；永久删除无法撤销。"),
+          legacyReason: L10n.tr("永久删除后无法撤销，请确认继续操作。"),
           supportsArchive: supportsArchive,
           onArchive: {
             deleteFile(file, mode: .archive)
@@ -285,14 +285,14 @@ struct GlobalSearchView: View {
         )
       case .deleteShare(let share):
         SubStoreConfirmSheet.resourceDelete(
-          title: "删除分享",
+          title: L10n.tr("删除分享"),
           subject: SubStoreConfirmSheet.Subject(
             icon: "square.and.arrow.up",
             name: share.displayTitle,
             meta: share.type.title
           ),
-          reason: "移到归档后可随时恢复；永久删除后对应分享链接将立即失效。",
-          legacyReason: "永久删除后对应分享链接将立即失效且无法恢复。",
+          reason: L10n.tr("移到归档后可随时恢复；永久删除后对应分享链接将立即失效。"),
+          legacyReason: L10n.tr("永久删除后对应分享链接将立即失效且无法恢复。"),
           supportsArchive: supportsArchive,
           onArchive: {
             deleteShare(share, mode: .archive)
@@ -303,14 +303,14 @@ struct GlobalSearchView: View {
         )
       case .deleteArtifact(let artifact):
         SubStoreConfirmSheet.resourceDelete(
-          title: "删除同步产物",
+          title: L10n.tr("删除同步产物"),
           subject: SubStoreConfirmSheet.Subject(
             icon: artifact.type?.systemImage ?? "arrow.triangle.2.circlepath",
             name: artifact.displayTitle,
             meta: artifact.platform?.title
           ),
-          reason: "移到归档后可随时恢复；本地条目删除后，远程 Gist 清理状态会单独反馈。",
-          legacyReason: "永久删除后无法撤销；若此前上传过，将尝试清理对应远程 Gist 文件。",
+          reason: L10n.tr("移到归档后可随时恢复；本地条目删除后，远程 Gist 清理状态会单独反馈。"),
+          legacyReason: L10n.tr("永久删除后无法撤销；若此前上传过，将尝试清理对应远程 Gist 文件。"),
           supportsArchive: supportsArchive,
           onArchive: {
             deleteArtifact(artifact, mode: .archive)
@@ -344,13 +344,13 @@ struct GlobalSearchView: View {
       CreateShareFromResourceView(type: target.type, name: target.name)
     }
     .alert(
-      "预览失败",
+      L10n.tr("预览失败"),
       isPresented: Binding(
         get: { previewError != nil },
         set: { if !$0 { previewError = nil } }
       )
     ) {
-      Button("好") { previewError = nil }
+      Button(L10n.tr("好")) { previewError = nil }
     } message: {
       Text(previewError ?? "")
     }
@@ -360,14 +360,19 @@ struct GlobalSearchView: View {
     VStack(alignment: .leading, spacing: 10) {
       Group {
         if !trimmedQuery.isEmpty {
-          Text(verbatim: "找到 \(totalVisibleMatchCount) 条结果")
+          Text(verbatim: L10n.tr("找到 %lld 条结果", Int64(totalVisibleMatchCount)))
             .monospacedDigit()
         } else if isLoadingSources {
-          Text("正在同步各模块数据…")
+          Text(L10n.tr("正在同步各模块数据…"))
         } else {
           Text(
             verbatim:
-              "\(totalIndexedSubscriptions) 条订阅 · \(filesStore.files.count) 个文件 · \(totalIndexedDistribution) 项分发"
+              L10n.tr(
+                "%lld 条订阅 · %lld 个文件 · %lld 项分发",
+                Int64(totalIndexedSubscriptions),
+                Int64(filesStore.files.count),
+                Int64(totalIndexedDistribution)
+              )
           )
           .monospacedDigit()
         }
@@ -441,7 +446,7 @@ struct GlobalSearchView: View {
         .plainRow()
       } header: {
         SubStoreSectionTitle(
-          "按标签快速搜索",
+          L10n.tr("按标签快速搜索"),
           count: suggestedTags.count,
           topPadding: SubStoreMetrics.Spacing.sectionTopFirst
         )
@@ -450,8 +455,8 @@ struct GlobalSearchView: View {
 
     EmptyStateCard(
       systemImage: "magnifyingglass",
-      title: "搜索全应用资源",
-      message: "支持直接检索单条订阅、组合订阅、文件、分享与同步产物的名称、备注、标签、链接、来源或 Token；再次点击底栏搜索按钮可快速聚焦输入框。",
+      title: L10n.tr("搜索全应用资源"),
+      message: L10n.tr("支持直接检索单条订阅、组合订阅、文件、分享与同步产物的名称、备注、标签、链接、来源或 Token；再次点击底栏搜索按钮可快速聚焦输入框。"),
       tone: .blue
     )
     .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
@@ -478,7 +483,7 @@ struct GlobalSearchView: View {
         }
       } header: {
         SubStoreSectionTitle(
-          "单条订阅",
+          L10n.tr("单条订阅"),
           count: visibleSubscriptions.count,
           topPadding: SubStoreMetrics.Spacing.sectionTopFirst
         )
@@ -498,7 +503,7 @@ struct GlobalSearchView: View {
         }
       } header: {
         SubStoreSectionTitle(
-          "组合订阅",
+          L10n.tr("组合订阅"),
           count: visibleCollections.count,
           topPadding: visibleSubscriptions.isEmpty
             ? SubStoreMetrics.Spacing.sectionTopFirst
@@ -515,7 +520,7 @@ struct GlobalSearchView: View {
         }
       } header: {
         SubStoreSectionTitle(
-          "文件",
+          L10n.tr("文件"),
           count: visibleFiles.count,
           topPadding: (visibleSubscriptions.isEmpty && visibleCollections.isEmpty)
             ? SubStoreMetrics.Spacing.sectionTopFirst
@@ -532,7 +537,7 @@ struct GlobalSearchView: View {
         }
       } header: {
         SubStoreSectionTitle(
-          "分享",
+          L10n.tr("分享"),
           count: visibleShares.count,
           topPadding: (visibleSubscriptions.isEmpty && visibleCollections.isEmpty
             && visibleFiles.isEmpty)
@@ -550,7 +555,7 @@ struct GlobalSearchView: View {
         }
       } header: {
         SubStoreSectionTitle(
-          "同步产物",
+          L10n.tr("同步产物"),
           count: visibleArtifacts.count,
           topPadding: (visibleSubscriptions.isEmpty && visibleCollections.isEmpty
             && visibleFiles.isEmpty && visibleShares.isEmpty)
@@ -592,43 +597,43 @@ struct GlobalSearchView: View {
     }
     .buttonStyle(.plain)
     .resourceListCardContextMenu {
-      Button("导出 / 复制链接", systemImage: "square.and.arrow.up") {
+      Button(L10n.tr("导出 / 复制链接"), systemImage: "square.and.arrow.up") {
         openSubscriptionExport(subscription)
       }
-      Button("预览节点", systemImage: "eye") {
+      Button(L10n.tr("预览节点"), systemImage: "eye") {
         previewSubscription(kind: .subscription, name: subscription.name)
       }
-      Button("编辑订阅", systemImage: "pencil") {
+      Button(L10n.tr("编辑订阅"), systemImage: "pencil") {
         activeSheet = .subscriptionEditor(.editSubscription(subscription.name))
       }
-      Button("一键克隆", systemImage: "plus.square.on.square") {
+      Button(L10n.tr("一键克隆"), systemImage: "plus.square.on.square") {
         cloneSubscription(subscription)
       }
-      Button("前往订阅页", systemImage: "arrow.right.circle") {
+      Button(L10n.tr("前往订阅页"), systemImage: "arrow.right.circle") {
         subscriptionsStore.searchText = subscription.name
         coordinator.select(.subscriptions)
       }
     }
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
-      Button("复制链接", systemImage: "doc.on.doc") {
+      Button(L10n.tr("复制链接"), systemImage: "doc.on.doc") {
         copySubscriptionLink(kind: .subscription, name: subscription.name)
       }
       .tint(SubStorePalette.swipeControl)
 
       if supportsShare {
-        Button("分享", systemImage: "square.and.arrow.up") {
+        Button(L10n.tr("分享"), systemImage: "square.and.arrow.up") {
           createShareTarget = SearchShareTarget(type: .subscription, name: subscription.name)
         }
         .tint(SubStorePalette.swipeSuccess)
       }
 
-      Button("预览节点", systemImage: "eye") {
+      Button(L10n.tr("预览节点"), systemImage: "eye") {
         previewSubscription(kind: .subscription, name: subscription.name)
       }
       .tint(SubStorePalette.swipeViolet)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-      Button("删除", systemImage: "trash") {
+      Button(L10n.tr("删除"), systemImage: "trash") {
         confirmSheet = .deleteSubscription(
           kind: .subscription,
           name: subscription.name,
@@ -639,12 +644,12 @@ struct GlobalSearchView: View {
       }
       .tint(SubStorePalette.swipeDanger)
 
-      Button("复制", systemImage: "plus.square.on.square") {
+      Button(L10n.tr("复制"), systemImage: "plus.square.on.square") {
         cloneSubscription(subscription)
       }
       .tint(SubStorePalette.swipeAttention)
 
-      Button("编辑", systemImage: "pencil") {
+      Button(L10n.tr("编辑"), systemImage: "pencil") {
         activeSheet = .subscriptionEditor(.editSubscription(subscription.name))
       }
       .tint(SubStorePalette.swipeControl)
@@ -680,59 +685,59 @@ struct GlobalSearchView: View {
     }
     .buttonStyle(.plain)
     .resourceListCardContextMenu {
-      Button("导出 / 复制链接", systemImage: "square.and.arrow.up") {
+      Button(L10n.tr("导出 / 复制链接"), systemImage: "square.and.arrow.up") {
         openCollectionExport(collection)
       }
-      Button("预览节点", systemImage: "eye") {
+      Button(L10n.tr("预览节点"), systemImage: "eye") {
         previewSubscription(kind: .collection, name: collection.name)
       }
-      Button("编辑组合订阅", systemImage: "pencil") {
+      Button(L10n.tr("编辑组合订阅"), systemImage: "pencil") {
         activeSheet = .subscriptionEditor(.editCollection(collection.name))
       }
-      Button("一键克隆", systemImage: "plus.square.on.square") {
+      Button(L10n.tr("一键克隆"), systemImage: "plus.square.on.square") {
         cloneCollection(collection)
       }
-      Button("前往订阅页", systemImage: "arrow.right.circle") {
+      Button(L10n.tr("前往订阅页"), systemImage: "arrow.right.circle") {
         subscriptionsStore.searchText = collection.name
         coordinator.select(.subscriptions)
       }
     }
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
-      Button("复制链接", systemImage: "doc.on.doc") {
+      Button(L10n.tr("复制链接"), systemImage: "doc.on.doc") {
         copySubscriptionLink(kind: .collection, name: collection.name)
       }
       .tint(SubStorePalette.swipeControl)
 
       if supportsShare {
-        Button("分享", systemImage: "square.and.arrow.up") {
+        Button(L10n.tr("分享"), systemImage: "square.and.arrow.up") {
           createShareTarget = SearchShareTarget(type: .collection, name: collection.name)
         }
         .tint(SubStorePalette.swipeSuccess)
       }
 
-      Button("预览节点", systemImage: "eye") {
+      Button(L10n.tr("预览节点"), systemImage: "eye") {
         previewSubscription(kind: .collection, name: collection.name)
       }
       .tint(SubStorePalette.swipeViolet)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-      Button("删除", systemImage: "trash") {
+      Button(L10n.tr("删除"), systemImage: "trash") {
         confirmSheet = .deleteSubscription(
           kind: .collection,
           name: collection.name,
           displayTitle: displayTitle,
-          meta: "组合订阅 · \(collection.subscriptions.count) 条",
+          meta: L10n.tr("组合订阅 · %lld 条", Int64(collection.subscriptions.count)),
           icon: "square.stack.3d.up"
         )
       }
       .tint(SubStorePalette.swipeDanger)
 
-      Button("复制", systemImage: "plus.square.on.square") {
+      Button(L10n.tr("复制"), systemImage: "plus.square.on.square") {
         cloneCollection(collection)
       }
       .tint(SubStorePalette.swipeAttention)
 
-      Button("编辑", systemImage: "pencil") {
+      Button(L10n.tr("编辑"), systemImage: "pencil") {
         activeSheet = .subscriptionEditor(.editCollection(collection.name))
       }
       .tint(SubStorePalette.swipeControl)
@@ -754,53 +759,53 @@ struct GlobalSearchView: View {
     }
     .buttonStyle(.plain)
     .resourceListCardContextMenu {
-      Button("即时预览", systemImage: "eye") {
+      Button(L10n.tr("即时预览"), systemImage: "eye") {
         previewFile(file.name)
       }
-      Button("复制直链", systemImage: "doc.on.doc") {
+      Button(L10n.tr("复制直链"), systemImage: "doc.on.doc") {
         copyFileLink(file)
       }
-      Button("编辑文件", systemImage: "pencil") {
+      Button(L10n.tr("编辑文件"), systemImage: "pencil") {
         activeSheet = .fileEditor(.edit(file.name))
       }
-      Button("一键克隆", systemImage: "plus.square.on.square") {
+      Button(L10n.tr("一键克隆"), systemImage: "plus.square.on.square") {
         cloneFile(file)
       }
-      Button("前往文件页", systemImage: "arrow.right.circle") {
+      Button(L10n.tr("前往文件页"), systemImage: "arrow.right.circle") {
         filesStore.searchText = file.name
         coordinator.select(.files)
       }
     }
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
-      Button("复制链接", systemImage: "doc.on.doc") {
+      Button(L10n.tr("复制链接"), systemImage: "doc.on.doc") {
         copyFileLink(file)
       }
       .tint(SubStorePalette.swipeControl)
 
       if supportsShare {
-        Button("分享", systemImage: "square.and.arrow.up") {
+        Button(L10n.tr("分享"), systemImage: "square.and.arrow.up") {
           createShareTarget = SearchShareTarget(type: .file, name: file.name)
         }
         .tint(SubStorePalette.swipeSuccess)
       }
 
-      Button("预览", systemImage: "eye") {
+      Button(L10n.tr("预览"), systemImage: "eye") {
         previewFile(file.name)
       }
       .tint(SubStorePalette.swipeViolet)
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-      Button("删除", systemImage: "trash") {
+      Button(L10n.tr("删除"), systemImage: "trash") {
         confirmSheet = .deleteFile(file)
       }
       .tint(SubStorePalette.swipeDanger)
 
-      Button("复制", systemImage: "plus.square.on.square") {
+      Button(L10n.tr("复制"), systemImage: "plus.square.on.square") {
         cloneFile(file)
       }
       .tint(SubStorePalette.swipeAttention)
 
-      Button("编辑", systemImage: "pencil") {
+      Button(L10n.tr("编辑"), systemImage: "pencil") {
         activeSheet = .fileEditor(.edit(file.name))
       }
       .tint(SubStorePalette.swipeControl)
@@ -823,51 +828,51 @@ struct GlobalSearchView: View {
     }
     .buttonStyle(.plain)
     .resourceListCardContextMenu {
-      Button("导出 / 查看链接", systemImage: "square.and.arrow.up") {
+      Button(L10n.tr("导出 / 查看链接"), systemImage: "square.and.arrow.up") {
         activeSheet = .shareExport(share)
       }
       if let url = sharesStore.publicURL(for: share) {
-        Button("显示二维码", systemImage: "qrcode") {
+        Button(L10n.tr("显示二维码"), systemImage: "qrcode") {
           activeSheet = .shareQR(title: share.displayTitle, url: url)
         }
-        Button("复制分享链接", systemImage: "doc.on.doc") {
-          copyURL(url, title: "已复制「\(share.displayTitle)」分享链接", channel: "search.share.copy")
+        Button(L10n.tr("复制分享链接"), systemImage: "doc.on.doc") {
+          copyURL(url, title: L10n.tr("已复制「%@」分享链接", share.displayTitle), channel: "search.share.copy")
         }
-        Button("在浏览器打开", systemImage: "safari") {
+        Button(L10n.tr("在浏览器打开"), systemImage: "safari") {
           openURL(url)
         }
       }
       if let token = share.token {
-        Button("编辑分享", systemImage: "pencil") {
+        Button(L10n.tr("编辑分享"), systemImage: "pencil") {
           activeSheet = .shareEditor(.edit(type: share.type, name: share.name, token: token))
         }
       }
-      Button("前往分享页", systemImage: "arrow.right.circle") {
+      Button(L10n.tr("前往分享页"), systemImage: "arrow.right.circle") {
         sharesStore.searchText = share.name
         coordinator.select(.shares)
       }
     }
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       if let url = sharesStore.publicURL(for: share) {
-        Button("复制链接", systemImage: "doc.on.doc") {
-          copyURL(url, title: "已复制「\(share.displayTitle)」分享链接", channel: "search.share.copy")
+        Button(L10n.tr("复制链接"), systemImage: "doc.on.doc") {
+          copyURL(url, title: L10n.tr("已复制「%@」分享链接", share.displayTitle), channel: "search.share.copy")
         }
         .tint(SubStorePalette.swipeControl)
 
-        Button("二维码", systemImage: "qrcode") {
+        Button(L10n.tr("二维码"), systemImage: "qrcode") {
           activeSheet = .shareQR(title: share.displayTitle, url: url)
         }
         .tint(SubStorePalette.swipeViolet)
       }
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-      Button("删除", systemImage: "trash") {
+      Button(L10n.tr("删除"), systemImage: "trash") {
         confirmSheet = .deleteShare(share)
       }
       .tint(SubStorePalette.swipeDanger)
 
       if let token = share.token {
-        Button("编辑", systemImage: "pencil") {
+        Button(L10n.tr("编辑"), systemImage: "pencil") {
           activeSheet = .shareEditor(.edit(type: share.type, name: share.name, token: token))
         }
         .tint(SubStorePalette.swipeControl)
@@ -897,43 +902,43 @@ struct GlobalSearchView: View {
       }
     )
     .resourceListCardContextMenu {
-      Button("立即同步", systemImage: "icloud.and.arrow.up") {
+      Button(L10n.tr("立即同步"), systemImage: "icloud.and.arrow.up") {
         syncArtifact(artifact.name)
       }
       .disabled(artifactsStore.isSyncing)
 
       if let remoteURL {
-        Button("复制远程直链", systemImage: "doc.on.doc") {
+        Button(L10n.tr("复制远程直链"), systemImage: "doc.on.doc") {
           copyURL(
             remoteURL,
-            title: "已复制「\(artifact.displayTitle)」远程直链",
+            title: L10n.tr("已复制「%@」远程直链", artifact.displayTitle),
             channel: "search.artifact.copy"
           )
         }
-        Button("在浏览器打开远端", systemImage: "safari") {
+        Button(L10n.tr("在浏览器打开远端"), systemImage: "safari") {
           openURL(remoteURL)
         }
       }
-      Button("编辑同步产物", systemImage: "pencil") {
+      Button(L10n.tr("编辑同步产物"), systemImage: "pencil") {
         activeSheet = .artifactEditor(.edit(artifact.name))
       }
-      Button("前往同步页", systemImage: "arrow.right.circle") {
+      Button(L10n.tr("前往同步页"), systemImage: "arrow.right.circle") {
         artifactsStore.searchText = artifact.name
         coordinator.select(.sync)
       }
     }
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
-      Button("立即同步", systemImage: "icloud.and.arrow.up") {
+      Button(L10n.tr("立即同步"), systemImage: "icloud.and.arrow.up") {
         syncArtifact(artifact.name)
       }
       .tint(SubStorePalette.swipeControl)
       .disabled(artifactsStore.isSyncing)
 
       if let remoteURL {
-        Button("复制链接", systemImage: "doc.on.doc") {
+        Button(L10n.tr("复制链接"), systemImage: "doc.on.doc") {
           copyURL(
             remoteURL,
-            title: "已复制「\(artifact.displayTitle)」远程直链",
+            title: L10n.tr("已复制「%@」远程直链", artifact.displayTitle),
             channel: "search.artifact.copy"
           )
         }
@@ -941,12 +946,12 @@ struct GlobalSearchView: View {
       }
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-      Button("删除", systemImage: "trash") {
+      Button(L10n.tr("删除"), systemImage: "trash") {
         confirmSheet = .deleteArtifact(artifact)
       }
       .tint(SubStorePalette.swipeDanger)
 
-      Button("编辑", systemImage: "pencil") {
+      Button(L10n.tr("编辑"), systemImage: "pencil") {
         activeSheet = .artifactEditor(.edit(artifact.name))
       }
       .tint(SubStorePalette.swipeControl)
@@ -1038,7 +1043,7 @@ struct GlobalSearchView: View {
         kind: .collection,
         name: collection.name,
         displayTitle: title,
-        subtitle: "组合订阅 · \(collection.subscriptions.count) 条",
+        subtitle: L10n.tr("组合订阅 · %lld 条", Int64(collection.subscriptions.count)),
         iconURL: preferences.showResourceIcons ? collection.icon : nil,
         isIconColor: collection.isIconColor ?? preferences.defaultResourceIconColor,
         iconFit: collection.iconFit ?? preferences.defaultResourceIconFit,
@@ -1056,18 +1061,18 @@ struct GlobalSearchView: View {
         options: preferences.subscriptionDownloadOptions
       )
     else {
-      notifications.show(title: "无法生成订阅链接", kind: .error, channel: "search.sub.copy")
+      notifications.show(title: L10n.tr("无法生成订阅链接"), kind: .error, channel: "search.sub.copy")
       return
     }
-    copyURL(url, title: "已复制「\(name)」通用订阅链接", channel: "search.sub.copy")
+    copyURL(url, title: L10n.tr("已复制「%@」通用订阅链接", name), channel: "search.sub.copy")
   }
 
   private func copyFileLink(_ file: FileDefinition) {
     guard let url = filesStore.downloadURL(name: file.name) else {
-      notifications.show(title: "无法生成下载直链", kind: .error, channel: "search.file.copy")
+      notifications.show(title: L10n.tr("无法生成下载直链"), kind: .error, channel: "search.file.copy")
       return
     }
-    copyURL(url, title: "已复制「\(file.displayTitle)」直链", channel: "search.file.copy")
+    copyURL(url, title: L10n.tr("已复制「%@」直链", file.displayTitle), channel: "search.file.copy")
   }
 
   private func copyURL(_ url: URL, title: String, channel: String) {
@@ -1162,11 +1167,11 @@ struct GlobalSearchView: View {
       syncBus.notifySubscriptionsChanged(source: .subscriptions)
       if mode == .archive, let token {
         notifications.show(
-          title: "已归档「\(displayTitle)」",
+          title: L10n.tr("已归档「%@」", displayTitle),
           kind: .success,
           duration: 4.5,
           channel: "search.sub.archive",
-          actionTitle: "撤销"
+          actionTitle: L10n.tr("撤销")
         ) {
           Task { @MainActor in
             if await subscriptionsStore.restoreArchived(token) {
@@ -1184,11 +1189,11 @@ struct GlobalSearchView: View {
       syncBus.notifyFilesChanged(source: .files)
       if mode == .archive, let token {
         notifications.show(
-          title: "已归档「\(file.displayTitle)」",
+          title: L10n.tr("已归档「%@」", file.displayTitle),
           kind: .success,
           duration: 4.5,
           channel: "search.file.archive",
-          actionTitle: "撤销"
+          actionTitle: L10n.tr("撤销")
         ) {
           Task { @MainActor in
             if await filesStore.restoreArchived(token) {
@@ -1206,11 +1211,11 @@ struct GlobalSearchView: View {
       syncBus.notifySharesChanged(source: .shares)
       if mode == .archive, let token {
         notifications.show(
-          title: "已归档「\(share.displayTitle)」",
+          title: L10n.tr("已归档「%@」", share.displayTitle),
           kind: .success,
           duration: 4.5,
           channel: "search.share.archive",
-          actionTitle: "撤销"
+          actionTitle: L10n.tr("撤销")
         ) {
           Task { @MainActor in
             if await sharesStore.restoreArchived(token) {
@@ -1228,11 +1233,11 @@ struct GlobalSearchView: View {
       syncBus.notifyArtifactsChanged(source: .artifacts)
       if mode == .archive, let token {
         notifications.show(
-          title: "已归档「\(artifact.displayTitle)」",
+          title: L10n.tr("已归档「%@」", artifact.displayTitle),
           kind: .success,
           duration: 4.5,
           channel: "search.artifact.archive",
-          actionTitle: "撤销"
+          actionTitle: L10n.tr("撤销")
         ) {
           Task { @MainActor in
             if await artifactsStore.restoreArchived(token) {

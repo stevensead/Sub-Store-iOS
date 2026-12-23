@@ -255,16 +255,16 @@ final class SubscriptionsStore {
     existingNames: Set<String>
   ) -> String {
     let trimmed = baseName.trimmingCharacters(in: .whitespacesAndNewlines)
-    let stem = trimmed.isEmpty ? "订阅" : trimmed
-    let firstCandidate = "\(stem) 副本"
+    let stem = trimmed.isEmpty ? L10n.tr("订阅") : trimmed
+    let firstCandidate = L10n.tr("%@ 副本", stem)
     if !existingNames.contains(firstCandidate) {
       return firstCandidate
     }
     var index = 2
-    while existingNames.contains("\(stem) 副本 \(index)") {
+    while existingNames.contains(L10n.tr("%@ 副本 %lld", stem, Int64(index))) {
       index += 1
     }
-    return "\(stem) 副本 \(index)"
+    return L10n.tr("%@ 副本 %lld", stem, Int64(index))
   }
 
   func configure(client: any APIClient, baseURL: URL?) {
@@ -334,7 +334,7 @@ final class SubscriptionsStore {
     guard force || loadState == .idle || isFailure else { return }
     let hadLoadedBefore = loadState == .loaded || loadState == .empty || loadState == .refreshing
     guard let baseURL, let subscriptionService, let collectionService else {
-      loadState = .failed("尚未连接后端")
+      loadState = .failed(L10n.tr("尚未连接后端"))
       return
     }
 
@@ -440,9 +440,9 @@ final class SubscriptionsStore {
     if let display = subscription.displayName?.trimmingCharacters(in: .whitespacesAndNewlines),
       !display.isEmpty
     {
-      draft.displayName = "\(display) 副本"
+      draft.displayName = L10n.tr("%@ 副本", display)
     }
-    guard await persist(draft, successMessage: "已克隆订阅「\(cloneName)」") else {
+    guard await persist(draft, successMessage: L10n.tr("已克隆订阅「%@」", cloneName)) else {
       return nil
     }
     return subscriptions.first { $0.name == cloneName }
@@ -459,9 +459,9 @@ final class SubscriptionsStore {
     if let display = collection.displayName?.trimmingCharacters(in: .whitespacesAndNewlines),
       !display.isEmpty
     {
-      draft.displayName = "\(display) 副本"
+      draft.displayName = L10n.tr("%@ 副本", display)
     }
-    guard await persist(draft, successMessage: "已克隆组合「\(cloneName)」") else {
+    guard await persist(draft, successMessage: L10n.tr("已克隆组合「%@」", cloneName)) else {
       return nil
     }
     return collections.first { $0.name == cloneName }
@@ -476,7 +476,7 @@ final class SubscriptionsStore {
     writeState = .submitting
 
     guard let baseURL, let subscriptionService, let collectionService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return nil
     }
     do {
@@ -504,7 +504,7 @@ final class SubscriptionsStore {
         vaporizingKeys.remove(removalKey)
       }
       updateEmptyState()
-      writeState = .succeeded(mode == .archive ? "已移到归档" : "已永久删除")
+      writeState = .succeeded(mode == .archive ? L10n.tr("已移到归档") : L10n.tr("已永久删除"))
       guard mode == .archive else { return nil }
       return ArchivedUndoToken(kind: kind, name: name)
     } catch {
@@ -524,11 +524,11 @@ final class SubscriptionsStore {
 
     writeState = .submitting
     guard let baseURL, let subscriptionService, let collectionService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return 0
     }
 
-    let progressTitle = mode == .archive ? "正在归档订阅…" : "正在永久删除订阅…"
+    let progressTitle = mode == .archive ? L10n.tr("正在归档订阅…") : L10n.tr("正在永久删除订阅…")
     let progressStyle: BatchOperationProgress.Style = mode == .archive ? .primary : .danger
     let clock = ContinuousClock()
     var pendingCollapse: [(key: SelectionKey, readyAt: ContinuousClock.Instant)] = []
@@ -638,11 +638,11 @@ final class SubscriptionsStore {
     isSelectionMode = false
     updateEmptyState()
 
-    let actionLabel = mode == .archive ? "已归档" : "已永久删除"
+    let actionLabel = mode == .archive ? L10n.tr("已归档") : L10n.tr("已永久删除")
     if succeeded == total {
-      writeState = .succeeded("\(actionLabel) \(succeeded) 项订阅")
+      writeState = .succeeded(L10n.tr("%@ %lld 项订阅", actionLabel, Int64(succeeded)))
     } else {
-      writeState = .failed("批量处理完成：成功 \(succeeded) 项，失败 \(total - succeeded) 项")
+      writeState = .failed(L10n.tr("批量处理完成：成功 %lld 项，失败 %lld 项", Int64(succeeded), Int64(total - succeeded)))
     }
     return succeeded
   }
@@ -659,7 +659,7 @@ final class SubscriptionsStore {
   @discardableResult
   func restoreArchived(_ token: ArchivedUndoToken) async -> Bool {
     guard let baseURL, let archiveService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return false
     }
     do {
@@ -671,15 +671,15 @@ final class SubscriptionsStore {
           .sorted(by: { ($0.archivedAt ?? 0) > ($1.archivedAt ?? 0) })
           .first
       else {
-        writeState = .failed("未在归档中找到可恢复的条目")
+        writeState = .failed(L10n.tr("未在归档中找到可恢复的条目"))
         return false
       }
       _ = try await archiveService.restore(id: matched.id, baseURL: baseURL)
       await load(force: true)
-      writeState = .succeeded("已恢复「\(token.name)」")
+      writeState = .succeeded(L10n.tr("已恢复「%@」", token.name))
       return true
     } catch {
-      writeState = .failed("恢复失败：\(error.localizedDescription)")
+      writeState = .failed(L10n.tr("恢复失败：%@", error.localizedDescription))
       return false
     }
   }
@@ -694,7 +694,7 @@ final class SubscriptionsStore {
         baseURL: baseURL
       )
     } catch {
-      writeState = .failed("订阅排序失败：\(error.localizedDescription)")
+      writeState = .failed(L10n.tr("订阅排序失败：%@", error.localizedDescription))
       await load(force: true)
     }
   }
@@ -709,7 +709,7 @@ final class SubscriptionsStore {
         baseURL: baseURL
       )
     } catch {
-      writeState = .failed("组合订阅排序失败：\(error.localizedDescription)")
+      writeState = .failed(L10n.tr("组合订阅排序失败：%@", error.localizedDescription))
       await load(force: true)
     }
   }
@@ -722,7 +722,7 @@ final class SubscriptionsStore {
     options: SubscriptionDownloadOptions = .init()
   ) async -> URL? {
     guard let baseURL, let subscriptionService, let collectionService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return nil
     }
     do {
@@ -813,7 +813,7 @@ final class SubscriptionsStore {
     } else if let value = try? decoder.decode(Collection.self, from: data) {
       drafts.append(SubscriptionDraft(collection: value))
     } else {
-      writeState = .failed("无法识别导入文件，请选择 Sub-Store JSON 定义")
+      writeState = .failed(L10n.tr("无法识别导入文件，请选择 Sub-Store JSON 定义"))
       return 0
     }
 
@@ -826,8 +826,8 @@ final class SubscriptionsStore {
     }
     writeState =
       count == drafts.count
-      ? .succeeded("已导入 \(count) 项")
-      : .failed("已导入 \(count)/\(drafts.count) 项")
+      ? .succeeded(L10n.tr("已导入 %lld 项", Int64(count)))
+      : .failed(L10n.tr("已导入 %lld/%lld 项", Int64(count), Int64(drafts.count)))
     return count
   }
 
@@ -849,7 +849,7 @@ final class SubscriptionsStore {
   ) -> URL? {
     guard let baseURL else {
       if !silentError {
-        writeState = .failed("尚未连接后端")
+        writeState = .failed(L10n.tr("尚未连接后端"))
       }
       return nil
     }
@@ -879,7 +879,7 @@ final class SubscriptionsStore {
     if case .available = state {
       flowFetchedAt[name] = nowProvider()
     }
-    writeState = .succeeded("流量信息已刷新")
+    writeState = .succeeded(L10n.tr("流量信息已刷新"))
   }
 
   func refreshAllFlows() {
@@ -887,7 +887,7 @@ final class SubscriptionsStore {
       subscriptions.filter(\.supportsRemoteFlowQuery).map(\.name),
       force: true
     )
-    writeState = .succeeded("正在刷新全部流量信息")
+    writeState = .succeeded(L10n.tr("正在刷新全部流量信息"))
   }
 
   /// 检查某条订阅的流量缓存是否在 TTL 内依然有效。
@@ -964,16 +964,16 @@ final class SubscriptionsStore {
 
   private func persist(
     _ draft: SubscriptionDraft,
-    successMessage: String = "保存成功"
+    successMessage: String = L10n.tr("保存成功")
   ) async -> Bool {
     guard validationIssue(for: draft) == nil else {
-      writeState = .failed("订阅数据校验失败")
+      writeState = .failed(L10n.tr("订阅数据校验失败"))
       return false
     }
     writeState = .submitting
 
     guard let baseURL, let subscriptionService, let collectionService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return false
     }
 
@@ -1177,7 +1177,7 @@ extension SubscriptionsStore: ResourceTagManageable {
       return ResourceTagBindableResource(
         id: Self.collectionTagResourceID(col.name),
         title: title,
-        subtitle: "组合订阅",
+        subtitle: L10n.tr("组合订阅"),
         systemImage: "atom",
         tags: col.tag ?? [],
         linkedSubscriptionTags: col.subscriptionTags ?? []
@@ -1211,17 +1211,17 @@ extension SubscriptionsStore: ResourceTagManageable {
       return ResourceTagMutationResult(
         succeededCount: 0,
         failedCount: 1,
-        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+        message: L10n.tr("标签名称不能为空、不能包含逗号且最多 %lld 个字符", Int64(ResourceTags.maxLength))
       )
     }
     tagPreferences.addCustomTag(tag, for: .subscriptions, contextID: tagContextID)
     guard !resourceIDs.isEmpty else {
-      let message = "已创建标签「\(tag)」"
+      let message = L10n.tr("已创建标签「%@」", tag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
     guard let baseURL, let subscriptionService, let collectionService else {
-      let message = "尚未连接后端，已仅在本地创建标签「\(tag)」"
+      let message = L10n.tr("尚未连接后端，已仅在本地创建标签「%@」", tag)
       writeState = .failed(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: resourceIDs.count, message: message)
     }
@@ -1263,10 +1263,10 @@ extension SubscriptionsStore: ResourceTagManageable {
 
     let message: String
     if failed == 0 {
-      message = succeeded > 0 ? "已创建标签「\(tag)」并关联 \(succeeded) 条订阅" : "已创建标签「\(tag)」"
+      message = succeeded > 0 ? L10n.tr("已创建标签「%@」并关联 %lld 条订阅", tag, Int64(succeeded)) : L10n.tr("已创建标签「%@」", tag)
       writeState = .succeeded(message)
     } else {
-      message = "标签「\(tag)」已创建：成功关联 \(succeeded) 条，失败 \(failed) 条"
+      message = L10n.tr("标签「%@」已创建：成功关联 %lld 条，失败 %lld 条", tag, Int64(succeeded), Int64(failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
@@ -1277,11 +1277,11 @@ extension SubscriptionsStore: ResourceTagManageable {
       return ResourceTagMutationResult(
         succeededCount: 0,
         failedCount: 1,
-        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+        message: L10n.tr("标签名称不能为空、不能包含逗号且最多 %lld 个字符", Int64(ResourceTags.maxLength))
       )
     }
     guard oldTag != newTag else {
-      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: "标签名称未变化")
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: L10n.tr("标签名称未变化"))
     }
 
     let affectedSubIndices = subscriptions.indices.filter {
@@ -1297,13 +1297,13 @@ extension SubscriptionsStore: ResourceTagManageable {
       if listFilter == .tag(oldTag) {
         listFilter = .tag(newTag)
       }
-      let message = "已将标签重命名为「\(newTag)」"
+      let message = L10n.tr("已将标签重命名为「%@」", newTag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
 
     guard let baseURL, let subscriptionService, let collectionService else {
-      let message = "尚未连接后端"
+      let message = L10n.tr("尚未连接后端")
       writeState = .failed(message)
       return ResourceTagMutationResult(
         succeededCount: 0,
@@ -1354,10 +1354,10 @@ extension SubscriptionsStore: ResourceTagManageable {
       if listFilter == .tag(oldTag) {
         listFilter = .tag(newTag)
       }
-      message = "已将「\(oldTag)」更新为「\(newTag)」（影响 \(succeeded) 条）"
+      message = L10n.tr("已将「%@」更新为「%@」（影响 %lld 条）", oldTag, newTag, Int64(succeeded))
       writeState = .succeeded(message)
     } else {
-      message = "重命名部分失败：成功 \(succeeded) 条，失败 \(failed) 条"
+      message = L10n.tr("重命名部分失败：成功 %lld 条，失败 %lld 条", Int64(succeeded), Int64(failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
@@ -1377,13 +1377,13 @@ extension SubscriptionsStore: ResourceTagManageable {
       if listFilter == .tag(tag) {
         listFilter = .all
       }
-      let message = "已删除标签「\(tag)」"
+      let message = L10n.tr("已删除标签「%@」", tag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
 
     guard let baseURL, let subscriptionService, let collectionService else {
-      let message = "尚未连接后端"
+      let message = L10n.tr("尚未连接后端")
       writeState = .failed(message)
       return ResourceTagMutationResult(
         succeededCount: 0,
@@ -1434,10 +1434,10 @@ extension SubscriptionsStore: ResourceTagManageable {
       if listFilter == .tag(tag) {
         listFilter = .all
       }
-      message = "已删除标签「\(tag)」（已从 \(succeeded) 条订阅移除）"
+      message = L10n.tr("已删除标签「%@」（已从 %lld 条订阅移除）", tag, Int64(succeeded))
       writeState = .succeeded(message)
     } else {
-      message = "删除标签部分失败：成功 \(succeeded) 条，失败 \(failed) 条"
+      message = L10n.tr("删除标签部分失败：成功 %lld 条，失败 %lld 条", Int64(succeeded), Int64(failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
@@ -1448,7 +1448,7 @@ extension SubscriptionsStore: ResourceTagManageable {
     assignedResourceIDs: Set<String>
   ) async -> ResourceTagMutationResult {
     guard let baseURL, let subscriptionService, let collectionService else {
-      let message = "尚未连接后端"
+      let message = L10n.tr("尚未连接后端")
       writeState = .failed(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 1, message: message)
     }
@@ -1502,10 +1502,10 @@ extension SubscriptionsStore: ResourceTagManageable {
 
     let message: String
     if failed == 0 {
-      message = succeeded > 0 ? "已更新「\(tag)」的关联条目（变更 \(succeeded) 条）" : "关联条目未变化"
+      message = succeeded > 0 ? L10n.tr("已更新「%@」的关联条目（变更 %lld 条）", tag, Int64(succeeded)) : L10n.tr("关联条目未变化")
       writeState = .succeeded(message)
     } else {
-      message = "更新关联部分失败：成功 \(succeeded) 条，失败 \(failed) 条"
+      message = L10n.tr("更新关联部分失败：成功 %lld 条，失败 %lld 条", Int64(succeeded), Int64(failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
@@ -1516,6 +1516,6 @@ enum SubscriptionStoreError: LocalizedError {
   case missingConnection
 
   var errorDescription: String? {
-    "尚未连接后端"
+    L10n.tr("尚未连接后端")
   }
 }

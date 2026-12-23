@@ -56,22 +56,22 @@ struct ResourceSourcePickerSheet: View {
       Group {
         if groups.isEmpty {
           ContentUnavailableView(
-            "没有可用来源",
+            L10n.tr("没有可用来源"),
             systemImage: "tray",
-            description: Text("请先创建订阅、组合订阅或文件。")
+            description: Text(L10n.tr("请先创建订阅、组合订阅或文件。"))
           )
         } else {
           sourceList
         }
       }
-      .navigationTitle("选择来源")
+      .navigationTitle(L10n.tr("选择来源"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("取消") { dismiss() }
+          Button(L10n.tr("取消")) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("应用") {
+          Button(L10n.tr("应用")) {
             onApply(selection)
             dismiss()
           }
@@ -87,7 +87,7 @@ struct ResourceSourcePickerSheet: View {
 
   private var sourceList: some View {
     List {
-      Section("来源类型") {
+      Section(L10n.tr("来源类型")) {
         ScrollView(.horizontal) {
           SubStoreGlassContainer(spacing: DesignToken.Spacing.small) {
             HStack(spacing: DesignToken.Spacing.small) {
@@ -101,12 +101,12 @@ struct ResourceSourcePickerSheet: View {
         .scrollIndicators(.hidden)
       }
 
-      Section(selectedGroup?.title ?? "具体来源") {
+      Section(selectedGroup?.title ?? L10n.tr("具体来源")) {
         if selectedGroup?.items.isEmpty != false {
           ContentUnavailableView(
-            "该类型暂无来源",
+            L10n.tr("该类型暂无来源"),
             systemImage: selectedGroup?.systemImage ?? "tray",
-            description: Text("请先创建对应资源，或选择其他来源类型。")
+            description: Text(L10n.tr("请先创建对应资源，或选择其他来源类型。"))
           )
         } else {
           ForEach(selectedGroup?.items ?? []) { item in
@@ -128,7 +128,7 @@ struct ResourceSourcePickerSheet: View {
                   .foregroundStyle(.primary)
                 Spacer()
                 if !item.isAvailable {
-                  Text("已失效")
+                  Text(L10n.tr("已失效"))
                     .font(.caption)
                     .foregroundStyle(.orange)
                 }

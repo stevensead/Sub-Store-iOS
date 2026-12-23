@@ -127,10 +127,10 @@ extension SheetHeader where Trail == SheetCloseButton {
     }
   }
 
-  init(_ key: LocalizedStringKey, note: LocalizedStringKey? = nil, noteLines: Int = 1) {
+  init(_ title: String, note: String? = nil, noteLines: Int = 1) {
     self.init(
-      title: Text(key),
-      note: note.map { Text($0) },
+      title: Text(verbatim: title),
+      note: note.map { Text(verbatim: $0) },
       noteLines: noteLines
     ) {
       SheetCloseButton()
@@ -155,7 +155,7 @@ struct SheetCloseButton: View {
     }
     .buttonStyle(.plain)
     .padding(-6)
-    .accessibilityLabel("关闭")
+    .accessibilityLabel(L10n.tr("关闭"))
   }
 }
 
@@ -285,6 +285,7 @@ private struct SubStoreSheetPresentationModifier: ViewModifier {
   func body(content: Content) -> some View {
     let base = content
       .environment(\.subStoreInModalSheet, true)
+      .environment(\.locale, preferences?.effectiveLocale ?? AppLocalization.currentLocale)
       .presentationDragIndicator(.visible)
       .presentationCornerRadius(SubStoreMetrics.Radius.adaptiveSheet)
 

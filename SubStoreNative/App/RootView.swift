@@ -76,13 +76,13 @@ struct RootView: View {
       }
     }
     .alert(
-      "无法打开链接",
+      L10n.tr("无法打开链接"),
       isPresented: Binding(
         get: { coordinator.errorMessage != nil },
         set: { if !$0 { coordinator.dismissError() } }
       )
     ) {
-      Button("好") { coordinator.dismissError() }
+      Button(L10n.tr("好")) { coordinator.dismissError() }
     } message: {
       Text(coordinator.errorMessage ?? "")
     }
@@ -91,7 +91,7 @@ struct RootView: View {
         BackendManagementView(presentedInSheet: true)
           .toolbar {
             ToolbarItem(placement: .cancellationAction) {
-              Button("完成") {
+              Button(L10n.tr("完成")) {
                 backendMenu.showsBackendManagement = false
               }
             }

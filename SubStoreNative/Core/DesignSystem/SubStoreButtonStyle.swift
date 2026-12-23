@@ -385,7 +385,7 @@ struct GlassCircleButton<Label: View>: View {
 extension GlassCircleButton where Label == AnyView {
   init(
     systemImage: String,
-    accessibilityLabel: LocalizedStringKey,
+    accessibilityLabel: String,
     prominent: Bool = false,
     action: @escaping () -> Void
   ) {
@@ -393,7 +393,7 @@ extension GlassCircleButton where Label == AnyView {
       AnyView(
         Image(systemName: systemImage)
           .font(SubStoreTypography.icon(19, .medium))
-          .accessibilityLabel(Text(accessibilityLabel))
+          .accessibilityLabel(Text(verbatim: accessibilityLabel))
       )
     }
   }

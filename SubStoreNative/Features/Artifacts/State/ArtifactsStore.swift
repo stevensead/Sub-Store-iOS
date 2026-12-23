@@ -265,7 +265,7 @@ final class ArtifactsStore {
       let collectionService,
       let fileService
     else {
-      loadState = .failed("尚未连接后端")
+      loadState = .failed(L10n.tr("尚未连接后端"))
       return
     }
     if !silent && !hadLoadedBefore && artifacts.isEmpty {
@@ -316,12 +316,12 @@ final class ArtifactsStore {
 
   func save(_ draft: ArtifactDraft) async -> Bool {
     guard draft.isValid, isUnique(draft) else {
-      writeState = .failed("名称只能包含字母、数字、点、下划线和连字符，且来源不能留空")
+      writeState = .failed(L10n.tr("名称只能包含字母、数字、点、下划线和连字符，且来源不能留空"))
       return false
     }
     writeState = .submitting
     guard let baseURL, let artifactService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return false
     }
     do {
@@ -330,7 +330,7 @@ final class ArtifactsStore {
         ? try await artifactService.create(draft, baseURL: baseURL)
         : try await artifactService.update(draft, baseURL: baseURL)
       replace(originalName: draft.originalName, with: result)
-      writeState = .succeeded("Artifact 已保存")
+      writeState = .succeeded(L10n.tr("Artifact 已保存"))
       updateEmptyState()
       return true
     } catch {
@@ -356,7 +356,7 @@ final class ArtifactsStore {
   func delete(name: String, mode: DeleteMode) async -> ArchivedUndoToken? {
     writeState = .submitting
     guard let baseURL, let artifactService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return nil
     }
     do {
@@ -398,11 +398,11 @@ final class ArtifactsStore {
 
     writeState = .submitting
     guard let baseURL, let artifactService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return 0
     }
 
-    let progressTitle = mode == .archive ? "正在归档同步产物…" : "正在永久删除同步产物…"
+    let progressTitle = mode == .archive ? L10n.tr("正在归档同步产物…") : L10n.tr("正在永久删除同步产物…")
     let progressStyle: BatchOperationProgress.Style = mode == .archive ? .primary : .danger
     let clock = ContinuousClock()
     var pendingCollapse: [(name: String, readyAt: ContinuousClock.Instant)] = []
@@ -478,15 +478,15 @@ final class ArtifactsStore {
     isSelectionMode = false
     updateEmptyState()
 
-    let actionLabel = mode == .archive ? "已归档" : "已永久删除"
+    let actionLabel = mode == .archive ? L10n.tr("已归档") : L10n.tr("已永久删除")
     if succeeded == selected.count {
       if remoteFailedCount > 0 {
-        writeState = .succeeded("\(actionLabel) \(succeeded) 项同步产物（其中 \(remoteFailedCount) 项远端文件清理失败）")
+        writeState = .succeeded(L10n.tr("%@ %lld 项同步产物（其中 %lld 项远端文件清理失败）", actionLabel, Int64(succeeded), Int64(remoteFailedCount)))
       } else {
-        writeState = .succeeded("\(actionLabel) \(succeeded) 项同步产物")
+        writeState = .succeeded(L10n.tr("%@ %lld 项同步产物", actionLabel, Int64(succeeded)))
       }
     } else {
-      writeState = .failed("批量处理完成：成功 \(succeeded) 项，失败 \(selected.count - succeeded) 项")
+      writeState = .failed(L10n.tr("批量处理完成：成功 %lld 项，失败 %lld 项", Int64(succeeded), Int64(selected.count - succeeded)))
     }
     return succeeded
   }
@@ -500,17 +500,17 @@ final class ArtifactsStore {
   @discardableResult
   func restoreArchived(_ token: ArchivedUndoToken) async -> Bool {
     guard let baseURL, let archiveService, let archiveID = token.archiveID else {
-      writeState = .failed("未找到对应归档条目，请前往归档回收站手动恢复")
+      writeState = .failed(L10n.tr("未找到对应归档条目，请前往归档回收站手动恢复"))
       return false
     }
     writeState = .submitting
     do {
       _ = try await archiveService.restore(id: archiveID, baseURL: baseURL)
       await load(force: true)
-      writeState = .succeeded("已恢复「\(token.name)」")
+      writeState = .succeeded(L10n.tr("已恢复「%@」", token.name))
       return true
     } catch {
-      writeState = .failed("恢复归档失败：\(error.localizedDescription)")
+      writeState = .failed(L10n.tr("恢复归档失败：%@", error.localizedDescription))
       return false
     }
   }
@@ -525,7 +525,7 @@ final class ArtifactsStore {
         baseURL: baseURL
       )
     } catch {
-      writeState = .failed("Artifact 排序失败：\(error.localizedDescription)")
+      writeState = .failed(L10n.tr("Artifact 排序失败：%@", error.localizedDescription))
       await load(force: true)
     }
   }
@@ -573,13 +573,13 @@ final class ArtifactsStore {
   func restore() async {
     writeState = .submitting
     guard let baseURL, let artifactService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return
     }
     do {
       try await artifactService.restore(baseURL: baseURL)
       await load(force: true)
-      writeState = .succeeded("已从 Gist 恢复 Artifact")
+      writeState = .succeeded(L10n.tr("已从 Gist 恢复 Artifact"))
     } catch {
       writeState = .failed(error.localizedDescription)
     }
@@ -623,20 +623,24 @@ final class ArtifactsStore {
     _ remote: ArtifactRemoteDeletion,
     mode: DeleteMode
   ) -> WriteState {
-    let localMessage = mode == .archive ? "已移到归档" : "已永久删除"
+    let localMessage = mode == .archive ? L10n.tr("已移到归档") : L10n.tr("已永久删除")
     switch remote.status {
     case .failed:
       return .failed(
-        "\(localMessage)，但远程文件清理失败：\(remote.message ?? "请检查后端日志")"
+        L10n.tr(
+          "%@，但远程文件清理失败：%@",
+          localMessage,
+          remote.message ?? L10n.tr("请检查后端日志")
+        )
       )
     case .placeholderRetained:
-      return .succeeded("\(localMessage)，Gist 已保留占位文件")
+      return .succeeded(L10n.tr("%@，Gist 已保留占位文件", localMessage))
     case .deleted:
-      return .succeeded("\(localMessage)，远程文件已清理")
+      return .succeeded(L10n.tr("%@，远程文件已清理", localMessage))
     case .notAttempted:
-      return .succeeded("\(localMessage)，无需清理远程文件")
+      return .succeeded(L10n.tr("%@，无需清理远程文件", localMessage))
     case .unknown(let status):
-      return .succeeded("\(localMessage)，远程状态：\(status)")
+      return .succeeded(L10n.tr("%@，远程状态：%@", localMessage, status))
     }
   }
 }
@@ -680,17 +684,17 @@ extension ArtifactsStore: ResourceTagManageable {
       return ResourceTagMutationResult(
         succeededCount: 0,
         failedCount: 1,
-        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+        message: L10n.tr("标签名称不能为空、不能包含逗号且最多 %lld 个字符", Int64(ResourceTags.maxLength))
       )
     }
     tagPreferences.addCustomTag(tag, for: .artifacts, contextID: tagContextID)
     guard !resourceIDs.isEmpty else {
-      let message = "已创建标签「\(tag)」"
+      let message = L10n.tr("已创建标签「%@」", tag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
     guard let baseURL, let artifactService else {
-      let message = "尚未连接后端，已仅在本地创建标签「\(tag)」"
+      let message = L10n.tr("尚未连接后端，已仅在本地创建标签「%@」", tag)
       writeState = .failed(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: resourceIDs.count, message: message)
     }
@@ -716,10 +720,10 @@ extension ArtifactsStore: ResourceTagManageable {
 
     let message: String
     if failed == 0 {
-      message = succeeded > 0 ? "已创建标签「\(tag)」并关联 \(succeeded) 项产物" : "已创建标签「\(tag)」"
+      message = succeeded > 0 ? L10n.tr("已创建标签「%@」并关联 %lld 项产物", tag, Int64(succeeded)) : L10n.tr("已创建标签「%@」", tag)
       writeState = .succeeded(message)
     } else {
-      message = "标签「\(tag)」已创建：成功关联 \(succeeded) 项，失败 \(failed) 项"
+      message = L10n.tr("标签「%@」已创建：成功关联 %lld 项，失败 %lld 项", tag, Int64(succeeded), Int64(failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
@@ -730,11 +734,11 @@ extension ArtifactsStore: ResourceTagManageable {
       return ResourceTagMutationResult(
         succeededCount: 0,
         failedCount: 1,
-        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+        message: L10n.tr("标签名称不能为空、不能包含逗号且最多 %lld 个字符", Int64(ResourceTags.maxLength))
       )
     }
     guard oldTag != newTag else {
-      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: "标签名称未变化")
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: L10n.tr("标签名称未变化"))
     }
 
     let affectedIndices = artifacts.indices.filter { (artifacts[$0].tag ?? []).contains(oldTag) }
@@ -743,13 +747,13 @@ extension ArtifactsStore: ResourceTagManageable {
       if listFilter == .tag(oldTag) {
         listFilter = .tag(newTag)
       }
-      let message = "已将标签重命名为「\(newTag)」"
+      let message = L10n.tr("已将标签重命名为「%@」", newTag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
 
     guard let baseURL, let artifactService else {
-      let message = "尚未连接后端"
+      let message = L10n.tr("尚未连接后端")
       writeState = .failed(message)
       return ResourceTagMutationResult(
         succeededCount: 0,
@@ -781,10 +785,10 @@ extension ArtifactsStore: ResourceTagManageable {
       if listFilter == .tag(oldTag) {
         listFilter = .tag(newTag)
       }
-      message = "已将「\(oldTag)」更新为「\(newTag)」（影响 \(succeeded) 项产物）"
+      message = L10n.tr("已将「%@」更新为「%@」（影响 %lld 项产物）", oldTag, newTag, Int64(succeeded))
       writeState = .succeeded(message)
     } else {
-      message = "重命名部分失败：成功 \(succeeded) 项，失败 \(failed) 项"
+      message = L10n.tr("重命名部分失败：成功 %lld 项，失败 %lld 项", Int64(succeeded), Int64(failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
@@ -797,13 +801,13 @@ extension ArtifactsStore: ResourceTagManageable {
       if listFilter == .tag(tag) {
         listFilter = .all
       }
-      let message = "已删除标签「\(tag)」"
+      let message = L10n.tr("已删除标签「%@」", tag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
 
     guard let baseURL, let artifactService else {
-      let message = "尚未连接后端"
+      let message = L10n.tr("尚未连接后端")
       writeState = .failed(message)
       return ResourceTagMutationResult(
         succeededCount: 0,
@@ -835,10 +839,10 @@ extension ArtifactsStore: ResourceTagManageable {
       if listFilter == .tag(tag) {
         listFilter = .all
       }
-      message = "已删除标签「\(tag)」（已从 \(succeeded) 项产物移除）"
+      message = L10n.tr("已删除标签「%@」（已从 %lld 项产物移除）", tag, Int64(succeeded))
       writeState = .succeeded(message)
     } else {
-      message = "删除标签部分失败：成功 \(succeeded) 项，失败 \(failed) 项"
+      message = L10n.tr("删除标签部分失败：成功 %lld 项，失败 %lld 项", Int64(succeeded), Int64(failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
@@ -849,7 +853,7 @@ extension ArtifactsStore: ResourceTagManageable {
     assignedResourceIDs: Set<String>
   ) async -> ResourceTagMutationResult {
     guard let baseURL, let artifactService else {
-      let message = "尚未连接后端"
+      let message = L10n.tr("尚未连接后端")
       writeState = .failed(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 1, message: message)
     }
@@ -882,10 +886,10 @@ extension ArtifactsStore: ResourceTagManageable {
 
     let message: String
     if failed == 0 {
-      message = succeeded > 0 ? "已更新「\(tag)」的关联产物（变更 \(succeeded) 项）" : "关联产物未变化"
+      message = succeeded > 0 ? L10n.tr("已更新「%@」的关联产物（变更 %lld 项）", tag, Int64(succeeded)) : L10n.tr("关联产物未变化")
       writeState = .succeeded(message)
     } else {
-      message = "更新关联部分失败：成功 \(succeeded) 项，失败 \(failed) 项"
+      message = L10n.tr("更新关联部分失败：成功 %lld 项，失败 %lld 项", Int64(succeeded), Int64(failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)

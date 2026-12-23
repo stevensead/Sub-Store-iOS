@@ -15,7 +15,7 @@ struct ShareQRCodeSheet: View {
     FittedSheet(desk: true) {
       SheetHeader(
         title: Text(verbatim: title),
-        note: Text("扫码或在客户端粘贴公开分享链接")
+        note: Text(L10n.tr("扫码或在客户端粘贴公开分享链接"))
       )
     } content: {
       VStack(spacing: 14) {
@@ -23,7 +23,7 @@ struct ShareQRCodeSheet: View {
           QRCodeImage(
             value: url.absoluteString,
             maximumDimension: 240,
-            accessibilityLabel: "分享二维码"
+            accessibilityLabel: L10n.tr("分享二维码")
           )
 
           VStack(spacing: 8) {
@@ -40,7 +40,7 @@ struct ShareQRCodeSheet: View {
               }
             } label: {
               Label(
-                revealsFullURL ? "隐藏 Token 脱敏显示" : "显示完整分享链接",
+                revealsFullURL ? L10n.tr("隐藏 Token 脱敏显示") : L10n.tr("显示完整分享链接"),
                 systemImage: revealsFullURL ? "eye.slash" : "eye"
               )
             }
@@ -56,17 +56,17 @@ struct ShareQRCodeSheet: View {
             UIPasteboard.general.string = url.absoluteString
             copyFeedbackTrigger += 1
             notifications.show(
-              title: "分享链接已复制",
+              title: L10n.tr("分享链接已复制"),
               kind: .success,
               channel: "shares.qrcode.copy"
             )
           } label: {
-            Label("复制链接", systemImage: "doc.on.doc")
+            Label(L10n.tr("复制链接"), systemImage: "doc.on.doc")
           }
           .buttonStyle(.secondary(.large, fill: true))
 
           ShareLink(item: url, subject: Text(title)) {
-            Label("系统分享", systemImage: "square.and.arrow.up")
+            Label(L10n.tr("系统分享"), systemImage: "square.and.arrow.up")
           }
           .buttonStyle(.primary(.large, fill: true))
         }

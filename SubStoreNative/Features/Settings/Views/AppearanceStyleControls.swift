@@ -3,7 +3,7 @@ import SwiftUI
 // MARK: - 自包含卡片与脚注容器（原生 Liquid Glass 完整无裁切 + 永不与脚注重叠）
 
 struct AppearanceGlassSectionCard<Content: View>: View {
-  let footnote: LocalizedStringKey
+  let footnote: String
   @ViewBuilder var content: Content
 
   var body: some View {
@@ -16,7 +16,7 @@ struct AppearanceGlassSectionCard<Content: View>: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .subStoreCardMaterial(in: shape, solidFill: SubStorePalette.card, allowsNativeGlass: true)
 
-      Text(footnote)
+      Text(verbatim: footnote)
         .font(SubStoreTypography.footnote)
         .foregroundStyle(SubStorePalette.ink3)
         .lineSpacing(2)
@@ -149,11 +149,11 @@ struct BackdropAndMaterialBlock: View {
       // 1. 画布背景 3 选 1（纯色默认 / 静谧渐变 / 缓流渐变）
       VStack(alignment: .leading, spacing: 8) {
         HStack {
-          Text("画布背景")
+          Text(L10n.tr("画布背景"))
             .font(SubStoreTypography.scaled(12.5, .semibold, relativeTo: .caption))
             .foregroundStyle(SubStorePalette.ink2)
           Spacer()
-          Text("后台与低电量时自动暂停流动")
+          Text(L10n.tr("后台与低电量时自动暂停流动"))
             .font(SubStoreTypography.scaled(11, .regular, relativeTo: .caption2))
             .foregroundStyle(SubStorePalette.ink3)
         }
@@ -176,11 +176,11 @@ struct BackdropAndMaterialBlock: View {
       // 2. 卡片材质 3 选 1（纯色实底 / 轻度磨砂 / 液态玻璃）
       VStack(alignment: .leading, spacing: 8) {
         HStack {
-          Text("卡片材质")
+          Text(L10n.tr("卡片材质"))
             .font(SubStoreTypography.scaled(12.5, .semibold, relativeTo: .caption))
             .foregroundStyle(SubStorePalette.ink2)
           Spacer()
-          Text("全站列表与设置卡片即时生效")
+          Text(L10n.tr("全站列表与设置卡片即时生效"))
             .font(SubStoreTypography.scaled(11, .regular, relativeTo: .caption2))
             .foregroundStyle(SubStorePalette.ink3)
         }
@@ -274,7 +274,7 @@ struct BackdropAndMaterialBlock: View {
 
     return VStack(alignment: .leading, spacing: 6) {
       HStack {
-        Text("流动速度")
+        Text(L10n.tr("流动速度"))
           .font(SubStoreTypography.scaled(12.5, .medium, relativeTo: .caption))
           .foregroundStyle(SubStorePalette.ink)
         Spacer()
@@ -296,7 +296,7 @@ struct BackdropAndMaterialBlock: View {
       }
 
       HStack(spacing: 8) {
-        Text("慢")
+        Text(L10n.tr("慢"))
           .font(SubStoreTypography.scaled(11, .regular, relativeTo: .caption2))
           .foregroundStyle(SubStorePalette.ink3)
         Slider(
@@ -305,8 +305,8 @@ struct BackdropAndMaterialBlock: View {
           step: 0.1
         )
         .tint(accentColor)
-        .accessibilityLabel("流动速度")
-        Text("快")
+        .accessibilityLabel(L10n.tr("流动速度"))
+        Text(L10n.tr("快"))
           .font(SubStoreTypography.scaled(11, .regular, relativeTo: .caption2))
           .foregroundStyle(SubStorePalette.ink3)
       }
@@ -420,7 +420,7 @@ struct AppIconSettingsEntryRow: View {
           }
 
         VStack(alignment: .leading, spacing: 1.5) {
-          Text("应用图标")
+          Text(L10n.tr("应用图标"))
             .font(SubStoreTypography.body)
             .foregroundStyle(SubStorePalette.ink)
           Text(verbatim: preferences.selectedAppIcon.title)
@@ -430,7 +430,7 @@ struct AppIconSettingsEntryRow: View {
 
         Spacer(minLength: 4)
 
-        Text("12 款")
+        Text(L10n.tr("12 款"))
           .font(SubStoreTypography.formValue)
           .foregroundStyle(SubStorePalette.ink3)
       }

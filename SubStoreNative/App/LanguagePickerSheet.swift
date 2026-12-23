@@ -47,7 +47,7 @@ struct LanguagePickerButton: View {
       case .settingsRow:
         FormChevronRow {
           HStack {
-            Label("应用语言", systemImage: "globe")
+            Label(L10n.tr("应用语言"), systemImage: "globe")
               .foregroundStyle(SubStorePalette.ink)
             Spacer()
             languageTitle
@@ -58,7 +58,7 @@ struct LanguagePickerButton: View {
       }
     }
     .buttonStyle(.plain)
-    .accessibilityLabel("选择语言")
+    .accessibilityLabel(L10n.tr("选择语言"))
     .accessibilityValue(preferences.language.title)
     .accessibilityIdentifier("语言切换")
     .sheet(isPresented: $isPresented) {
@@ -68,11 +68,7 @@ struct LanguagePickerButton: View {
 
   @ViewBuilder
   private var languageTitle: some View {
-    if preferences.language == .system {
-      Text("跟随系统")
-    } else {
-      Text(verbatim: preferences.language.title)
-    }
+    Text(verbatim: preferences.language.title)
   }
 }
 
@@ -97,16 +93,10 @@ struct LanguagePickerSheet: View {
                 )
 
                 VStack(alignment: .leading, spacing: 2) {
-                  if language == .system {
-                    Text("跟随系统")
-                      .font(SubStoreTypography.body.weight(.medium))
-                      .foregroundStyle(SubStorePalette.ink)
-                  } else {
-                    Text(verbatim: language.title)
-                      .font(SubStoreTypography.body.weight(.medium))
-                      .foregroundStyle(SubStorePalette.ink)
-                  }
-                  Text(verbatim: language.localeIdentifier ?? Locale.autoupdatingCurrent.identifier)
+                  Text(verbatim: language.title)
+                    .font(SubStoreTypography.body.weight(.medium))
+                    .foregroundStyle(SubStorePalette.ink)
+                  Text(verbatim: language.resolvedLanguageCode())
                     .font(SubStoreTypography.facts)
                     .foregroundStyle(SubStorePalette.ink3)
                 }
@@ -127,16 +117,16 @@ struct LanguagePickerSheet: View {
         }
       }
       .deskForm()
-      .navigationTitle("选择语言")
+      .navigationTitle(L10n.tr("选择语言"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .confirmationAction) {
-          Button("完成") { dismiss() }
+          Button(L10n.tr("完成")) { dismiss() }
             .fontWeight(.semibold)
         }
       }
     }
-    .environment(\.locale, preferences.language.locale)
+    .environment(\.locale, preferences.effectiveLocale)
     .presentationDetents([.medium])
     .subStoreSheet(desk: true)
   }

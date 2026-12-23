@@ -56,7 +56,7 @@ struct FilePreviewView: View {
         .padding(.top, 10)
 
         HStack(spacing: 8) {
-          SubStoreSearchField("搜索预览内容", text: $searchText, desk: true)
+          SubStoreSearchField(L10n.tr("搜索预览内容"), text: $searchText, desk: true)
             .accessibilityIdentifier("文件预览搜索")
 
           Menu {
@@ -72,7 +72,7 @@ struct FilePreviewView: View {
               }
             }
           } label: {
-            Text(verbatim: selectedLanguage == .auto ? "自动" : selectedLanguage.title)
+            Text(verbatim: selectedLanguage == .auto ? L10n.tr("自动") : selectedLanguage.title)
               .font(SubStoreTypography.pill)
               .foregroundStyle(SubStorePalette.ink2)
               .padding(.horizontal, 10)
@@ -84,7 +84,7 @@ struct FilePreviewView: View {
                 interactive: true
               )
           }
-          .accessibilityLabel("切换代码高亮语言")
+          .accessibilityLabel(L10n.tr("切换代码高亮语言"))
           .accessibilityIdentifier("文件预览语言选择")
 
           Button {
@@ -102,7 +102,7 @@ struct FilePreviewView: View {
               )
           }
           .buttonStyle(.plain)
-          .accessibilityLabel(wrapsLines ? "切换为横向滚动" : "切换为自动换行")
+          .accessibilityLabel(wrapsLines ? L10n.tr("切换为横向滚动") : L10n.tr("切换为自动换行"))
         }
         .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
         .padding(.vertical, 10)
@@ -111,10 +111,10 @@ struct FilePreviewView: View {
           ScrollView {
             EmptyStateCard(
               systemImage: "exclamationmark.triangle.fill",
-              title: "预览返回失败",
+              title: L10n.tr("预览返回失败"),
               message: "\(failureDetail)",
               tone: .bad,
-              actionTitle: onRefresh != nil ? "重新拉取预览" : nil,
+              actionTitle: onRefresh != nil ? L10n.tr("重新拉取预览") : nil,
               actionSystemImage: "arrow.clockwise"
             ) {
               Task { await refresh() }
@@ -134,18 +134,18 @@ struct FilePreviewView: View {
         }
       }
       .deskGround()
-      .navigationTitle("文件预览 · \(selectedLanguage.title)")
+      .navigationTitle(L10n.tr("文件预览 · %@", selectedLanguage.title))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("关闭", systemImage: "xmark") { dismiss() }
+          Button(L10n.tr("关闭"), systemImage: "xmark") { dismiss() }
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
-          Button("复制全文", systemImage: "doc.on.doc") {
+          Button(L10n.tr("复制全文"), systemImage: "doc.on.doc") {
             UIPasteboard.general.string = displayedContent
             copyFeedbackTrigger += 1
             notifications.show(
-              title: "预览内容已复制",
+              title: L10n.tr("预览内容已复制"),
               kind: .success,
               channel: "files.preview.copy"
             )
@@ -153,7 +153,7 @@ struct FilePreviewView: View {
           .disabled(failureDetail != nil)
 
           ShareLink(item: displayedContent) {
-            Label("分享", systemImage: "square.and.arrow.up")
+            Label(L10n.tr("分享"), systemImage: "square.and.arrow.up")
           }
           .disabled(failureDetail != nil)
 
@@ -165,20 +165,20 @@ struct FilePreviewView: View {
                 ProgressView()
                   .controlSize(.small)
               } else {
-                Label("刷新预览", systemImage: "arrow.clockwise")
+                Label(L10n.tr("刷新预览"), systemImage: "arrow.clockwise")
               }
             }
             .disabled(isRefreshing)
           }
 
-          Button("后端日志", systemImage: "doc.text.magnifyingglass") {
+          Button(L10n.tr("后端日志"), systemImage: "doc.text.magnifyingglass") {
             showsLogs = true
           }
           .accessibilityIdentifier("文件预览打开日志")
         }
         ToolbarItemGroup(placement: .keyboard) {
           Spacer()
-          Button("完成") {
+          Button(L10n.tr("完成")) {
             dismissKeyboard()
           }
           .fontWeight(.medium)
@@ -210,13 +210,13 @@ struct FilePreviewView: View {
       let persisted = await onLanguageChange(language)
       if persisted {
         notifications.show(
-          title: "已切换为 \(language.title) 并保存偏好",
+          title: L10n.tr("已切换为 %@ 并保存偏好", language.title),
           kind: .success,
           channel: "files.preview.language"
         )
       } else {
         notifications.show(
-          title: "已临时切换高亮为 \(language.title)",
+          title: L10n.tr("已临时切换高亮为 %@", language.title),
           kind: .information,
           channel: "files.preview.language"
         )
@@ -232,7 +232,7 @@ struct FilePreviewView: View {
       result = try await onRefresh()
       failureDetail = nil
       notifications.show(
-        title: "预览内容已刷新",
+        title: L10n.tr("预览内容已刷新"),
         kind: .success,
         channel: "files.preview.refresh"
       )

@@ -19,7 +19,7 @@ struct CreateShareFromResourceView: View {
           SubStoreFormDeskSkeleton(
             showsSegmented: true,
             showsIconCard: false,
-            accessibilityLabelText: "正在加载分享配置"
+            accessibilityLabelText: L10n.tr("正在加载分享配置")
           )
           .transition(.opacity)
         case .failed(let message):
@@ -27,10 +27,10 @@ struct CreateShareFromResourceView: View {
             Spacer()
             EmptyStateCard(
               systemImage: "exclamationmark.triangle",
-              title: "加载失败",
+              title: L10n.tr("加载失败"),
               message: "\(message)",
               tone: .bad,
-              actionTitle: "重试",
+              actionTitle: L10n.tr("重试"),
               actionSystemImage: "arrow.clockwise"
             ) {
               Task { await store.load(force: true) }

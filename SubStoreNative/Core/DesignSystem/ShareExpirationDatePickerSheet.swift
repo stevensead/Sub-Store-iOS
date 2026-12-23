@@ -20,7 +20,7 @@ struct ShareExpirationDatePickerSheet: View {
       Form {
         Section {
           DatePicker(
-            "失效日期与时间",
+            L10n.tr("失效日期与时间"),
             selection: $selectedDate,
             displayedComponents: [.date, .hourAndMinute]
           )
@@ -29,27 +29,27 @@ struct ShareExpirationDatePickerSheet: View {
           .accessibilityIdentifier("分享 日期时间控件")
         } footer: {
           FormFootnoteMark {
-            Text("后端按毫秒 Unix 时间戳保存。选择过去时间会使分享立即失效。")
+            Text(L10n.tr("后端按毫秒 Unix 时间戳保存。选择过去时间会使分享立即失效。"))
           }
         }
 
-        Section("当前选择") {
+        Section(L10n.tr("当前选择")) {
           LabeledContent(
-            "本地时间",
+            L10n.tr("本地时间"),
             value: ShareExpirationDateContract.formatted(selectedDate)
           )
         }
       }
       .deskForm()
       .scrollDismissesKeyboard(.interactively)
-      .navigationTitle("选择失效时间")
+      .navigationTitle(L10n.tr("选择失效时间"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("取消") { dismiss() }
+          Button(L10n.tr("取消")) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("应用") {
+          Button(L10n.tr("应用")) {
             onApply(selectedDate)
             dismiss()
           }

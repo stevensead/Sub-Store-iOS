@@ -60,7 +60,7 @@ final class AgeKeyHelperStore {
   func derive() async {
     let normalizedSecret = secretKey.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !normalizedSecret.isEmpty else {
-      errorMessage = "请先输入 age 解密私钥"
+      errorMessage = L10n.tr("请先输入 age 解密私钥")
       return
     }
     isBusy = true
@@ -95,7 +95,7 @@ struct AgeKeyHelperSheet: View {
 
     var id: Self { self }
     var title: String {
-      self == .generate ? "生成新密钥对" : "由私钥推导公钥"
+      self == .generate ? L10n.tr("生成新密钥对") : L10n.tr("由私钥推导公钥")
     }
   }
 
@@ -125,8 +125,8 @@ struct AgeKeyHelperSheet: View {
   var body: some View {
     FittedSheet(desk: true) {
       SheetHeader(
-        title: Text("age 密钥助手"),
-        note: Text("支持原生 X25519 与后量子 ML-KEM-768 + X25519")
+        title: Text(L10n.tr("age 密钥助手")),
+        note: Text(L10n.tr("支持原生 X25519 与后量子 ML-KEM-768 + X25519"))
       )
     } content: {
       VStack(alignment: .leading, spacing: 14) {
@@ -153,8 +153,8 @@ struct AgeKeyHelperSheet: View {
         SubStoreBanner(tone: .warn, systemImage: "lock.shield.fill") {
           Text(
             mode == .secretKey
-              ? "私钥仅在此页面展示，回填后需保存 GitHub / Gist 配置，请务必立即妥善备份私钥。"
-              : "请妥善离线保管生成的 age 私钥；回填资源定义时仅写入公钥，不会泄露私钥。"
+              ? L10n.tr("私钥仅在此页面展示，回填后需保存 GitHub / Gist 配置，请务必立即妥善备份私钥。")
+              : L10n.tr("请妥善离线保管生成的 age 私钥；回填资源定义时仅写入公钥，不会泄露私钥。")
           )
         }
 
@@ -165,7 +165,7 @@ struct AgeKeyHelperSheet: View {
               dismiss()
             } label: {
               Label(
-                mode == .secretKey ? "回填私钥到表单" : "回填公钥到表单",
+                mode == .secretKey ? L10n.tr("回填私钥到表单") : L10n.tr("回填公钥到表单"),
                 systemImage: "checkmark"
               )
             }
@@ -187,7 +187,7 @@ struct AgeKeyHelperSheet: View {
     .toolbar {
       ToolbarItemGroup(placement: .keyboard) {
         Spacer()
-        Button("完成") {
+        Button(L10n.tr("完成")) {
           dismissKeyboard()
         }
         .fontWeight(.medium)
@@ -205,7 +205,7 @@ struct AgeKeyHelperSheet: View {
   private var generateCard: some View {
     VStack(spacing: 0) {
       VStack(alignment: .leading, spacing: 10) {
-        Text("密钥算法")
+        Text(L10n.tr("密钥算法"))
           .font(SubStoreTypography.section)
           .foregroundStyle(SubStorePalette.ink2)
 
@@ -224,7 +224,7 @@ struct AgeKeyHelperSheet: View {
             ProgressView()
               .tint(SubStorePalette.primaryInk)
           } else {
-            Label("生成新密钥对", systemImage: "key.horizontal")
+            Label(L10n.tr("生成新密钥对"), systemImage: "key.horizontal")
           }
         }
         .buttonStyle(.primary(.regular, fill: true))
@@ -240,21 +240,21 @@ struct AgeKeyHelperSheet: View {
       }
 
       keyFieldSlice(
-        title: "age 解密私钥",
+        title: L10n.tr("age 解密私钥"),
         placeholder: "AGE-SECRET-KEY-1…",
         text: $store.secretKey,
         identifier: "age 解密私钥",
-        copyLabel: "私钥",
+        copyLabel: L10n.tr("私钥"),
         first: false,
         last: false
       )
 
       keyFieldSlice(
-        title: "age 加密公钥",
+        title: L10n.tr("age 加密公钥"),
         placeholder: "age1…",
         text: $store.publicKey,
         identifier: "age 加密公钥",
-        copyLabel: "公钥",
+        copyLabel: L10n.tr("公钥"),
         first: false,
         last: true
       )
@@ -264,11 +264,11 @@ struct AgeKeyHelperSheet: View {
   private var deriveCard: some View {
     VStack(spacing: 0) {
       keyFieldSlice(
-        title: "输入 age 解密私钥",
+        title: L10n.tr("输入 age 解密私钥"),
         placeholder: "AGE-SECRET-KEY-1…",
         text: $store.secretKey,
         identifier: "age 解密私钥",
-        copyLabel: "私钥",
+        copyLabel: L10n.tr("私钥"),
         first: true,
         last: false
       )
@@ -282,7 +282,7 @@ struct AgeKeyHelperSheet: View {
             ProgressView()
               .tint(SubStorePalette.primaryInk)
           } else {
-            Label("推导对应公钥", systemImage: "arrow.triangle.branch")
+            Label(L10n.tr("推导对应公钥"), systemImage: "arrow.triangle.branch")
           }
         }
         .buttonStyle(.primary(.regular, fill: true))
@@ -298,11 +298,11 @@ struct AgeKeyHelperSheet: View {
       }
 
       keyFieldSlice(
-        title: "推导得到的加密公钥",
+        title: L10n.tr("推导得到的加密公钥"),
         placeholder: "age1…",
         text: $store.publicKey,
         identifier: "age 加密公钥",
-        copyLabel: "公钥",
+        copyLabel: L10n.tr("公钥"),
         first: false,
         last: true
       )
@@ -328,12 +328,12 @@ struct AgeKeyHelperSheet: View {
           UIPasteboard.general.string = text.wrappedValue
           copyFeedbackTrigger += 1
           notifications.show(
-            title: "已复制 \(copyLabel)",
+            title: L10n.tr("已复制 %@", copyLabel),
             kind: .success,
             channel: "age.copy"
           )
         } label: {
-          Label("复制\(copyLabel)", systemImage: "doc.on.doc")
+          Label(L10n.tr("复制%@", copyLabel), systemImage: "doc.on.doc")
         }
         .buttonStyle(.quiet(.small))
         .disabled(text.wrappedValue.isEmpty)
@@ -377,6 +377,6 @@ private enum AgeKeyHelperError: LocalizedError {
   case missingConnection
 
   var errorDescription: String? {
-    "尚未连接后端，无法执行 age 密钥操作"
+    L10n.tr("尚未连接后端，无法执行 age 密钥操作")
   }
 }

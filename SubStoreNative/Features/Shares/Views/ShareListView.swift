@@ -37,7 +37,7 @@ struct ShareListView: View {
           showsChips: true,
           cardCount: 5,
           trailingKind: .chevron,
-          accessibilityLabel: "正在加载分享"
+          accessibilityLabel: L10n.tr("正在加载分享")
         ) {
           headerTitleBlock
         }
@@ -48,10 +48,10 @@ struct ShareListView: View {
             headerTitleBlock
             EmptyStateCard(
               systemImage: "exclamationmark.triangle",
-              title: "加载失败",
+              title: L10n.tr("加载失败"),
               message: "\(message)",
               tone: .bad,
-              actionTitle: "重试",
+              actionTitle: L10n.tr("重试"),
               actionSystemImage: "arrow.clockwise"
             ) {
               Task { await store.load(force: true) }
@@ -119,14 +119,14 @@ struct ShareListView: View {
       switch item {
       case .single(let share):
         SubStoreConfirmSheet.resourceDelete(
-          title: "删除分享",
+          title: L10n.tr("删除分享"),
           subject: SubStoreConfirmSheet.Subject(
             icon: "square.and.arrow.up",
             name: share.displayTitle,
             meta: shareDeletionMeta(share)
           ),
-          reason: "移到归档后可随时从归档回收站恢复；永久删除无法撤销，原分享链接将立即失效。",
-          legacyReason: "永久删除后无法撤销，原分享链接将立即失效。",
+          reason: L10n.tr("移到归档后可随时从归档回收站恢复；永久删除无法撤销，原分享链接将立即失效。"),
+          legacyReason: L10n.tr("永久删除后无法撤销，原分享链接将立即失效。"),
           supportsArchive: appState.environment?.supportsArchive ?? true,
           onArchive: {
             archiveWithUndo(share)
@@ -137,14 +137,14 @@ struct ShareListView: View {
         )
       case .batch(let count):
         SubStoreConfirmSheet.destructive(
-          title: "永久删除分享",
+          title: L10n.tr("永久删除分享"),
           subject: SubStoreConfirmSheet.Subject(
             icon: "square.and.arrow.up.on.square",
-            name: "已选 \(count) 条分享",
-            meta: "公开分享链接"
+            name: L10n.tr("已选 %lld 条分享", Int64(count)),
+            meta: L10n.tr("公开分享链接")
           ),
-          reason: "将永久删除所选的 \(count) 条分享，原分享链接将立即失效且无法恢复。",
-          confirmTitle: "永久删除"
+          reason: L10n.tr("将永久删除所选的 %lld 条分享，原分享链接将立即失效且无法恢复。", Int64(count)),
+          confirmTitle: L10n.tr("永久删除")
         ) {
           Task {
             let deletedCount = await store.deleteSelected(mode: .permanent)
@@ -159,7 +159,7 @@ struct ShareListView: View {
       selectionTray
     }
     .onChange(of: store.writeState) { _, state in
-      if case .succeeded(let message) = state, message == "已移到归档" {
+      if case .succeeded(let message) = state, message == L10n.tr("已移到归档") {
         return
       }
       notifications.update(state, channel: "shares.write")
@@ -205,7 +205,7 @@ struct ShareListView: View {
   @ViewBuilder
   private var topBarTrailing: some View {
     if store.isSelectionMode {
-      Button("完成") {
+      Button(L10n.tr("完成")) {
         withAnimation(.snappy) {
           store.exitSelectionMode()
         }
@@ -214,7 +214,7 @@ struct ShareListView: View {
       .disabled(store.isRunningBatchOperation)
       .accessibilityIdentifier("完成分享多选")
     } else if editMode.isEditing {
-      Button("完成") {
+      Button(L10n.tr("完成")) {
         withAnimation(.snappy) {
           editMode = .inactive
         }
@@ -224,7 +224,7 @@ struct ShareListView: View {
     } else {
       Menu {
         if !store.shares.isEmpty {
-          Button("进入多选清理", systemImage: "checkmark.circle") {
+          Button(L10n.tr("进入多选清理"), systemImage: "checkmark.circle") {
             withAnimation(.snappy) {
               editMode = .inactive
               store.isSelectionMode = true
@@ -232,17 +232,17 @@ struct ShareListView: View {
           }
         }
         if !store.isFiltering && !store.shares.isEmpty {
-          Button("调整排序", systemImage: "arrow.up.arrow.down") {
+          Button(L10n.tr("调整排序"), systemImage: "arrow.up.arrow.down") {
             withAnimation(.snappy) {
               editMode = .active
             }
           }
         }
-        Button("管理标签", systemImage: "tag") {
+        Button(L10n.tr("管理标签"), systemImage: "tag") {
           activeSheet = .tagManagement
         }
         Divider()
-        Button("打开实时日志", systemImage: "doc.text.magnifyingglass") {
+        Button(L10n.tr("打开实时日志"), systemImage: "doc.text.magnifyingglass") {
           activeSheet = .logs
         }
       } label: {
@@ -256,12 +256,12 @@ struct ShareListView: View {
           .contentShape(Circle().inset(by: -1))
           .subStoreGlass(.surface, in: Capsule(), interactive: true)
       }
-      .accessibilityLabel("分享更多操作")
+      .accessibilityLabel(L10n.tr("分享更多操作"))
       .accessibilityIdentifier("分享更多操作")
 
       GlassCircleButton(
         systemImage: "plus",
-        accessibilityLabel: "新建分享"
+        accessibilityLabel: L10n.tr("新建分享")
       ) {
         activeSheet = .editor(.create)
       }
@@ -274,13 +274,13 @@ struct ShareListView: View {
   private var headerTitleBlock: some View {
     @Bindable var coordinator = coordinator
     return VStack(alignment: .leading, spacing: 12) {
-      TabHello(inDistributionShell ? "分发" : "分享") {
+      TabHello(inDistributionShell ? L10n.tr("分发") : L10n.tr("分享")) {
         let expired = store.shares.filter(\.isExpired).count
         if expired > 0 {
-          Text(verbatim: "\(store.shares.count) 条分享 · \(expired) 条已过期")
+          Text(verbatim: L10n.tr("%lld 条分享 · %lld 条已过期", Int64(store.shares.count), Int64(expired)))
             .monospacedDigit()
         } else {
-          Text(verbatim: "\(store.shares.count) 条公开分享链接")
+          Text(verbatim: L10n.tr("%lld 条公开分享链接", Int64(store.shares.count)))
             .monospacedDigit()
         }
       }
@@ -308,7 +308,7 @@ struct ShareListView: View {
         VStack(alignment: .leading, spacing: 12) {
           headerTitleBlock
 
-          SubStoreSearchField("搜索分享名称、备注或 Token", text: $store.searchText)
+          SubStoreSearchField(L10n.tr("搜索分享名称、备注或 Token"), text: $store.searchText)
             .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
             .accessibilityIdentifier("搜索分享")
 
@@ -322,10 +322,10 @@ struct ShareListView: View {
         if store.shares.isEmpty {
           EmptyStateCard(
             systemImage: "square.and.arrow.up",
-            title: "还没有分享",
-            message: "为订阅或文件生成带过期时间或次数限制的独立分享链接。",
+            title: L10n.tr("还没有分享"),
+            message: L10n.tr("为订阅或文件生成带过期时间或次数限制的独立分享链接。"),
             tone: .blue,
-            actionTitle: "新建分享",
+            actionTitle: L10n.tr("新建分享"),
             actionSystemImage: "plus"
           ) {
             activeSheet = .editor(.create)
@@ -336,10 +336,10 @@ struct ShareListView: View {
         } else if store.filteredShares.isEmpty {
           EmptyStateCard(
             systemImage: "magnifyingglass",
-            title: "没有匹配的分享",
-            message: "尝试更改搜索词或清除当前筛选条件。",
+            title: L10n.tr("没有匹配的分享"),
+            message: L10n.tr("尝试更改搜索词或清除当前筛选条件。"),
             tone: .neutral,
-            actionTitle: "清除筛选",
+            actionTitle: L10n.tr("清除筛选"),
             actionSystemImage: "xmark.circle"
           ) {
             store.clearFilters()
@@ -386,7 +386,7 @@ struct ShareListView: View {
               }
             } header: {
               SubStoreSectionTitle(
-                "未知类型",
+                L10n.tr("未知类型"),
                 count: unknown.count,
                 topPadding: visibleKnownTypes.isEmpty
                   ? SubStoreMetrics.Spacing.sectionTopFirst
@@ -425,7 +425,7 @@ struct ShareListView: View {
   private var filterChipsRow: some View {
     ScrollView(.horizontal) {
       HStack(spacing: 8) {
-        SubStoreFilterChip("全部", selected: store.listFilter == .all) {
+        SubStoreFilterChip(L10n.tr("全部"), selected: store.listFilter == .all) {
           store.listFilter = .all
         }
         ForEach(store.tags, id: \.self) { tag in
@@ -434,11 +434,11 @@ struct ShareListView: View {
           }
         }
         if !store.tags.isEmpty && store.hasUntaggedShares {
-          SubStoreFilterChip("未分组", selected: store.listFilter == .untagged) {
+          SubStoreFilterChip(L10n.tr("未分组"), selected: store.listFilter == .untagged) {
             store.listFilter = .untagged
           }
         }
-        SubStoreFilterChip("管理标签", systemImage: "tag", selected: false) {
+        SubStoreFilterChip(L10n.tr("管理标签"), systemImage: "tag", selected: false) {
           activeSheet = .tagManagement
         }
         .accessibilityIdentifier("分享管理标签入口")
@@ -482,25 +482,25 @@ struct ShareListView: View {
     .subStoreVaporizeRemoval(store.vaporizingIDs.contains(share.id))
     .swipeActions(edge: .leading, allowsFullSwipe: false) {
       if let url = store.publicURL(for: share) {
-        Button("复制链接", systemImage: "doc.on.doc") {
+        Button(L10n.tr("复制链接"), systemImage: "doc.on.doc") {
           copyLink(url, title: share.displayTitle)
         }
         .tint(SubStorePalette.swipeControl)
 
-        Button("二维码", systemImage: "qrcode") {
+        Button(L10n.tr("二维码"), systemImage: "qrcode") {
           activeSheet = .qr(ShareQRPresentation(title: share.displayTitle, url: url))
         }
         .tint(SubStorePalette.swipeViolet)
       }
     }
     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-      Button("删除", systemImage: "trash") {
+      Button(L10n.tr("删除"), systemImage: "trash") {
         deletion = .single(share)
       }
       .tint(SubStorePalette.swipeDanger)
 
       if let token = share.token {
-        Button("编辑", systemImage: "pencil") {
+        Button(L10n.tr("编辑"), systemImage: "pencil") {
           activeSheet = .editor(.edit(type: share.type, name: share.name, token: token))
         }
         .tint(SubStorePalette.swipeControl)
@@ -510,35 +510,35 @@ struct ShareListView: View {
 
   @ViewBuilder
   private func shareContextMenu(_ share: ShareRecord) -> some View {
-    Button("导出客户端链接", systemImage: "square.and.arrow.up.on.square") {
+    Button(L10n.tr("导出客户端链接"), systemImage: "square.and.arrow.up.on.square") {
       activeSheet = .export(share)
     }
     if let url = store.publicURL(for: share) {
-      Button("显示二维码", systemImage: "qrcode") {
+      Button(L10n.tr("显示二维码"), systemImage: "qrcode") {
         activeSheet = .qr(ShareQRPresentation(title: share.displayTitle, url: url))
       }
-      Button("复制分享链接", systemImage: "doc.on.doc") {
+      Button(L10n.tr("复制分享链接"), systemImage: "doc.on.doc") {
         copyLink(url, title: share.displayTitle)
       }
-      Button("在浏览器打开", systemImage: "safari") {
+      Button(L10n.tr("在浏览器打开"), systemImage: "safari") {
         openURL(url)
       }
     }
     if let token = share.token {
-      Button("编辑", systemImage: "pencil") {
+      Button(L10n.tr("编辑"), systemImage: "pencil") {
         activeSheet = .editor(.edit(type: share.type, name: share.name, token: token))
       }
     }
-    Button("跳转源资源", systemImage: "arrow.up.forward.app") {
+    Button(L10n.tr("跳转源资源"), systemImage: "arrow.up.forward.app") {
       sourceRoute = ShareSourceRoute(type: share.type, name: share.name)
     }
     Divider()
     if appState.environment?.supportsArchive ?? true {
-      Button("移到归档", systemImage: "archivebox") {
+      Button(L10n.tr("移到归档"), systemImage: "archivebox") {
         archiveWithUndo(share)
       }
     }
-    Button("永久删除", systemImage: "trash", role: .destructive) {
+    Button(L10n.tr("永久删除"), systemImage: "trash", role: .destructive) {
       deletion = .single(share)
     }
   }
@@ -558,11 +558,11 @@ struct ShareListView: View {
             Image(systemName: "clock.badge.exclamationmark")
               .font(SubStoreTypography.icon(13, .semibold))
               .foregroundStyle(SubStorePalette.attention)
-            Text(verbatim: "发现 \(store.expiredCount) 条已过期分享")
+            Text(verbatim: L10n.tr("发现 %lld 条已过期分享", Int64(store.expiredCount)))
               .font(SubStoreTypography.facts)
               .foregroundStyle(SubStorePalette.ink2)
             Spacer(minLength: 4)
-            Button("一键选中") {
+            Button(L10n.tr("一键选中")) {
               store.selectExpired()
             }
             .buttonStyle(.secondary(.small))
@@ -571,7 +571,7 @@ struct ShareListView: View {
         }
 
         HStack(spacing: 8) {
-          Button(store.isAllFilteredSelected ? "取消全选" : "全选") {
+          Button(store.isAllFilteredSelected ? L10n.tr("取消全选") : L10n.tr("全选")) {
             store.toggleSelectAll()
           }
           .buttonStyle(.secondary(.regular))
@@ -589,7 +589,7 @@ struct ShareListView: View {
                 }
               }
             } label: {
-              Label("归档", systemImage: "archivebox")
+              Label(L10n.tr("归档"), systemImage: "archivebox")
             }
             .buttonStyle(.primary(.regular))
             .disabled(store.selectedCount == 0)
@@ -624,7 +624,7 @@ struct ShareListView: View {
     UIPasteboard.general.string = url.absoluteString
     copyFeedbackTrigger += 1
     notifications.show(
-      title: "已复制「\(title)」分享链接",
+      title: L10n.tr("已复制「%@」分享链接", title),
       kind: .success,
       channel: "shares.copy"
     )
@@ -644,11 +644,11 @@ struct ShareListView: View {
       if let token {
         syncBus.notifySharesChanged(source: .shares)
         notifications.show(
-          title: "已归档「\(share.displayTitle)」",
+          title: L10n.tr("已归档「%@」", share.displayTitle),
           kind: .success,
           duration: 4.5,
           channel: "shares.archive",
-          actionTitle: "撤销"
+          actionTitle: L10n.tr("撤销")
         ) {
           Task { @MainActor in
             if await store.restoreArchived(token) {

@@ -41,7 +41,7 @@ struct SubscriptionEditorView: View {
         SubStoreFormDeskSkeleton(
           showsSegmented: true,
           showsIconCard: true,
-          accessibilityLabelText: "正在加载订阅"
+          accessibilityLabelText: L10n.tr("正在加载订阅")
         )
         .transition(.opacity)
       } else if let loadError {
@@ -49,10 +49,10 @@ struct SubscriptionEditorView: View {
           Spacer()
           EmptyStateCard(
             systemImage: "exclamationmark.triangle",
-            title: "加载失败",
+            title: L10n.tr("加载失败"),
             message: "\(loadError)",
             tone: .bad,
-            actionTitle: "重试",
+            actionTitle: L10n.tr("重试"),
             actionSystemImage: "arrow.clockwise"
           ) {
             Task { await loadDraft() }
@@ -74,7 +74,7 @@ struct SubscriptionEditorView: View {
     .toolbar {
       if presentedInSheet {
         ToolbarItem(placement: .cancellationAction) {
-          Button("取消") {
+          Button(L10n.tr("取消")) {
             requestDismiss()
           }
           .disabled(store.writeState == .submitting)
@@ -83,7 +83,7 @@ struct SubscriptionEditorView: View {
       }
       ToolbarItemGroup(placement: .keyboard) {
         Spacer()
-        Button("完成") {
+        Button(L10n.tr("完成")) {
           dismissKeyboard()
         }
         .fontWeight(.medium)
@@ -94,34 +94,34 @@ struct SubscriptionEditorView: View {
       await loadDraft()
     }
     .alert(
-      "预览失败",
+      L10n.tr("预览失败"),
       isPresented: Binding(
         get: { previewError != nil },
         set: { if !$0 { previewError = nil } }
       )
     ) {
-      Button("确定") {}
+      Button(L10n.tr("确定")) {}
     } message: {
       Text(previewError ?? "")
     }
     .alert(
-      "无法继续",
+      L10n.tr("无法继续"),
       isPresented: Binding(
         get: { validationMessage != nil },
         set: { if !$0 { validationMessage = nil } }
       )
     ) {
-      Button("确定") {}
+      Button(L10n.tr("确定")) {}
     } message: {
       Text(validationMessage ?? "")
     }
     .sheet(isPresented: $showsDiscardConfirmation) {
       SubStoreConfirmSheet.destructive(
-        title: "放弃未保存的更改",
+        title: L10n.tr("放弃未保存的更改"),
         headingIcon: "exclamationmark.triangle.fill",
-        reason: "当前订阅的修改尚未保存，放弃后无法恢复。",
-        confirmTitle: "放弃更改",
-        cancelTitle: "继续编辑"
+        reason: L10n.tr("当前订阅的修改尚未保存，放弃后无法恢复。"),
+        confirmTitle: L10n.tr("放弃更改"),
+        cancelTitle: L10n.tr("继续编辑")
       ) {
         draft = baselineDraft
         onClose()
@@ -149,7 +149,7 @@ struct SubscriptionEditorView: View {
     }
     .fullScreenCover(isPresented: $showsLocalContentEditor) {
       LocalSubscriptionContentEditorView(
-        title: draft.normalizedName.isEmpty ? "本地节点源码" : draft.normalizedName,
+        title: draft.normalizedName.isEmpty ? L10n.tr("本地节点源码") : draft.normalizedName,
         content: $draft.content
       )
     }
@@ -158,12 +158,12 @@ struct SubscriptionEditorView: View {
     }
   }
 
-  private var navigationTitleKey: LocalizedStringKey {
+  private var navigationTitleKey: String {
     switch route {
     case .create(let kind):
-      "新建\(kind.title)"
+      L10n.tr("新建%@", kind.title)
     case .editSubscription, .editCollection:
-      "订阅编辑"
+      L10n.tr("订阅编辑")
     }
   }
 
@@ -178,9 +178,9 @@ struct SubscriptionEditorView: View {
         ) { tab in
           switch tab {
           case .general:
-            Text("基础与来源")
+            Text(L10n.tr("基础与来源"))
           case .pipeline:
-            Text("节点操作管线 (\(draft.processes.count))")
+            Text(L10n.tr("节点操作管线 (%lld)", Int64(draft.processes.count)))
           }
         }
         .accessibilityIdentifier("订阅编辑分段")
@@ -235,7 +235,7 @@ struct SubscriptionEditorView: View {
           }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("从图标仓库选择图标")
+        .accessibilityLabel(L10n.tr("从图标仓库选择图标"))
         .accessibilityIdentifier("打开图标仓库")
 
         VStack(alignment: .leading, spacing: 4) {
@@ -243,7 +243,7 @@ struct SubscriptionEditorView: View {
             .font(SubStoreTypography.rowTitle)
             .foregroundStyle(SubStorePalette.ink)
             .lineLimit(1)
-          Text("点击左侧图标打开图标仓库，或在下方粘贴自定义图标地址")
+          Text(L10n.tr("点击左侧图标打开图标仓库，或在下方粘贴自定义图标地址"))
             .font(SubStoreTypography.facts)
             .foregroundStyle(SubStorePalette.ink3)
             .lineLimit(2)
@@ -252,17 +252,17 @@ struct SubscriptionEditorView: View {
       }
       .padding(.vertical, 4)
 
-      TextField("图标链接（可选）", text: $draft.icon)
+      TextField(L10n.tr("图标链接（可选）"), text: $draft.icon)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .keyboardType(.URL)
         .accessibilityIdentifier("图标链接")
 
-      Toggle("原色显示图标", isOn: $draft.isIconColor)
+      Toggle(L10n.tr("原色显示图标"), isOn: $draft.isIconColor)
 
       ImageFitPicker(selection: $draft.iconFit)
     } header: {
-      Text("外观与图标")
+      Text(L10n.tr("外观与图标"))
     }
   }
 
@@ -271,7 +271,7 @@ struct SubscriptionEditorView: View {
     if !display.isEmpty { return display }
     let name = draft.normalizedName
     if !name.isEmpty { return name }
-    return "未命名\(draft.kind.title)"
+    return L10n.tr("未命名%@", draft.kind.title)
   }
 
   // MARK: - 卡片 1：标识信息
@@ -279,21 +279,21 @@ struct SubscriptionEditorView: View {
   private var identitySection: some View {
     Section {
       VStack(alignment: .leading, spacing: 3) {
-        TextField("名称（必填，唯一键）", text: $draft.name)
+        TextField(L10n.tr("名称（必填，唯一键）"), text: $draft.name)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
           .accessibilityIdentifier("订阅名称")
         if draft.originalName != nil {
-          Text("修改唯一键会同步更新该订阅的下载路径")
+          Text(L10n.tr("修改唯一键会同步更新该订阅的下载路径"))
             .font(SubStoreTypography.pill)
             .foregroundStyle(SubStorePalette.ink3)
         }
       }
 
-      TextField("显示名称（可选）", text: $draft.displayName)
+      TextField(L10n.tr("显示名称（可选）"), text: $draft.displayName)
         .accessibilityIdentifier("显示名称")
 
-      TextField("备注（可选）", text: $draft.remark, axis: .vertical)
+      TextField(L10n.tr("备注（可选）"), text: $draft.remark, axis: .vertical)
         .lineLimit(1...4)
 
       Button {
@@ -302,11 +302,11 @@ struct SubscriptionEditorView: View {
         FormChevronRow {
           VStack(alignment: .leading, spacing: 6) {
             HStack {
-              Text("标签")
+              Text(L10n.tr("标签"))
                 .foregroundStyle(SubStorePalette.ink)
               Spacer()
               if draft.normalizedTags.isEmpty {
-                Text("未选择")
+                Text(L10n.tr("未选择"))
                   .font(SubStoreTypography.formValue)
                   .foregroundStyle(SubStorePalette.ink3)
               }
@@ -327,10 +327,10 @@ struct SubscriptionEditorView: View {
       .buttonStyle(.plain)
       .accessibilityIdentifier("选择标签")
       .accessibilityValue(
-        draft.normalizedTags.isEmpty ? "未选择" : draft.normalizedTags.joined(separator: "、")
+        draft.normalizedTags.isEmpty ? L10n.tr("未选择") : draft.normalizedTags.joined(separator: "、")
       )
     } header: {
-      Text("标识信息")
+      Text(L10n.tr("标识信息"))
     }
   }
 
@@ -350,7 +350,7 @@ struct SubscriptionEditorView: View {
 
         if draft.source == .remote {
           VStack(alignment: .leading, spacing: 6) {
-            Text("订阅地址（支持多行）")
+            Text(L10n.tr("订阅地址（支持多行）"))
               .font(SubStoreTypography.facts)
               .foregroundStyle(SubStorePalette.ink3)
             TextField(
@@ -370,7 +370,7 @@ struct SubscriptionEditorView: View {
           SubStoreCodePreviewCard(
             content: draft.content,
             language: SubStoreCodeLanguage.detect(content: draft.content),
-            placeholder: "点击粘贴或编辑节点 URI / Base64 / YAML 内容",
+            placeholder: L10n.tr("点击粘贴或编辑节点 URI / Base64 / YAML 内容"),
             previewLines: 6
           ) {
             showsLocalContentEditor = true
@@ -379,7 +379,7 @@ struct SubscriptionEditorView: View {
           .accessibilityIdentifier("打开本地源码编辑")
         }
       } header: {
-        Text("来源内容")
+        Text(L10n.tr("来源内容"))
       }
     } else {
       Section {
@@ -389,11 +389,11 @@ struct SubscriptionEditorView: View {
           FormChevronRow {
             VStack(alignment: .leading, spacing: 6) {
               HStack {
-                Text("按标签动态包含")
+                Text(L10n.tr("按标签动态包含"))
                   .foregroundStyle(SubStorePalette.ink)
                 Spacer()
                 if draft.normalizedSubscriptionTags.isEmpty {
-                  Text("未选择")
+                  Text(L10n.tr("未选择"))
                     .font(SubStoreTypography.formValue)
                     .foregroundStyle(SubStorePalette.ink3)
                 }
@@ -415,15 +415,15 @@ struct SubscriptionEditorView: View {
         .accessibilityIdentifier("选择关联订阅标签")
         .accessibilityValue(
           draft.normalizedSubscriptionTags.isEmpty
-            ? "未选择"
+            ? L10n.tr("未选择")
             : draft.normalizedSubscriptionTags.joined(separator: "、")
         )
 
-        Toggle("透传首条订阅流量", isOn: $draft.firstSubFlow)
+        Toggle(L10n.tr("透传首条订阅流量"), isOn: $draft.firstSubFlow)
 
         if !draft.subscriptions.isEmpty {
           VStack(alignment: .leading, spacing: 6) {
-            Text("合并顺序（已选 \(draft.subscriptions.count) 条）")
+            Text(L10n.tr("合并顺序（已选 %lld 条）", Int64(draft.subscriptions.count)))
               .font(SubStoreTypography.facts)
               .foregroundStyle(SubStorePalette.ink3)
 
@@ -475,7 +475,7 @@ struct SubscriptionEditorView: View {
           )
         }
       } header: {
-        Text("关联单条订阅")
+        Text(L10n.tr("关联单条订阅"))
       }
     }
   }
@@ -484,48 +484,48 @@ struct SubscriptionEditorView: View {
 
   private var advancedSection: some View {
     Section {
-      DisclosureGroup("高级与安全配置", isExpanded: $expandsAdvanced) {
+      DisclosureGroup(L10n.tr("高级与安全配置"), isExpanded: $expandsAdvanced) {
         if draft.kind == .subscription, draft.source == .remote {
-          Toggle("透传 User-Agent", isOn: $draft.passThroughUA)
-          TextField("自定义 User-Agent", text: $draft.userAgent)
+          Toggle(L10n.tr("透传 User-Agent"), isOn: $draft.passThroughUA)
+          TextField(L10n.tr("自定义 User-Agent"), text: $draft.userAgent)
             .disabled(draft.passThroughUA)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
         }
 
         if draft.kind == .subscription {
-          Picker("合并来源", selection: $draft.mergeSources) {
-            Text("不合并").tag("")
-            Text("本地优先").tag("localFirst")
-            Text("远程优先").tag("remoteFirst")
+          Picker(L10n.tr("合并来源"), selection: $draft.mergeSources) {
+            Text(L10n.tr("不合并")).tag("")
+            Text(L10n.tr("本地优先")).tag("localFirst")
+            Text(L10n.tr("远程优先")).tag("remoteFirst")
           }
 
           if draft.source == .remote
             || ["localFirst", "remoteFirst"].contains(draft.mergeSources)
           {
-            Toggle("禁用远程缓存", isOn: $draft.noCache)
+            Toggle(L10n.tr("禁用远程缓存"), isOn: $draft.noCache)
           }
 
-          Picker("远程失败策略", selection: $draft.ignoreFailedRemoteSub) {
-            Text("严格报错").tag("disabled")
-            Text("静默忽略").tag("quiet")
-            Text("使用缓存").tag("cache")
+          Picker(L10n.tr("远程失败策略"), selection: $draft.ignoreFailedRemoteSub) {
+            Text(L10n.tr("严格报错")).tag("disabled")
+            Text(L10n.tr("静默忽略")).tag("quiet")
+            Text(L10n.tr("使用缓存")).tag("cache")
           }
         }
 
-        Toggle("不查询订阅流量信息", isOn: $draft.noFlow)
+        Toggle(L10n.tr("不查询订阅流量信息"), isOn: $draft.noFlow)
 
-        TextField("自定义流量信息（subUserinfo）", text: $draft.subUserinfo, axis: .vertical)
+        TextField(L10n.tr("自定义流量信息（subUserinfo）"), text: $draft.subUserinfo, axis: .vertical)
           .lineLimit(1...3)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
 
-        TextField("代理 / 节点 / 策略（proxy）", text: $draft.proxy, axis: .vertical)
+        TextField(L10n.tr("代理 / 节点 / 策略（proxy）"), text: $draft.proxy, axis: .vertical)
           .lineLimit(1...3)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
 
-        TextField("age 加密公钥", text: $draft.agePublicKey, axis: .vertical)
+        TextField(L10n.tr("age 加密公钥"), text: $draft.agePublicKey, axis: .vertical)
           .font(SubStoreTypography.code)
           .lineLimit(1...3)
           .textInputAutocapitalization(.never)
@@ -535,14 +535,14 @@ struct SubscriptionEditorView: View {
         Button {
           showsAgeKeyHelper = true
         } label: {
-          Label("打开 age 密钥助手", systemImage: "key.horizontal")
+          Label(L10n.tr("打开 age 密钥助手"), systemImage: "key.horizontal")
             .labelStyle(FormTintedLabelStyle())
         }
         .accessibilityIdentifier("打开 age 密钥助手")
       }
       .tint(SubStorePalette.control)
     } header: {
-      Text("高级与安全")
+      Text(L10n.tr("高级与安全"))
     }
   }
 
@@ -562,10 +562,10 @@ struct SubscriptionEditorView: View {
           HStack(spacing: 6) {
             ProgressView()
               .controlSize(.small)
-            Text("取消预览")
+            Text(L10n.tr("取消预览"))
           }
         } else {
-          Label("即时预览", systemImage: "eye")
+          Label(L10n.tr("即时预览"), systemImage: "eye")
         }
       }
       .buttonStyle(.secondary(.large, fill: true))
@@ -578,7 +578,7 @@ struct SubscriptionEditorView: View {
           ProgressView()
             .tint(SubStorePalette.primaryInk)
         } else {
-          Label("保存", systemImage: "checkmark")
+          Label(L10n.tr("保存"), systemImage: "checkmark")
         }
       }
       .buttonStyle(.primary(.large, fill: true))

@@ -50,30 +50,30 @@ struct AppIconPickerView: View {
       }
 
       // 区块 2：iOS 主屏幕 Dock 实时预览
-      Section("主屏幕预览") {
+      Section(L10n.tr("主屏幕预览")) {
         homeScreenPreview
           .padding(.vertical, 6)
       }
 
       // 区块 3：全部 12 款图标一览（快捷定位）
-      Section("全部风格（\(icons.count) 款）") {
+      Section(L10n.tr("全部风格（%lld 款）", Int64(icons.count))) {
         quickGrid
           .padding(.vertical, 6)
       }
 
       // 区块 4：品牌图标联动
       Section {
-        Toggle("应用内标志跟随所选图标", isOn: $preferences.brandFollowsIcon)
+        Toggle(L10n.tr("应用内标志跟随所选图标"), isOn: $preferences.brandFollowsIcon)
       } header: {
-        Text("品牌联动")
+        Text(L10n.tr("品牌联动"))
       } footer: {
         FormFootnoteMark {
-          Text("开启后，冷启动动画页与「关于 Sub-Store」页中的品牌图标将同步显示为当前选定的风格。")
+          Text(L10n.tr("开启后，冷启动动画页与「关于 Sub-Store」页中的品牌图标将同步显示为当前选定的风格。"))
         }
       }
     }
     .deskForm()
-    .navigationTitle("应用图标")
+    .navigationTitle(L10n.tr("应用图标"))
     .navigationBarTitleDisplayMode(.inline)
     .sensoryFeedback(.selection, trigger: hapticTrigger)
     .onAppear {
@@ -116,11 +116,11 @@ struct AppIconPickerView: View {
         }
 
         HStack {
-          arrowButton(systemImage: "chevron.left", label: "上一个图标") {
+          arrowButton(systemImage: "chevron.left", label: L10n.tr("上一个图标")) {
             stepFocus(by: -1)
           }
           Spacer()
-          arrowButton(systemImage: "chevron.right", label: "下一个图标") {
+          arrowButton(systemImage: "chevron.right", label: L10n.tr("下一个图标")) {
             stepFocus(by: 1)
           }
         }
@@ -186,7 +186,7 @@ struct AppIconPickerView: View {
           .foregroundStyle(SubStorePalette.ink)
 
         if focusedIcon == preferences.selectedAppIcon {
-          Text("当前图标")
+          Text(L10n.tr("当前图标"))
             .font(SubStoreTypography.scaled(10.5, .bold, relativeTo: .caption2))
             .foregroundStyle(accentColor)
             .padding(.horizontal, 7)
@@ -231,7 +231,7 @@ struct AppIconPickerView: View {
           Image(systemName: "checkmark")
             .font(SubStoreTypography.icon(12, .bold))
         }
-        Text(verbatim: isCurrent ? "正在使用" : "使用此图标")
+        Text(verbatim: isCurrent ? L10n.tr("正在使用") : L10n.tr("使用此图标"))
           .font(SubStoreTypography.button)
       }
       .foregroundStyle(isCurrent ? SubStorePalette.ink2 : onAccentInk)
@@ -254,7 +254,7 @@ struct AppIconPickerView: View {
     } else {
       hapticTrigger &+= 1
       notifications.show(
-        title: "已切换为「\(target.title)」图标",
+        title: L10n.tr("已切换为「%@」图标", target.title),
         kind: .success,
         channel: "settings.app-icon"
       )
@@ -271,11 +271,11 @@ struct AppIconPickerView: View {
       previewDockItem(name: "Safari", bold: false) {
         mockSystemIcon(colors: [Color(hex: 0x38BDF8), Color(hex: 0x2563EB)], symbol: "safari.fill")
       }
-      previewDockItem(name: "快捷指令", bold: false) {
+      previewDockItem(name: L10n.tr("快捷指令"), bold: false) {
         mockSystemIcon(
           colors: [Color(hex: 0x2DD4BF), Color(hex: 0x0D9488)], symbol: "square.stack.3d.up.fill")
       }
-      previewDockItem(name: "设置", bold: false) {
+      previewDockItem(name: L10n.tr("设置"), bold: false) {
         mockSystemIcon(
           colors: [Color(hex: 0x94A3B8), Color(hex: 0x475569)], symbol: "gearshape.fill")
       }

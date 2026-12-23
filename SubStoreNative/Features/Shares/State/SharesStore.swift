@@ -234,7 +234,7 @@ final class SharesStore {
       let collectionService,
       let fileService
     else {
-      loadState = .failed("尚未连接后端")
+      loadState = .failed(L10n.tr("尚未连接后端"))
       return
     }
     if !silent && !hadLoadedBefore && shares.isEmpty {
@@ -293,12 +293,12 @@ final class SharesStore {
 
   func save(_ draft: ShareDraft) async -> URL? {
     guard draft.isValid, isTokenUnique(draft) else {
-      writeState = .failed("来源、失效方式或 Token 无效，或 Token 已被使用")
+      writeState = .failed(L10n.tr("来源、失效方式或 Token 无效，或 Token 已被使用"))
       return nil
     }
     writeState = .submitting
     guard let baseURL, let shareService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return nil
     }
 
@@ -325,17 +325,17 @@ final class SharesStore {
         token: result.token
       )
       if url != nil {
-        writeState = .succeeded("分享已保存并复制链接")
+        writeState = .succeeded(L10n.tr("分享已保存并复制链接"))
       } else if let issue = sharePublicURLIssue {
-        writeState = .succeeded("分享已保存，但\(issue)")
+        writeState = .succeeded(L10n.tr("分享已保存，但%@", issue))
       } else {
-        writeState = .succeeded("分享已保存")
+        writeState = .succeeded(L10n.tr("分享已保存"))
       }
       return url
     } catch {
       writeState = .failed(
         deletedOriginal
-          ? "旧分享已删除，但新分享创建失败，请保留当前页面并重试：\(error.localizedDescription)"
+          ? L10n.tr("旧分享已删除，但新分享创建失败，请保留当前页面并重试：%@", error.localizedDescription)
           : error.localizedDescription
       )
       return nil
@@ -345,12 +345,12 @@ final class SharesStore {
   @discardableResult
   func delete(_ share: ShareRecord, mode: DeleteMode) async -> ArchivedUndoToken? {
     guard let token = share.token else {
-      writeState = .failed("分享缺少 Token，无法删除")
+      writeState = .failed(L10n.tr("分享缺少 Token，无法删除"))
       return nil
     }
     writeState = .submitting
     guard let baseURL, let shareService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return nil
     }
     do {
@@ -369,7 +369,7 @@ final class SharesStore {
       vaporizingIDs.remove(share.id)
       selectedIDs.remove(share.id)
       updateEmptyState()
-      writeState = .succeeded(mode == .archive ? "已移到归档" : "已永久删除")
+      writeState = .succeeded(mode == .archive ? L10n.tr("已移到归档") : L10n.tr("已永久删除"))
       guard mode == .archive else { return nil }
       var latestArchiveID: String?
       if let archiveService, let entries = try? await archiveService.list(baseURL: baseURL) {
@@ -393,17 +393,17 @@ final class SharesStore {
   @discardableResult
   func restoreArchived(_ token: ArchivedUndoToken) async -> Bool {
     guard let baseURL, let archiveService, let archiveID = token.archiveID else {
-      writeState = .failed("未找到对应归档条目，请前往归档回收站手动恢复")
+      writeState = .failed(L10n.tr("未找到对应归档条目，请前往归档回收站手动恢复"))
       return false
     }
     writeState = .submitting
     do {
       _ = try await archiveService.restore(id: archiveID, baseURL: baseURL)
       await load(force: true)
-      writeState = .succeeded("已恢复「\(token.displayTitle)」")
+      writeState = .succeeded(L10n.tr("已恢复「%@」", token.displayTitle))
       return true
     } catch {
-      writeState = .failed("恢复归档失败：\(error.localizedDescription)")
+      writeState = .failed(L10n.tr("恢复归档失败：%@", error.localizedDescription))
       return false
     }
   }
@@ -416,11 +416,11 @@ final class SharesStore {
 
     writeState = .submitting
     guard let baseURL, let shareService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return 0
     }
 
-    let progressTitle = mode == .archive ? "正在归档分享…" : "正在永久删除分享…"
+    let progressTitle = mode == .archive ? L10n.tr("正在归档分享…") : L10n.tr("正在永久删除分享…")
     let progressStyle: BatchOperationProgress.Style = mode == .archive ? .primary : .danger
     let clock = ContinuousClock()
     var pendingCollapse: [(id: String, readyAt: ContinuousClock.Instant)] = []
@@ -496,11 +496,11 @@ final class SharesStore {
     isSelectionMode = false
     updateEmptyState()
 
-    let actionLabel = mode == .archive ? "已归档" : "已永久删除"
+    let actionLabel = mode == .archive ? L10n.tr("已归档") : L10n.tr("已永久删除")
     writeState =
       succeeded == selected.count
-      ? .succeeded("\(actionLabel) \(succeeded) 条分享")
-      : .failed("批量处理完成：成功 \(succeeded) 条，失败 \(selected.count - succeeded) 条")
+      ? .succeeded(L10n.tr("%@ %lld 条分享", actionLabel, Int64(succeeded)))
+      : .failed(L10n.tr("批量处理完成：成功 %lld 条，失败 %lld 条", Int64(succeeded), Int64(selected.count - succeeded)))
     return succeeded
   }
 
@@ -520,7 +520,7 @@ final class SharesStore {
     do {
       shares = try await shareService.sort(ids: shares.map(\.id), baseURL: baseURL)
     } catch {
-      writeState = .failed("分享排序失败：\(error.localizedDescription)")
+      writeState = .failed(L10n.tr("分享排序失败：%@", error.localizedDescription))
       await load(force: true)
     }
   }
@@ -783,12 +783,12 @@ extension SharesStore: ResourceTagManageable {
       return ResourceTagMutationResult(
         succeededCount: 0,
         failedCount: 1,
-        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+        message: L10n.tr("标签名称不能为空、不能包含逗号且最多 %lld 个字符", Int64(ResourceTags.maxLength))
       )
     }
     tagPreferences.addCustomTag(tag, for: .shares, contextID: tagContextID)
     guard !resourceIDs.isEmpty else {
-      let message = "已创建标签「\(tag)」"
+      let message = L10n.tr("已创建标签「%@」", tag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
@@ -799,17 +799,17 @@ extension SharesStore: ResourceTagManageable {
       return (share, nextTags)
     }
     guard !updates.isEmpty else {
-      let message = "已创建标签「\(tag)」"
+      let message = L10n.tr("已创建标签「%@」", tag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
     let outcome = await updateShareTags(updates)
     let message: String
     if outcome.failed == 0 {
-      message = "已创建标签「\(tag)」并关联 \(outcome.succeeded) 条分享"
+      message = L10n.tr("已创建标签「%@」并关联 %lld 条分享", tag, Int64(outcome.succeeded))
       writeState = .succeeded(message)
     } else {
-      message = "标签「\(tag)」已创建：成功关联 \(outcome.succeeded) 条，失败 \(outcome.failed) 条"
+      message = L10n.tr("标签「%@」已创建：成功关联 %lld 条，失败 %lld 条", tag, Int64(outcome.succeeded), Int64(outcome.failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(
@@ -824,11 +824,11 @@ extension SharesStore: ResourceTagManageable {
       return ResourceTagMutationResult(
         succeededCount: 0,
         failedCount: 1,
-        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+        message: L10n.tr("标签名称不能为空、不能包含逗号且最多 %lld 个字符", Int64(ResourceTags.maxLength))
       )
     }
     guard oldTag != newTag else {
-      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: "标签名称未变化")
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: L10n.tr("标签名称未变化"))
     }
 
     let updates: [(ShareRecord, [String])] = shares.compactMap { share in
@@ -842,7 +842,7 @@ extension SharesStore: ResourceTagManageable {
       if listFilter == .tag(oldTag) {
         listFilter = .tag(newTag)
       }
-      let message = "已将标签重命名为「\(newTag)」"
+      let message = L10n.tr("已将标签重命名为「%@」", newTag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
@@ -854,10 +854,10 @@ extension SharesStore: ResourceTagManageable {
       if listFilter == .tag(oldTag) {
         listFilter = .tag(newTag)
       }
-      message = "已将「\(oldTag)」更新为「\(newTag)」（影响 \(outcome.succeeded) 条分享）"
+      message = L10n.tr("已将「%@」更新为「%@」（影响 %lld 条分享）", oldTag, newTag, Int64(outcome.succeeded))
       writeState = .succeeded(message)
     } else {
-      message = "重命名部分失败：成功 \(outcome.succeeded) 条，失败 \(outcome.failed) 条"
+      message = L10n.tr("重命名部分失败：成功 %lld 条，失败 %lld 条", Int64(outcome.succeeded), Int64(outcome.failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(
@@ -879,7 +879,7 @@ extension SharesStore: ResourceTagManageable {
       if listFilter == .tag(tag) {
         listFilter = .all
       }
-      let message = "已删除标签「\(tag)」"
+      let message = L10n.tr("已删除标签「%@」", tag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
@@ -891,10 +891,10 @@ extension SharesStore: ResourceTagManageable {
       if listFilter == .tag(tag) {
         listFilter = .all
       }
-      message = "已删除标签「\(tag)」（已从 \(outcome.succeeded) 条分享移除）"
+      message = L10n.tr("已删除标签「%@」（已从 %lld 条分享移除）", tag, Int64(outcome.succeeded))
       writeState = .succeeded(message)
     } else {
-      message = "删除标签部分失败：成功 \(outcome.succeeded) 条，失败 \(outcome.failed) 条"
+      message = L10n.tr("删除标签部分失败：成功 %lld 条，失败 %lld 条", Int64(outcome.succeeded), Int64(outcome.failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(
@@ -922,7 +922,7 @@ extension SharesStore: ResourceTagManageable {
       if assignedResourceIDs.isEmpty {
         tagPreferences.addCustomTag(tag, for: .shares, contextID: tagContextID)
       }
-      let message = "关联分享未变化"
+      let message = L10n.tr("关联分享未变化")
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
@@ -934,10 +934,10 @@ extension SharesStore: ResourceTagManageable {
 
     let message: String
     if outcome.failed == 0 {
-      message = "已更新「\(tag)」的关联分享（变更 \(outcome.succeeded) 条）"
+      message = L10n.tr("已更新「%@」的关联分享（变更 %lld 条）", tag, Int64(outcome.succeeded))
       writeState = .succeeded(message)
     } else {
-      message = "更新关联部分失败：成功 \(outcome.succeeded) 条，失败 \(outcome.failed) 条"
+      message = L10n.tr("更新关联部分失败：成功 %lld 条，失败 %lld 条", Int64(outcome.succeeded), Int64(outcome.failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(
@@ -955,7 +955,7 @@ enum SharesStoreError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .missingResource:
-      "分享不存在或已被删除"
+      L10n.tr("分享不存在或已被删除")
     case .publicURLUnavailable(let message):
       message
     }

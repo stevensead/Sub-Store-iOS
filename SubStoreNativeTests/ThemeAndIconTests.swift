@@ -694,9 +694,11 @@ struct ThemeAndIconTests {
     #expect(
       TabBarScrollBehavior.allCases == [.compactShrink, .systemMinimize, .alwaysExpanded]
     )
-    #expect(TabBarScrollBehavior.compactShrink.title == "居中缩小")
-    #expect(TabBarScrollBehavior.systemMinimize.title == "系统折叠")
-    #expect(TabBarScrollBehavior.alwaysExpanded.title == "始终展开")
+    AppLocalization.withLanguage("zh-Hans") {
+      #expect(TabBarScrollBehavior.compactShrink.title == "居中缩小")
+      #expect(TabBarScrollBehavior.systemMinimize.title == "系统折叠")
+      #expect(TabBarScrollBehavior.alwaysExpanded.title == "始终展开")
+    }
 
     let suiteName = "org.substore.tests.tab-bar-scroll-behavior.\(UUID().uuidString)"
     let defaults = try #require(UserDefaults(suiteName: suiteName))

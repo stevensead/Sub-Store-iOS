@@ -206,34 +206,36 @@ struct FileServiceTests {
   @Test
   @MainActor
   func 文件多选支持全选取消全选与批量删除并退出多选() async throws {
-    let client = InMemoryFilesAPIClient()
-    let baseURL = try #require(URL(string: "https://example.com"))
-    let store = FilesStore()
-    store.configure(client: client, baseURL: baseURL)
-    await store.load(force: true)
+    try await AppLocalization.withLanguage("zh-Hans") {
+      let client = InMemoryFilesAPIClient()
+      let baseURL = try #require(URL(string: "https://example.com"))
+      let store = FilesStore()
+      store.configure(client: client, baseURL: baseURL)
+      await store.load(force: true)
 
-    #expect(store.files.count == 2)
-    store.isSelectionMode = true
-    #expect(!store.isAllFilteredSelected)
+      #expect(store.files.count == 2)
+      store.isSelectionMode = true
+      #expect(!store.isAllFilteredSelected)
 
-    store.toggleSelectAll()
-    #expect(store.isAllFilteredSelected)
-    #expect(store.selectedCount == 2)
+      store.toggleSelectAll()
+      #expect(store.isAllFilteredSelected)
+      #expect(store.selectedCount == 2)
 
-    store.toggleSelectAll()
-    #expect(!store.isAllFilteredSelected)
-    #expect(store.selectedCount == 0)
+      store.toggleSelectAll()
+      #expect(!store.isAllFilteredSelected)
+      #expect(store.selectedCount == 0)
 
-    let first = try #require(store.files.first)
-    store.toggleSelection(first)
-    #expect(store.selectedCount == 1)
+      let first = try #require(store.files.first)
+      store.toggleSelection(first)
+      #expect(store.selectedCount == 1)
 
-    let deleted = await store.deleteSelected(mode: .permanent)
-    #expect(deleted == 1)
-    #expect(!store.isSelectionMode)
-    #expect(store.selectedCount == 0)
-    #expect(store.files.map(\.name) == ["mihomo.yaml"])
-    #expect(store.writeState == .succeeded("已永久删除 1 个文件"))
+      let deleted = await store.deleteSelected(mode: .permanent)
+      #expect(deleted == 1)
+      #expect(!store.isSelectionMode)
+      #expect(store.selectedCount == 0)
+      #expect(store.files.map(\.name) == ["mihomo.yaml"])
+      #expect(store.writeState == .succeeded("已永久删除 1 个文件"))
+    }
   }
 
   @Test

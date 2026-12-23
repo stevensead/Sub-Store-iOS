@@ -56,7 +56,7 @@ final class BackendScopeMenuState {
       appState.switchBackend(to: profile, notifications: notifications)
     case .refreshCache:
       notifications.show(
-        title: "正在刷新后端缓存…",
+        title: L10n.tr("正在刷新后端缓存…"),
         kind: .progress,
         channel: "backend.cache"
       )
@@ -65,13 +65,13 @@ final class BackendScopeMenuState {
           try await appState.refreshBackendCache()
           syncBus.notifyAllChanged()
           notifications.show(
-            title: "后端缓存已刷新",
+            title: L10n.tr("后端缓存已刷新"),
             kind: .success,
             channel: "backend.cache"
           )
         } catch {
           notifications.show(
-            title: "刷新缓存失败：\(error.localizedDescription)",
+            title: L10n.tr("刷新缓存失败：%@", error.localizedDescription),
             kind: .error,
             channel: "backend.cache"
           )
@@ -149,9 +149,9 @@ struct BackendScopeButton: View {
     .sensoryFeedback(.selection, trigger: appState.currentProfile?.id)
     .sensoryFeedback(.selection, trigger: menu.pressed) { _, now in now != nil }
     .accessibilityElement(children: .ignore)
-    .accessibilityLabel("切换后端")
+    .accessibilityLabel(L10n.tr("切换后端"))
     .accessibilityValue(
-      appState.isSwitchingBackend ? "正在切换至 \(capsuleTitle)" : capsuleTitle
+      appState.isSwitchingBackend ? L10n.tr("正在切换至 %@", capsuleTitle) : capsuleTitle
     )
     .accessibilityIdentifier("多后端切换胶囊")
     .accessibilityAddTraits(.isButton)
@@ -299,10 +299,10 @@ private struct BackendScopeMenuCard: View {
       HStack(spacing: 12) {
         SubStoreTile(systemImage: "server.rack", tone: .neutral, size: .small)
         VStack(alignment: .leading, spacing: 2) {
-          Text("未配置后端")
+          Text(L10n.tr("未配置后端"))
             .font(SubStoreTypography.body.weight(.medium))
             .foregroundStyle(SubStorePalette.ink)
-          Text("请点击下方“管理后端”添加连接")
+          Text(L10n.tr("请点击下方“管理后端”添加连接"))
             .font(SubStoreTypography.facts)
             .foregroundStyle(SubStorePalette.ink3)
         }
@@ -381,12 +381,12 @@ private struct BackendScopeMenuCard: View {
         footerButton(
           row: .refreshCache,
           systemImage: "arrow.clockwise",
-          title: "刷新缓存"
+          title: L10n.tr("刷新缓存")
         )
         footerButton(
           row: .manageBackends,
           systemImage: "server.rack",
-          title: "管理后端"
+          title: L10n.tr("管理后端")
         )
       }
       .padding(.horizontal, 4)
@@ -397,7 +397,7 @@ private struct BackendScopeMenuCard: View {
   private func footerButton(
     row: BackendScopeMenuState.Row,
     systemImage: String,
-    title: LocalizedStringKey
+    title: String
   ) -> some View {
     Button {
       appState.backendMenu.pick(
@@ -411,7 +411,7 @@ private struct BackendScopeMenuCard: View {
         Image(systemName: systemImage)
           .font(SubStoreTypography.icon(15, .medium))
           .foregroundStyle(SubStorePalette.iconInk)
-        Text(title)
+        Text(verbatim: title)
           .lineLimit(1)
       }
       .font(SubStoreTypography.button)

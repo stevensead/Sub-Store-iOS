@@ -18,10 +18,10 @@ struct BackendManagementView: View {
         if appState.profiles.isEmpty {
           EmptyStateCard(
             systemImage: "server.rack",
-            title: "暂无已保存后端",
-            message: "添加官方或自建 Sub-Store 后端以开始管理订阅、文件与同步。",
+            title: L10n.tr("暂无已保存后端"),
+            message: L10n.tr("添加官方或自建 Sub-Store 后端以开始管理订阅、文件与同步。"),
             tone: .blue,
-            actionTitle: "添加后端",
+            actionTitle: L10n.tr("添加后端"),
             actionSystemImage: "plus"
           ) {
             showsAddBackendSheet = true
@@ -48,9 +48,9 @@ struct BackendManagementView: View {
                       .foregroundStyle(SubStorePalette.ink)
                       .lineLimit(1)
                     if isSwitchingTarget {
-                      StatusPill("切换中", tone: .warn)
+                      StatusPill(L10n.tr("切换中"), tone: .warn)
                     } else if isCurrent {
-                      StatusPill("当前", tone: .ok)
+                      StatusPill(L10n.tr("当前"), tone: .ok)
                     }
                   }
                   Text(verbatim: profile.baseURL.absoluteString)
@@ -72,40 +72,40 @@ struct BackendManagementView: View {
                     .background(SubStorePalette.subtle, in: Circle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("编辑 \(profile.name)")
+                .accessibilityLabel(L10n.tr("编辑 %@", profile.name))
               }
               .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-              Button("删除") {
+              Button(L10n.tr("删除")) {
                 pendingDeletion = profile
               }
               .tint(SubStorePalette.swipeDanger)
-              Button("编辑") {
+              Button(L10n.tr("编辑")) {
                 editingProfile = profile
               }
               .tint(SubStorePalette.swipeControl)
             }
             .contextMenu {
-              Button("切换至此后端", systemImage: "checkmark.circle") {
+              Button(L10n.tr("切换至此后端"), systemImage: "checkmark.circle") {
                 selectBackend(profile)
               }
-              Button("编辑与测速", systemImage: "pencil") {
+              Button(L10n.tr("编辑与测速"), systemImage: "pencil") {
                 editingProfile = profile
               }
               Divider()
-              Button("删除后端", systemImage: "trash", role: .destructive) {
+              Button(L10n.tr("删除后端"), systemImage: "trash", role: .destructive) {
                 pendingDeletion = profile
               }
             }
           }
         }
       } header: {
-        Text("已保存的后端")
+        Text(L10n.tr("已保存的后端"))
       } footer: {
         FormFootnoteMark {
-          Text("后端地址与独立分享地址可能包含访问凭据，均安全存储在系统钥匙串中。")
+          Text(L10n.tr("后端地址与独立分享地址可能包含访问凭据，均安全存储在系统钥匙串中。"))
         }
       }
 
@@ -114,7 +114,7 @@ struct BackendManagementView: View {
           Button {
             showsAddBackendSheet = true
           } label: {
-            Label("添加新后端", systemImage: "plus")
+            Label(L10n.tr("添加新后端"), systemImage: "plus")
           }
           .buttonStyle(.primary(.large, fill: true))
           .environment(\.subStoreGlassButtons, true)
@@ -124,21 +124,21 @@ struct BackendManagementView: View {
     }
     .deskForm()
     .scrollDismissesKeyboard(.interactively)
-    .navigationTitle("后端管理")
+    .navigationTitle(L10n.tr("后端管理"))
     .navigationBarTitleDisplayMode(.inline)
     .sheet(item: $editingProfile) { profile in
       BackendProfileEditor(profile: profile)
     }
     .sheet(item: $pendingDeletion) { profile in
       SubStoreConfirmSheet.destructive(
-        title: "删除后端",
+        title: L10n.tr("删除后端"),
         subject: SubStoreConfirmSheet.Subject(
           icon: profile.usesInsecureHTTP ? "network" : "server.rack",
           name: profile.name,
           meta: AppState.redactedHostSummary(for: profile.baseURL)
         ),
-        reason: "仅删除本机保存的连接与钥匙串凭据，不影响远端服务器数据。",
-        confirmTitle: "确认删除"
+        reason: L10n.tr("仅删除本机保存的连接与钥匙串凭据，不影响远端服务器数据。"),
+        confirmTitle: L10n.tr("确认删除")
       ) {
         appState.removeBackend(profile, notifications: notifications)
       }
@@ -205,10 +205,10 @@ private struct BackendProfileEditor: View {
   var body: some View {
     NavigationStack {
       Form {
-        Section("后端连接") {
-          TextField("名称", text: $name)
+        Section(L10n.tr("后端连接")) {
+          TextField(L10n.tr("名称"), text: $name)
             .font(SubStoreTypography.body)
-          TextField("API 地址", text: $address)
+          TextField(L10n.tr("API 地址"), text: $address)
             .font(SubStoreTypography.body)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -216,16 +216,16 @@ private struct BackendProfileEditor: View {
         }
 
         Section {
-          TextField("独立分享地址（shareBaseUrl，可选）", text: $shareBaseAddress)
+          TextField(L10n.tr("独立分享地址（shareBaseUrl，可选）"), text: $shareBaseAddress)
             .font(SubStoreTypography.body)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .keyboardType(.URL)
         } header: {
-          Text("分享域名")
+          Text(L10n.tr("分享域名"))
         } footer: {
           FormFootnoteMark {
-            Text("生成公开分享链接时优先使用独立分享地址；与 API 地址一样安全存储在系统钥匙串。")
+            Text(L10n.tr("生成公开分享链接时优先使用独立分享地址；与 API 地址一样安全存储在系统钥匙串。"))
           }
         }
 
@@ -238,10 +238,10 @@ private struct BackendProfileEditor: View {
               HStack(spacing: 8) {
                 ProgressView()
                   .controlSize(.small)
-                Text("正在探测后端环境…")
+                Text(L10n.tr("正在探测后端环境…"))
               }
             } else {
-              Label("测试连通性", systemImage: "bolt.horizontal.circle")
+              Label(L10n.tr("测试连通性"), systemImage: "bolt.horizontal.circle")
             }
           }
           .buttonStyle(.secondary(.large, fill: true))
@@ -261,14 +261,14 @@ private struct BackendProfileEditor: View {
             .formBareRow()
           }
         } header: {
-          Text("连通性探测")
+          Text(L10n.tr("连通性探测"))
         } footer: {
           FormFootnoteMark {
-            Text("仅探测环境状态，不会切换当前后端或保存表单。")
+            Text(L10n.tr("仅探测环境状态，不会切换当前后端或保存表单。"))
           }
         }
 
-        Section("快速导出与导入链接") {
+        Section(L10n.tr("快速导出与导入链接")) {
           Text(verbatim: connectionLink.absoluteString)
             .font(SubStoreTypography.code)
             .foregroundStyle(SubStorePalette.ink3)
@@ -276,14 +276,14 @@ private struct BackendProfileEditor: View {
 
           HStack(spacing: 10) {
             Button {
-              copy(connectionLink.absoluteString, message: "连接链接已复制")
+              copy(connectionLink.absoluteString, message: L10n.tr("连接链接已复制"))
             } label: {
-              Label("复制链接", systemImage: "doc.on.doc")
+              Label(L10n.tr("复制链接"), systemImage: "doc.on.doc")
             }
             .buttonStyle(.secondary(.regular, fill: true))
 
             ShareLink(item: connectionLink) {
-              Label("分享配置", systemImage: "square.and.arrow.up")
+              Label(L10n.tr("分享配置"), systemImage: "square.and.arrow.up")
             }
             .buttonStyle(.primary(.regular, fill: true))
           }
@@ -298,16 +298,16 @@ private struct BackendProfileEditor: View {
               .accessibilityIdentifier("Magic Path 值")
           }
           Button {
-            copy(magicPathValue, message: "Magic Path 已复制")
+            copy(magicPathValue, message: L10n.tr("Magic Path 已复制"))
           } label: {
-            Label("复制 Magic Path", systemImage: "wand.and.sparkles")
+            Label(L10n.tr("复制 Magic Path"), systemImage: "wand.and.sparkles")
           }
           ShareLink(item: magicPathLink) {
-            Label("分享 Magic Path 导入链接", systemImage: "link.badge.plus")
+            Label(L10n.tr("分享 Magic Path 导入链接"), systemImage: "link.badge.plus")
           }
         } footer: {
           FormFootnoteMark {
-            Text("Magic Path 可表示官方路径前缀或自建后端的主机、端口与路径。")
+            Text(L10n.tr("Magic Path 可表示官方路径前缀或自建后端的主机、端口与路径。"))
           }
         }
 
@@ -321,27 +321,27 @@ private struct BackendProfileEditor: View {
         }
 
         Section {
-          FormDestructiveRow(title: Text("删除此后端")) {
+          FormDestructiveRow(title: Text(L10n.tr("删除此后端"))) {
             dismissKeyboard()
             showsDeleteConfirmation = true
           }
           .accessibilityIdentifier("删除此后端")
         } footer: {
           FormFootnoteMark {
-            Text("仅删除本机保存的连接与钥匙串凭据，不影响远端服务器数据。")
+            Text(L10n.tr("仅删除本机保存的连接与钥匙串凭据，不影响远端服务器数据。"))
           }
         }
       }
       .deskForm()
       .scrollDismissesKeyboard(.interactively)
-      .navigationTitle("编辑后端")
+      .navigationTitle(L10n.tr("编辑后端"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("取消") { dismiss() }
+          Button(L10n.tr("取消")) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("保存") {
+          Button(L10n.tr("保存")) {
             dismissKeyboard()
             errorMessage = appState.updateBackend(
               profile,
@@ -351,7 +351,7 @@ private struct BackendProfileEditor: View {
             )
             if errorMessage == nil {
               notifications.show(
-                title: "后端配置已更新",
+                title: L10n.tr("后端配置已更新"),
                 kind: .success,
                 channel: "backend.edit"
               )
@@ -362,7 +362,7 @@ private struct BackendProfileEditor: View {
         }
         ToolbarItemGroup(placement: .keyboard) {
           Spacer()
-          Button("完成") {
+          Button(L10n.tr("完成")) {
             dismissKeyboard()
           }
           .fontWeight(.medium)
@@ -374,14 +374,14 @@ private struct BackendProfileEditor: View {
     .sensoryFeedback(.selection, trigger: copyFeedbackTrigger)
     .sheet(isPresented: $showsDeleteConfirmation) {
       SubStoreConfirmSheet.destructive(
-        title: "删除后端",
+        title: L10n.tr("删除后端"),
         subject: SubStoreConfirmSheet.Subject(
           icon: profile.usesInsecureHTTP ? "network" : "server.rack",
           name: profile.name,
           meta: AppState.redactedHostSummary(for: profile.baseURL)
         ),
-        reason: "仅删除本机保存的连接与钥匙串凭据，不影响远端服务器数据。",
-        confirmTitle: "确认删除"
+        reason: L10n.tr("仅删除本机保存的连接与钥匙串凭据，不影响远端服务器数据。"),
+        confirmTitle: L10n.tr("确认删除")
       ) {
         appState.removeBackend(profile, notifications: notifications)
         dismiss()
@@ -437,14 +437,14 @@ private struct BackendProfileEditor: View {
         case .succeeded(let environment):
           let version = environment.version.map { " v\($0)" } ?? ""
           probeSucceeded = true
-          probeMessage = "连接成功：\(environment.backend)\(version)"
+          probeMessage = L10n.tr("连接成功：%@%@", environment.backend, version)
         case .failed(let message):
           probeSucceeded = false
-          probeMessage = "连接失败：\(message)"
+          probeMessage = L10n.tr("连接失败：%@", message)
         }
       } catch {
         probeSucceeded = false
-        probeMessage = "连接失败：\(error.localizedDescription)"
+        probeMessage = L10n.tr("连接失败：%@", error.localizedDescription)
       }
       isTesting = false
     }

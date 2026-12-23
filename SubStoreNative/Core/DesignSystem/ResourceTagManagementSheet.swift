@@ -15,7 +15,7 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
 
   @State private var searchText = ""
   @State private var isWorking = false
-  @State private var workingLabel = "正在同步标签…"
+  @State private var workingLabel = L10n.tr("正在同步标签…")
   @State private var inlineBanner: (message: String, isSuccess: Bool)?
   @State private var bannerDismissTask: Task<Void, Never>?
   @State private var showsCreateSheet = false
@@ -58,7 +58,7 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
             workingOverlay
           }
         }
-        .navigationTitle("管理\(store.tagScope.title)标签")
+        .navigationTitle(L10n.tr("管理%@标签", store.tagScope.title))
         .navigationBarTitleDisplayMode(.inline)
         .navigationDestination(item: $inspectedTag) { item in
           ResourceTagDetailView(
@@ -81,7 +81,7 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
         }
         .toolbar {
           ToolbarItem(placement: .cancellationAction) {
-            Button("完成") { dismiss() }
+            Button(L10n.tr("完成")) { dismiss() }
               .disabled(isWorking)
               .accessibilityIdentifier("完成标签管理")
           }
@@ -91,13 +91,13 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
                 withAnimation(.snappy) {
                   store.resetTagOrder()
                 }
-                showBanner("已恢复默认标签顺序", isSuccess: true)
-                onMessage?("已恢复默认标签顺序", true)
+                showBanner(L10n.tr("已恢复默认标签顺序"), isSuccess: true)
+                onMessage?(L10n.tr("已恢复默认标签顺序"), true)
               } label: {
                 Image(systemName: "arrow.counterclockwise")
               }
               .disabled(isWorking)
-              .accessibilityLabel("恢复默认顺序")
+              .accessibilityLabel(L10n.tr("恢复默认顺序"))
               .accessibilityIdentifier("恢复默认标签顺序")
             }
             Button {
@@ -106,7 +106,7 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
               Image(systemName: "plus")
             }
             .disabled(isWorking)
-            .accessibilityLabel("新建标签")
+            .accessibilityLabel(L10n.tr("新建标签"))
             .accessibilityIdentifier("新建管理标签")
           }
         }
@@ -146,14 +146,14 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
             let direct = directCount(for: tag)
             let linked = linkedCollectionCount(for: tag)
             SubStoreConfirmSheet.destructive(
-              title: "删除标签",
+              title: L10n.tr("删除标签"),
               subject: SubStoreConfirmSheet.Subject(
                 icon: "tag.slash.fill",
                 name: tag,
                 meta: deleteSubjectMeta(direct: direct, linked: linked)
               ),
               reason: deleteReason(tag: tag, direct: direct, linked: linked),
-              confirmTitle: "确认删除",
+              confirmTitle: L10n.tr("确认删除"),
               onConfirm: {
                 Task { await performDelete(tag) }
               }
@@ -197,10 +197,10 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
         Section {
           EmptyStateCard(
             systemImage: "tag",
-            title: "还没有\(store.tagScope.title)标签",
-            message: "点击右上角「新建」创建标签，可保留在本地随时选用，也可直接批量关联现有\(store.tagScope.title)。",
+            title: L10n.tr("还没有%@标签", store.tagScope.title),
+            message: L10n.tr("点击右上角「新建」创建标签，可保留在本地随时选用，也可直接批量关联现有%@。", store.tagScope.title),
             tone: .blue,
-            actionTitle: "新建标签",
+            actionTitle: L10n.tr("新建标签"),
             actionSystemImage: "plus"
           ) {
             showsCreateSheet = true
@@ -213,10 +213,10 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
         Section {
           EmptyStateCard(
             systemImage: "magnifyingglass",
-            title: "没有匹配的标签",
-            message: "尝试更换搜索关键词，或直接新建一个标签。",
+            title: L10n.tr("没有匹配的标签"),
+            message: L10n.tr("尝试更换搜索关键词，或直接新建一个标签。"),
             tone: .neutral,
-            actionTitle: "清空搜索",
+            actionTitle: L10n.tr("清空搜索"),
             actionSystemImage: "xmark.circle"
           ) {
             searchText = ""
@@ -237,12 +237,12 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
           HStack {
             Text(
               isSearching
-                ? "匹配标签（\(visibleTags.count)）" : "全部标签（\(store.tags.count)）· 拖动可排序"
+                ? L10n.tr("匹配标签（%lld）", Int64(visibleTags.count)) : L10n.tr("全部标签（%lld）· 拖动可排序", Int64(store.tags.count))
             )
             Spacer()
           }
         } footer: {
-          Text("拖动右侧手柄可自定义顶部标签筛选栏顺序；点击标签可查看并批量管理关联\(store.tagScope.title)。")
+          Text(L10n.tr("拖动右侧手柄可自定义顶部标签筛选栏顺序；点击标签可查看并批量管理关联%@。", store.tagScope.title))
         }
       }
     }
@@ -253,7 +253,7 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
       editMode = searching ? .inactive : .active
     }
     .scrollDismissesKeyboard(.interactively)
-    .searchable(text: $searchText, prompt: "搜索标签")
+    .searchable(text: $searchText, prompt: L10n.tr("搜索标签"))
     .disabled(isWorking)
   }
 
@@ -289,18 +289,18 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
       .accessibilityIdentifier("标签行-\(tag)")
 
       Menu {
-        Button("按此标签筛选", systemImage: "line.3.horizontal.decrease.circle") {
+        Button(L10n.tr("按此标签筛选"), systemImage: "line.3.horizontal.decrease.circle") {
           store.selectTagFilter(tag)
           dismiss()
         }
-        Button("管理关联\(store.tagScope.title)", systemImage: "checklist") {
+        Button(L10n.tr("管理关联%@", store.tagScope.title), systemImage: "checklist") {
           inspectedTag = TagNavigationItem(tag: tag)
         }
-        Button("重命名", systemImage: "pencil") {
+        Button(L10n.tr("重命名"), systemImage: "pencil") {
           renamingTag = tag
         }
         Divider()
-        Button("删除标签", systemImage: "trash", role: .destructive) {
+        Button(L10n.tr("删除标签"), systemImage: "trash", role: .destructive) {
           deletingTag = tag
         }
       } label: {
@@ -311,7 +311,7 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
           .contentShape(Rectangle())
       }
       .buttonStyle(.plain)
-      .accessibilityLabel("更多操作 \(tag)")
+      .accessibilityLabel(L10n.tr("更多操作 %@", tag))
       .accessibilityIdentifier("标签操作-\(tag)")
     }
     .padding(.vertical, 2)
@@ -345,12 +345,12 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
   private func rowSummary(direct: Int, linked: Int) -> String {
     var parts: [String] = []
     if direct == 0 {
-      parts.append("尚未关联\(store.tagScope.title)")
+      parts.append(L10n.tr("尚未关联%@", store.tagScope.title))
     } else {
-      parts.append("已关联 \(direct) 条\(store.tagScope.title)")
+      parts.append(L10n.tr("已关联 %lld 条%@", Int64(direct), store.tagScope.title))
     }
     if linked > 0 {
-      parts.append("\(linked) 个组合引用")
+      parts.append(L10n.tr("%lld 个组合引用", Int64(linked)))
     }
     return parts.joined(separator: " · ")
   }
@@ -359,16 +359,25 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
     rowSummary(direct: direct, linked: linked)
   }
 
-  private func deleteReason(tag: String, direct: Int, linked: Int) -> LocalizedStringKey {
+  private func deleteReason(tag: String, direct: Int, linked: Int) -> String {
     if direct == 0 && linked == 0 {
-      return "该标签尚未关联任何条目，删除后仅从本地标签列表移除。"
+      return L10n.tr("该标签尚未关联任何条目，删除后仅从本地标签列表移除。")
     }
-    var impact = "将从 \(direct) 条\(store.tagScope.title)中移除标签「\(tag)」"
     if linked > 0 {
-      impact += "，并从 \(linked) 个组合订阅的关联订阅标签中移除"
+      return L10n.tr(
+        "将从 %lld 条%@中移除标签「%@」，并从 %lld 个组合订阅的关联订阅标签中移除；资源条目本身不会被删除。",
+        Int64(direct),
+        store.tagScope.title,
+        tag,
+        Int64(linked)
+      )
     }
-    impact += "；资源条目本身不会被删除。"
-    return LocalizedStringKey(impact)
+    return L10n.tr(
+      "将从 %lld 条%@中移除标签「%@」；资源条目本身不会被删除。",
+      Int64(direct),
+      store.tagScope.title,
+      tag
+    )
   }
 
   private func handleMove(from offsets: IndexSet, to destination: Int) {
@@ -377,7 +386,7 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
 
   private func performCreate(name: String, assignedIDs: Set<String>) async -> Bool {
     inlineBanner = nil
-    workingLabel = assignedIDs.isEmpty ? "正在创建标签…" : "正在创建标签并关联条目…"
+    workingLabel = assignedIDs.isEmpty ? L10n.tr("正在创建标签…") : L10n.tr("正在创建标签并关联条目…")
     isWorking = true
     defer { isWorking = false }
 
@@ -395,7 +404,7 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
 
   private func performRename(from oldTag: String, to newTag: String) async -> Bool {
     inlineBanner = nil
-    workingLabel = "正在批量重命名标签…"
+    workingLabel = L10n.tr("正在批量重命名标签…")
     isWorking = true
     defer { isWorking = false }
 
@@ -416,7 +425,7 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
 
   private func performDelete(_ tag: String) async {
     inlineBanner = nil
-    workingLabel = "正在删除标签…"
+    workingLabel = L10n.tr("正在删除标签…")
     isWorking = true
     defer { isWorking = false }
 
@@ -433,7 +442,7 @@ struct ResourceTagManagementSheet<Store: ResourceTagManageable>: View {
 
   private func performAssignmentUpdate(for tag: String, assignedIDs: Set<String>) async -> Bool {
     inlineBanner = nil
-    workingLabel = "正在同步关联条目…"
+    workingLabel = L10n.tr("正在同步关联条目…")
     isWorking = true
     defer { isWorking = false }
 
@@ -517,30 +526,30 @@ private struct ResourceTagCreateSheet: View {
     NavigationStack {
       List {
         Section {
-          TextField("输入标签名称", text: $name)
+          TextField(L10n.tr("输入标签名称"), text: $name)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .submitLabel(.done)
             .disabled(isSubmitting || didComplete)
             .accessibilityIdentifier("新建标签名称输入框")
         } header: {
-          Text("标签名称")
+          Text(L10n.tr("标签名称"))
         } footer: {
           if isSubmitting || didComplete {
-            Text(didComplete ? "创建成功，正在关闭…" : "正在创建标签…")
+            Text(didComplete ? L10n.tr("创建成功，正在关闭…") : L10n.tr("正在创建标签…"))
               .foregroundStyle(SubStorePalette.ink2)
           } else if isDuplicate {
-            Text("该标签已存在；若下方勾选了条目，将直接为其追加该标签。")
+            Text(L10n.tr("该标签已存在；若下方勾选了条目，将直接为其追加该标签。"))
               .foregroundStyle(SubStorePalette.attention)
           } else {
-            Text("最多 \(ResourceTags.maxLength) 个字符，不能包含逗号；不勾选条目时将作为本地预设标签保存。")
+            Text(L10n.tr("最多 %lld 个字符，不能包含逗号；不勾选条目时将作为本地预设标签保存。", Int64(ResourceTags.maxLength)))
           }
         }
 
         if !resources.isEmpty {
           Section {
             if resources.count > 6 {
-              SubStoreSearchField("搜索\(scopeTitle)", text: $resourceSearch, desk: true)
+              SubStoreSearchField(L10n.tr("搜索%@", scopeTitle), text: $resourceSearch, desk: true)
                 .listRowInsets(EdgeInsets(top: 6, leading: 12, bottom: 6, trailing: 12))
                 .listRowBackground(Color.clear)
             }
@@ -583,10 +592,10 @@ private struct ResourceTagCreateSheet: View {
             }
           } header: {
             HStack {
-              Text("同时关联\(scopeTitle)（可选，已选 \(selectedResourceIDs.count)）")
+              Text(L10n.tr("同时关联%@（可选，已选 %lld）", scopeTitle, Int64(selectedResourceIDs.count)))
               Spacer()
               if !filteredResources.isEmpty {
-                Button(allFilteredSelected ? "取消全选" : "全选") {
+                Button(allFilteredSelected ? L10n.tr("取消全选") : L10n.tr("全选")) {
                   toggleSelectAllFiltered()
                 }
                 .font(SubStoreTypography.facts)
@@ -598,15 +607,15 @@ private struct ResourceTagCreateSheet: View {
       .scrollContentBackground(.hidden)
       .deskGround()
       .scrollDismissesKeyboard(.interactively)
-      .navigationTitle("新建标签")
+      .navigationTitle(L10n.tr("新建标签"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("取消") { dismiss() }
+          Button(L10n.tr("取消")) { dismiss() }
             .disabled(isSubmitting || didComplete)
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(isDuplicate ? "应用" : "创建") {
+          Button(isDuplicate ? L10n.tr("应用") : L10n.tr("创建")) {
             submit()
           }
           .fontWeight(.semibold)
@@ -703,7 +712,7 @@ private struct ResourceTagRenameSheet: View {
     NavigationStack {
       Form {
         Section {
-          TextField("新的标签名称", text: $newName)
+          TextField(L10n.tr("新的标签名称"), text: $newName)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
             .submitLabel(.done)
@@ -714,10 +723,10 @@ private struct ResourceTagRenameSheet: View {
           Text("将「\(oldTag)」修改为")
         } footer: {
           if isSubmitting || didComplete {
-            Text(didComplete ? "修改成功，正在关闭…" : "正在同步更新标签…")
+            Text(didComplete ? L10n.tr("修改成功，正在关闭…") : L10n.tr("正在同步更新标签…"))
               .foregroundStyle(SubStorePalette.ink2)
           } else if willMergeIntoExisting, let target = normalizedNewName {
-            Text("标签「\(target)」已存在，继续将把「\(oldTag)」合并到「\(target)」并自动去重。")
+            Text(L10n.tr("标签「%@」已存在，继续将把「%@」合并到「%@」并自动去重。", target, oldTag, target))
               .foregroundStyle(SubStorePalette.attention)
           } else {
             Text(impactFooter)
@@ -725,15 +734,15 @@ private struct ResourceTagRenameSheet: View {
         }
       }
       .deskForm()
-      .navigationTitle(willMergeIntoExisting ? "合并标签" : "重命名标签")
+      .navigationTitle(willMergeIntoExisting ? L10n.tr("合并标签") : L10n.tr("重命名标签"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("取消") { dismiss() }
+          Button(L10n.tr("取消")) { dismiss() }
             .disabled(isSubmitting || didComplete)
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button(willMergeIntoExisting ? "合并" : "保存") {
+          Button(willMergeIntoExisting ? L10n.tr("合并") : L10n.tr("保存")) {
             submit()
           }
           .fontWeight(.semibold)
@@ -749,14 +758,19 @@ private struct ResourceTagRenameSheet: View {
 
   private var impactFooter: String {
     if initialAffectedCount == 0 && initialLinkedCollectionCount == 0 {
-      return "该标签尚未关联条目，重命名后将保留原排序位置。"
+      return L10n.tr("该标签尚未关联条目，重命名后将保留原排序位置。")
     }
-    var text = "将自动同步更新 \(initialAffectedCount) 条关联资源"
     if initialLinkedCollectionCount > 0 {
-      text += "以及 \(initialLinkedCollectionCount) 个组合订阅的关联订阅标签"
+      return L10n.tr(
+        "将自动同步更新 %lld 条关联资源以及 %lld 个组合订阅的关联订阅标签，并保留原有标签排序位置。",
+        Int64(initialAffectedCount),
+        Int64(initialLinkedCollectionCount)
+      )
     }
-    text += "，并保留原有标签排序位置。"
-    return text
+    return L10n.tr(
+      "将自动同步更新 %lld 条关联资源，并保留原有标签排序位置。",
+      Int64(initialAffectedCount)
+    )
   }
 
   private func submit() {
@@ -842,27 +856,27 @@ private struct ResourceTagDetailView<Store: ResourceTagManageable>: View {
         Button {
           onFilterAndClose(tag)
         } label: {
-          Label("在\(store.tagScope.title)列表中筛选此标签", systemImage: "line.3.horizontal.decrease.circle")
+          Label(L10n.tr("在%@列表中筛选此标签", store.tagScope.title), systemImage: "line.3.horizontal.decrease.circle")
         }
         Button {
           onRenameRequested(tag)
         } label: {
-          Label("重命名 / 合并标签", systemImage: "pencil")
+          Label(L10n.tr("重命名 / 合并标签"), systemImage: "pencil")
         }
         Button(role: .destructive) {
           onDeleteRequested(tag)
         } label: {
-          Label("删除此标签", systemImage: "trash")
+          Label(L10n.tr("删除此标签"), systemImage: "trash")
         }
       } header: {
-        Text("快捷操作")
+        Text(L10n.tr("快捷操作"))
       }
 
       if !linkedCollections.isEmpty {
         Section {
           SubStoreBanner(tone: .blue, systemImage: "atom") {
             Text(
-              "有 \(linkedCollections.count) 个组合订阅通过「关联订阅标签」引用了此标签；重命名或删除时将自动同步更新。"
+              L10n.tr("有 %lld 个组合订阅通过「关联订阅标签」引用了此标签；重命名或删除时将自动同步更新。", Int64(linkedCollections.count))
             )
           }
           .listRowInsets(EdgeInsets(top: 6, leading: 16, bottom: 6, trailing: 16))
@@ -873,10 +887,10 @@ private struct ResourceTagDetailView<Store: ResourceTagManageable>: View {
 
       Section {
         if resources.isEmpty {
-          Text("当前没有可关联的\(store.tagScope.title)")
+          Text(L10n.tr("当前没有可关联的%@", store.tagScope.title))
             .foregroundStyle(.secondary)
         } else if filteredResources.isEmpty {
-          Text("没有匹配的\(store.tagScope.title)")
+          Text(L10n.tr("没有匹配的%@", store.tagScope.title))
             .foregroundStyle(.secondary)
         } else {
           ForEach(filteredResources) { resource in
@@ -923,7 +937,7 @@ private struct ResourceTagDetailView<Store: ResourceTagManageable>: View {
           Text("关联\(store.tagScope.title)（已选 \(selectedIDs.count)/\(resources.count)）")
           Spacer()
           if !filteredResources.isEmpty {
-            Button(allFilteredSelected ? "取消全选" : "全选") {
+            Button(allFilteredSelected ? L10n.tr("取消全选") : L10n.tr("全选")) {
               toggleSelectAllFiltered()
             }
             .font(SubStoreTypography.facts)
@@ -934,7 +948,7 @@ private struct ResourceTagDetailView<Store: ResourceTagManageable>: View {
     .scrollContentBackground(.hidden)
     .deskGround()
     .scrollDismissesKeyboard(.interactively)
-    .searchable(text: $searchText, prompt: "搜索\(store.tagScope.title)")
+    .searchable(text: $searchText, prompt: L10n.tr("搜索%@", store.tagScope.title))
     .navigationTitle(tag)
     .navigationBarTitleDisplayMode(.inline)
     .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -944,7 +958,7 @@ private struct ResourceTagDetailView<Store: ResourceTagManageable>: View {
             saveAssignments()
           } label: {
             Label(
-              hasChanges ? "保存关联变更（已选 \(selectedIDs.count)）" : "关联未变更（已选 \(selectedIDs.count)）",
+              hasChanges ? L10n.tr("保存关联变更（已选 %lld）", Int64(selectedIDs.count)) : L10n.tr("关联未变更（已选 %lld）", Int64(selectedIDs.count)),
               systemImage: "checkmark"
             )
           }

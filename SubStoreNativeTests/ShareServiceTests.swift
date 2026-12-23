@@ -186,7 +186,9 @@ struct ShareServiceTests {
     let shares = try JSONDecoder().decode([ShareRecord].self, from: data)
 
     #expect(shares[0].createdDate == Date(timeIntervalSince1970: 1_710_000_000))
-    #expect(shares[0].expirationSummary == "已使用 3 / 20 次")
+    AppLocalization.withLanguage("zh-Hans") {
+      #expect(shares[0].expirationSummary == "已使用 3 / 20 次")
+    }
     #expect(shares[1].type == .unknown("future"))
     #expect(shares[1].effectiveExpirationMode == .unknown("future-expiration"))
   }
@@ -261,27 +263,29 @@ struct ShareServiceTests {
 
   @Test @MainActor
   func 编辑时旧Token删除成功但新建失败会保留明确状态() async throws {
-    let client = ShareReplacementFailureClient()
-    let baseURL = try #require(URL(string: "https://example.com"))
-    let store = SharesStore()
-    store.configure(
-      client: client,
-      baseURL: baseURL
-    )
-    await store.load(force: true)
-    let draft = try store.draft(
-      for: .edit(type: .subscription, name: "A", token: "OLD")
-    )
+    try await AppLocalization.withLanguage("zh-Hans") {
+      let client = ShareReplacementFailureClient()
+      let baseURL = try #require(URL(string: "https://example.com"))
+      let store = SharesStore()
+      store.configure(
+        client: client,
+        baseURL: baseURL
+      )
+      await store.load(force: true)
+      let draft = try store.draft(
+        for: .edit(type: .subscription, name: "A", token: "OLD")
+      )
 
-    let result = await store.save(draft)
+      let result = await store.save(draft)
 
-    #expect(result == nil)
-    guard case .failed(let message) = store.writeState else {
-      Issue.record("新分享创建失败后应进入失败状态")
-      return
+      #expect(result == nil)
+      guard case .failed(let message) = store.writeState else {
+        Issue.record("新分享创建失败后应进入失败状态")
+        return
+      }
+      #expect(message.contains("旧分享已删除"))
+      #expect(message.contains("保留当前页面并重试"))
     }
-    #expect(message.contains("旧分享已删除"))
-    #expect(message.contains("保留当前页面并重试"))
   }
 
   private func encodedObject(_ draft: ShareDraft) throws -> [String: Any] {

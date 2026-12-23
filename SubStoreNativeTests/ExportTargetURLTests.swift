@@ -30,7 +30,9 @@ struct ExportTargetURLTests {
     for (index, item) in expected.enumerated() {
       let target = ExportTarget.allCases[index]
       #expect(target == item.0)
-      #expect(target.displayName == item.1)
+      AppLocalization.withLanguage("zh-Hans") {
+        #expect(target.displayName == item.1)
+      }
       #expect(target.targetQueryValue == item.2)
 
       let url = try #require(

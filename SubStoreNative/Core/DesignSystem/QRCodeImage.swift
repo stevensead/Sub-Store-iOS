@@ -30,9 +30,9 @@ struct QRCodeImage: View {
         .accessibilityLabel(accessibilityLabel)
     } else {
       ContentUnavailableView(
-        "二维码生成失败",
+        L10n.tr("二维码生成失败"),
         systemImage: "qrcode",
-        description: Text("仍可复制或通过系统分享原始内容。")
+        description: Text(L10n.tr("仍可复制或通过系统分享原始内容。"))
       )
     }
   }

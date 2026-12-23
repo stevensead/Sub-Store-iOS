@@ -16,7 +16,9 @@ struct ImageFitContractTests {
           "scale-down",
         ]
     )
-    #expect(ImageFitMode.cover.title == "裁剪填充")
+    AppLocalization.withLanguage("zh-Hans") {
+      #expect(ImageFitMode.cover.title == "裁剪填充")
+    }
     #expect(SubscriptionDraft(kind: .subscription).iconFit == nil)
     #expect(FileDraft(kind: .regular).iconFit == nil)
     #expect(ArtifactDraft().iconFit == nil)

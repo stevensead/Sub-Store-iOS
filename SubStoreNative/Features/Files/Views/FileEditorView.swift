@@ -40,7 +40,7 @@ struct FileEditorView: View {
         SubStoreFormDeskSkeleton(
           showsSegmented: true,
           showsIconCard: true,
-          accessibilityLabelText: "正在加载完整文件"
+          accessibilityLabelText: L10n.tr("正在加载完整文件")
         )
         .transition(.opacity)
       } else if let loadError {
@@ -48,10 +48,10 @@ struct FileEditorView: View {
           Spacer()
           EmptyStateCard(
             systemImage: "exclamationmark.triangle",
-            title: "加载失败",
+            title: L10n.tr("加载失败"),
             message: "\(loadError)",
             tone: .bad,
-            actionTitle: "重试",
+            actionTitle: L10n.tr("重试"),
             actionSystemImage: "arrow.clockwise"
           ) {
             Task { await loadDraft() }
@@ -73,7 +73,7 @@ struct FileEditorView: View {
     .toolbar {
       if presentedInSheet {
         ToolbarItem(placement: .cancellationAction) {
-          Button("取消") {
+          Button(L10n.tr("取消")) {
             requestDismiss()
           }
           .disabled(store.writeState == .submitting)
@@ -81,7 +81,7 @@ struct FileEditorView: View {
         }
       }
       ToolbarItem(placement: .confirmationAction) {
-        Button("保存") {
+        Button(L10n.tr("保存")) {
           submitSave()
         }
         .fontWeight(.semibold)
@@ -90,7 +90,7 @@ struct FileEditorView: View {
       }
       ToolbarItemGroup(placement: .keyboard) {
         Spacer()
-        Button("完成") {
+        Button(L10n.tr("完成")) {
           dismissKeyboard()
         }
         .fontWeight(.medium)
@@ -131,34 +131,34 @@ struct FileEditorView: View {
       AgeKeyHelperSheet(value: $draft.agePublicKey, mode: .publicKey)
     }
     .alert(
-      "预览失败",
+      L10n.tr("预览失败"),
       isPresented: Binding(
         get: { previewError != nil },
         set: { if !$0 { previewError = nil } }
       )
     ) {
-      Button("确定") {}
+      Button(L10n.tr("确定")) {}
     } message: {
       Text(previewError ?? "")
     }
     .alert(
-      "无法继续",
+      L10n.tr("无法继续"),
       isPresented: Binding(
         get: { validationMessage != nil },
         set: { if !$0 { validationMessage = nil } }
       )
     ) {
-      Button("确定") {}
+      Button(L10n.tr("确定")) {}
     } message: {
       Text(validationMessage ?? "")
     }
     .sheet(isPresented: $showsDiscardConfirmation) {
       SubStoreConfirmSheet.destructive(
-        title: "放弃未保存的更改",
+        title: L10n.tr("放弃未保存的更改"),
         headingIcon: "exclamationmark.triangle.fill",
-        reason: "当前文件的修改尚未保存，放弃后无法恢复。",
-        confirmTitle: "放弃更改",
-        cancelTitle: "继续编辑"
+        reason: L10n.tr("当前文件的修改尚未保存，放弃后无法恢复。"),
+        confirmTitle: L10n.tr("放弃更改"),
+        cancelTitle: L10n.tr("继续编辑")
       ) {
         draft = baselineDraft
         onClose()
@@ -177,9 +177,9 @@ struct FileEditorView: View {
         ) { tab in
           switch tab {
           case .general:
-            Text("基础与内容")
+            Text(L10n.tr("基础与内容"))
           case .pipeline:
-            Text("操作管线 (\(draft.processes.count))")
+            Text(L10n.tr("操作管线 (%lld)", Int64(draft.processes.count)))
           }
         }
         .accessibilityIdentifier("文件编辑分段")
@@ -243,7 +243,7 @@ struct FileEditorView: View {
           }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("从图标仓库选择图标")
+        .accessibilityLabel(L10n.tr("从图标仓库选择图标"))
         .accessibilityIdentifier("打开图标仓库")
 
         VStack(alignment: .leading, spacing: 4) {
@@ -251,7 +251,7 @@ struct FileEditorView: View {
             .font(SubStoreTypography.rowTitle)
             .foregroundStyle(SubStorePalette.ink)
             .lineLimit(1)
-          Text("点击左侧图标打开图标仓库，或在下方粘贴自定义图标地址")
+          Text(L10n.tr("点击左侧图标打开图标仓库，或在下方粘贴自定义图标地址"))
             .font(SubStoreTypography.facts)
             .foregroundStyle(SubStorePalette.ink3)
             .lineLimit(2)
@@ -260,17 +260,17 @@ struct FileEditorView: View {
       }
       .padding(.vertical, 4)
 
-      TextField("图标链接（可选）", text: $draft.icon)
+      TextField(L10n.tr("图标链接（可选）"), text: $draft.icon)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .keyboardType(.URL)
         .accessibilityIdentifier("图标链接")
 
-      Toggle("原色显示图标", isOn: $draft.isIconColor)
+      Toggle(L10n.tr("原色显示图标"), isOn: $draft.isIconColor)
 
       ImageFitPicker(selection: $draft.iconFit)
     } header: {
-      Text("外观与图标")
+      Text(L10n.tr("外观与图标"))
     }
   }
 
@@ -279,23 +279,23 @@ struct FileEditorView: View {
   private var identitySection: some View {
     Section {
       VStack(alignment: .leading, spacing: 3) {
-        TextField("名称（必填，唯一键）", text: $draft.name)
+        TextField(L10n.tr("名称（必填，唯一键）"), text: $draft.name)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
           .accessibilityIdentifier("文件名称")
         if draft.originalName != nil {
-          Text("修改唯一键会同步更新该文件的访问路径")
+          Text(L10n.tr("修改唯一键会同步更新该文件的访问路径"))
             .font(SubStoreTypography.pill)
             .foregroundStyle(SubStorePalette.ink3)
         }
       }
 
-      TextField("显示名称（可选）", text: $draft.displayName)
+      TextField(L10n.tr("显示名称（可选）"), text: $draft.displayName)
         .accessibilityIdentifier("显示名称")
 
-      Toggle("作为附件下载", isOn: $draft.downloadEnabled)
+      Toggle(L10n.tr("作为附件下载"), isOn: $draft.downloadEnabled)
 
-      TextField("备注（可选）", text: $draft.remark, axis: .vertical)
+      TextField(L10n.tr("备注（可选）"), text: $draft.remark, axis: .vertical)
         .lineLimit(1...4)
 
       Button {
@@ -304,11 +304,11 @@ struct FileEditorView: View {
         FormChevronRow {
           VStack(alignment: .leading, spacing: 6) {
             HStack {
-              Text("标签")
+              Text(L10n.tr("标签"))
                 .foregroundStyle(SubStorePalette.ink)
               Spacer()
               if draft.normalizedTags.isEmpty {
-                Text("未选择")
+                Text(L10n.tr("未选择"))
                   .font(SubStoreTypography.formValue)
                   .foregroundStyle(SubStorePalette.ink3)
               }
@@ -330,7 +330,7 @@ struct FileEditorView: View {
       .accessibilityIdentifier("选择标签")
       .accessibilityValue(tagSummary)
     } header: {
-      Text("标识与分组")
+      Text(L10n.tr("标识与分组"))
     }
   }
 
@@ -347,13 +347,13 @@ struct FileEditorView: View {
       .accessibilityIdentifier("文件类型分段")
       .formBareRow()
 
-      Picker("高亮与编辑语言", selection: $draft.editorLanguage) {
+      Picker(L10n.tr("高亮与编辑语言"), selection: $draft.editorLanguage) {
         ForEach(EditorLanguage.allCases) { language in
           Text(language.title).tag(language)
         }
       }
     } header: {
-      Text("类型与语法")
+      Text(L10n.tr("类型与语法"))
     }
   }
 
@@ -365,11 +365,11 @@ struct FileEditorView: View {
         selection: $draft.source,
         options: [SubscriptionSource.local, SubscriptionSource.remote]
       ) { source in
-        Text(source == .local ? "本地文件" : "远程文件")
+        Text(source == .local ? L10n.tr("本地文件") : L10n.tr("远程文件"))
       }
       .formBareRow()
     } header: {
-      Text("内容来源")
+      Text(L10n.tr("内容来源"))
     }
   }
 
@@ -382,7 +382,7 @@ struct FileEditorView: View {
     )
 
     return Section {
-      Picker("来源类型", selection: sourceTypeBinding) {
+      Picker(L10n.tr("来源类型"), selection: sourceTypeBinding) {
         ForEach(FileSourceType.allCases) { source in
           Text(source.title).tag(source)
         }
@@ -390,8 +390,8 @@ struct FileEditorView: View {
       .accessibilityIdentifier("Mihomo来源类型")
 
       if [.subscription, .collection].contains(draft.sourceType) {
-        Picker("来源名称", selection: $draft.sourceName) {
-          Text("请选择").tag("")
+        Picker(L10n.tr("来源名称"), selection: $draft.sourceName) {
+          Text(L10n.tr("请选择")).tag("")
           ForEach(sourceNames, id: \.self) { name in
             Text(verbatim: name).tag(name)
           }
@@ -400,24 +400,24 @@ struct FileEditorView: View {
       }
 
       if [.local, .remote].contains(draft.sourceType) {
-        Picker("处理模式", selection: $draft.mode) {
-          Text("作为配置（config）").tag("config")
-          Text("转为节点（proxy）").tag("proxy")
+        Picker(L10n.tr("处理模式"), selection: $draft.mode) {
+          Text(L10n.tr("作为配置（config）")).tag("config")
+          Text(L10n.tr("转为节点（proxy）")).tag("proxy")
         }
       }
 
       if [.subscription, .collection].contains(draft.sourceType) || draft.mode == "proxy" {
-        Toggle("包含不支持的代理协议", isOn: $draft.includeUnsupportedProxy)
+        Toggle(L10n.tr("包含不支持的代理协议"), isOn: $draft.includeUnsupportedProxy)
       }
 
-      TextField("生成模式（produceType，可选）", text: $draft.produceType)
+      TextField(L10n.tr("生成模式（produceType，可选）"), text: $draft.produceType)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
     } header: {
-      Text("Mihomo 来源配置")
+      Text(L10n.tr("Mihomo 来源配置"))
     } footer: {
       FormFootnoteMark {
-        Text("切换单条订阅与组合订阅时会自动记住各自已选择的来源名称，来回切换不会丢失。")
+        Text(L10n.tr("切换单条订阅与组合订阅时会自动记住各自已选择的来源名称，来回切换不会丢失。"))
       }
     }
   }
@@ -427,20 +427,20 @@ struct FileEditorView: View {
   private var sourceContentSection: some View {
     Section {
       if effectiveSource == .remote {
-        TextField("远程链接（每行一条或单条 URL）", text: $draft.url, axis: .vertical)
+        TextField(L10n.tr("远程链接（每行一条或单条 URL）"), text: $draft.url, axis: .vertical)
           .lineLimit(2...6)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
           .keyboardType(.URL)
           .accessibilityIdentifier("文件远程链接")
 
-        TextField("User-Agent（可选）", text: $draft.userAgent)
+        TextField(L10n.tr("User-Agent（可选）"), text: $draft.userAgent)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
       } else {
         VStack(alignment: .leading, spacing: 10) {
           HStack {
-            Text("本地源码")
+            Text(L10n.tr("本地源码"))
               .font(SubStoreTypography.section)
               .foregroundStyle(SubStorePalette.ink2)
             Spacer()
@@ -457,7 +457,7 @@ struct FileEditorView: View {
               content: draft.content,
               filenameHint: draft.name
             ),
-            placeholder: "点击打开全屏语法高亮代码编辑器",
+            placeholder: L10n.tr("点击打开全屏语法高亮代码编辑器"),
             previewLines: 6
           ) {
             showsCodeEditor = true
@@ -467,7 +467,7 @@ struct FileEditorView: View {
           Button {
             showsCodeEditor = true
           } label: {
-            Label("打开全屏代码编辑器", systemImage: "arrow.up.left.and.arrow.down.right")
+            Label(L10n.tr("打开全屏代码编辑器"), systemImage: "arrow.up.left.and.arrow.down.right")
           }
           .buttonStyle(.secondary(.regular, fill: true))
           .accessibilityIdentifier("打开全屏代码编辑器")
@@ -475,7 +475,7 @@ struct FileEditorView: View {
         .padding(.vertical, 4)
       }
     } header: {
-      Text(effectiveSource == .remote ? "远程文件内容" : "本地文件内容")
+      Text(effectiveSource == .remote ? L10n.tr("远程文件内容") : L10n.tr("本地文件内容"))
     }
   }
 
@@ -485,35 +485,35 @@ struct FileEditorView: View {
     Section {
       DisclosureGroup(isExpanded: $expandsAdvanced) {
         if showsFileSourceFields {
-          TextField("代理／节点／策略（可选）", text: $draft.proxy, axis: .vertical)
+          TextField(L10n.tr("代理／节点／策略（可选）"), text: $draft.proxy, axis: .vertical)
             .lineLimit(1...4)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
 
-          Picker("合并来源", selection: $draft.mergeSources) {
-            Text("不合并").tag("")
-            Text("本地优先").tag("localFirst")
-            Text("远程优先").tag("remoteFirst")
+          Picker(L10n.tr("合并来源"), selection: $draft.mergeSources) {
+            Text(L10n.tr("不合并")).tag("")
+            Text(L10n.tr("本地优先")).tag("localFirst")
+            Text(L10n.tr("远程优先")).tag("remoteFirst")
           }
 
           if effectiveSource == .remote
             || ["localFirst", "remoteFirst"].contains(draft.mergeSources)
           {
-            Toggle("禁用远程缓存", isOn: $draft.noCache)
+            Toggle(L10n.tr("禁用远程缓存"), isOn: $draft.noCache)
           }
         }
 
-        TextField("订阅信息 URL（可选）", text: $draft.subscriptionInfoURL)
+        TextField(L10n.tr("订阅信息 URL（可选）"), text: $draft.subscriptionInfoURL)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
           .keyboardType(.URL)
 
-        TextField("订阅信息 User-Agent（可选）", text: $draft.subscriptionInfoUserAgent)
+        TextField(L10n.tr("订阅信息 User-Agent（可选）"), text: $draft.subscriptionInfoUserAgent)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
 
         VStack(alignment: .leading, spacing: 8) {
-          TextField("age 输出加密公钥（可选）", text: $draft.agePublicKey, axis: .vertical)
+          TextField(L10n.tr("age 输出加密公钥（可选）"), text: $draft.agePublicKey, axis: .vertical)
             .lineLimit(1...3)
             .textInputAutocapitalization(.never)
             .autocorrectionDisabled()
@@ -521,30 +521,30 @@ struct FileEditorView: View {
           Button {
             showsAgeKeyHelper = true
           } label: {
-            Label("打开 age 密钥助手", systemImage: "key.horizontal")
+            Label(L10n.tr("打开 age 密钥助手"), systemImage: "key.horizontal")
           }
           .buttonStyle(.secondary(.small))
           .accessibilityIdentifier("打开 age 密钥助手")
         }
         .padding(.vertical, 2)
 
-        Picker("远程失败处理", selection: $draft.failureMode) {
-          Text("严格报错").tag("disabled")
-          Text("忽略并继续").tag("enabled")
-          Text("静默忽略").tag("quiet")
+        Picker(L10n.tr("远程失败处理"), selection: $draft.failureMode) {
+          Text(L10n.tr("严格报错")).tag("disabled")
+          Text(L10n.tr("忽略并继续")).tag("enabled")
+          Text(L10n.tr("静默忽略")).tag("quiet")
         }
       } label: {
         HStack {
-          Text("订阅信息、加密与远程策略")
+          Text(L10n.tr("订阅信息、加密与远程策略"))
             .foregroundStyle(SubStorePalette.ink)
           Spacer()
           if hasNonDefaultAdvancedValues(draft) {
-            KindTag("已配置")
+            KindTag(L10n.tr("已配置"))
           }
         }
       }
     } header: {
-      Text("高级选项")
+      Text(L10n.tr("高级选项"))
     }
   }
 
@@ -562,9 +562,9 @@ struct FileEditorView: View {
         }
       } label: {
         if isPreviewing {
-          Label("取消预览", systemImage: "xmark")
+          Label(L10n.tr("取消预览"), systemImage: "xmark")
         } else {
-          Label("即时预览", systemImage: "eye")
+          Label(L10n.tr("即时预览"), systemImage: "eye")
         }
       }
       .buttonStyle(.secondary(.large, fill: true))
@@ -578,7 +578,7 @@ struct FileEditorView: View {
           ProgressView()
             .tint(SubStorePalette.primaryInk)
         } else {
-          Label("保存", systemImage: "checkmark")
+          Label(L10n.tr("保存"), systemImage: "checkmark")
         }
       }
       .buttonStyle(.primary(.large, fill: true))
@@ -594,22 +594,22 @@ struct FileEditorView: View {
     if !display.isEmpty { return display }
     let name = draft.normalizedName
     if !name.isEmpty { return name }
-    return "未命名\(draft.kind.title)"
+    return L10n.tr("未命名%@", draft.kind.title)
   }
 
   private var tagSummary: String {
     let tags = draft.normalizedTags
-    return tags.isEmpty ? "未选择" : tags.joined(separator: "、")
+    return tags.isEmpty ? L10n.tr("未选择") : tags.joined(separator: "、")
   }
 
   private var contentStatsText: String {
-    if draft.content.isEmpty { return "空内容" }
+    if draft.content.isEmpty { return L10n.tr("空内容") }
     let lineCount = draft.content.split(separator: "\n", omittingEmptySubsequences: false).count
     let byteCount = ByteCountFormatter.string(
       fromByteCount: Int64(draft.content.utf8.count),
       countStyle: .file
     )
-    return "\(lineCount) 行 · \(byteCount)"
+    return L10n.tr("%lld 行 · %@", Int64(lineCount), byteCount)
   }
 
   private var effectiveSource: SubscriptionSource {
@@ -664,12 +664,12 @@ struct FileEditorView: View {
     }
   }
 
-  private var navigationTitleKey: LocalizedStringKey {
+  private var navigationTitleKey: String {
     switch route {
     case .create(let kind):
-      "新建\(kind.title)"
+      L10n.tr("新建%@", kind.title)
     case .edit:
-      "文件编辑"
+      L10n.tr("文件编辑")
     }
   }
 

@@ -64,53 +64,57 @@ struct ArchiveServiceTests {
 
   @Test @MainActor
   func 同名冲突恢复失败时归档条目保留() async throws {
-    let baseURL = try #require(URL(string: "https://example.com"))
-    let store = ArchivesStore()
-    store.configure(
-      client: ArchiveRestoreConflictClient(),
-      baseURL: baseURL
-    )
-    await store.load(force: true)
-    let entry = try #require(store.entries.first)
+    try await AppLocalization.withLanguage("zh-Hans") {
+      let baseURL = try #require(URL(string: "https://example.com"))
+      let store = ArchivesStore()
+      store.configure(
+        client: ArchiveRestoreConflictClient(),
+        baseURL: baseURL
+      )
+      await store.load(force: true)
+      let entry = try #require(store.entries.first)
 
-    let restored = await store.restore(entry)
+      let restored = await store.restore(entry)
 
-    #expect(!restored)
-    #expect(store.entries == [entry])
-    guard case .failed(let message) = store.writeState else {
-      Issue.record("恢复冲突后应进入失败状态")
-      return
+      #expect(!restored)
+      #expect(store.entries == [entry])
+      guard case .failed(let message) = store.writeState else {
+        Issue.record("恢复冲突后应进入失败状态")
+        return
+      }
+      #expect(message.contains("归档条目已保留"))
     }
-    #expect(message.contains("归档条目已保留"))
   }
 
   @Test @MainActor
   func 归档多选支持按分组全选与批量恢复删除() async throws {
-    let baseURL = try #require(URL(string: "https://example.com"))
-    let client = InMemoryArchiveStoreClient()
-    let store = ArchivesStore()
-    store.configure(client: client, baseURL: baseURL)
-    await store.load(force: true)
+    try await AppLocalization.withLanguage("zh-Hans") {
+      let baseURL = try #require(URL(string: "https://example.com"))
+      let client = InMemoryArchiveStoreClient()
+      let store = ArchivesStore()
+      store.configure(client: client, baseURL: baseURL)
+      await store.load(force: true)
 
-    store.isSelectionMode = true
-    store.toggleSelectAll(for: .subscription)
-    #expect(store.isAllSelected(for: .subscription))
-    #expect(!store.isAllSelected(for: .file))
-    #expect(store.selectedIDs == ["sub-1", "sub-2"])
+      store.isSelectionMode = true
+      store.toggleSelectAll(for: .subscription)
+      #expect(store.isAllSelected(for: .subscription))
+      #expect(!store.isAllSelected(for: .file))
+      #expect(store.selectedIDs == ["sub-1", "sub-2"])
 
-    let restoredTypes = await store.restoreSelected()
-    #expect(restoredTypes == [.subscription, .subscription])
-    #expect(!store.isSelectionMode)
-    #expect(store.entries.map(\.id) == ["file-1"])
-    #expect(store.writeState == .succeeded("已恢复 2 项归档"))
+      let restoredTypes = await store.restoreSelected()
+      #expect(restoredTypes == [.subscription, .subscription])
+      #expect(!store.isSelectionMode)
+      #expect(store.entries.map(\.id) == ["file-1"])
+      #expect(store.writeState == .succeeded("已恢复 2 项归档"))
 
-    store.isSelectionMode = true
-    store.toggleSelectAll()
-    #expect(store.isAllFilteredSelected)
-    await store.deleteSelected()
-    #expect(store.entries.isEmpty)
-    #expect(store.writeState == .succeeded("已永久删除 1 项归档"))
-    #expect(store.batchProgress == nil)
+      store.isSelectionMode = true
+      store.toggleSelectAll()
+      #expect(store.isAllFilteredSelected)
+      await store.deleteSelected()
+      #expect(store.entries.isEmpty)
+      #expect(store.writeState == .succeeded("已永久删除 1 项归档"))
+      #expect(store.batchProgress == nil)
+    }
   }
 
   @Test @MainActor

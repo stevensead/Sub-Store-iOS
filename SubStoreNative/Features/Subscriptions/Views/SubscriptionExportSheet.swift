@@ -113,7 +113,7 @@ struct SubscriptionExportSheet: View {
         }
         .buttonStyle(.plain)
         .padding(-6)
-        .accessibilityLabel(showsQRCode ? "返回客户端列表" : "切换二维码")
+        .accessibilityLabel(showsQRCode ? L10n.tr("返回客户端列表") : L10n.tr("切换二维码"))
         .accessibilityIdentifier("切换导出二维码")
 
         SheetCloseButton()
@@ -131,7 +131,7 @@ struct SubscriptionExportSheet: View {
     return ScrollView(.horizontal) {
       HStack(spacing: 8) {
         SubStoreFilterChip(
-          "含不支持协议",
+          L10n.tr("含不支持协议"),
           selected: preferences.exportIncludeUnsupportedProxy,
           desk: true
         ) {
@@ -140,7 +140,7 @@ struct SubscriptionExportSheet: View {
         .accessibilityIdentifier("导出参数-含不支持协议")
 
         SubStoreFilterChip(
-          "格式化 YAML",
+          L10n.tr("格式化 YAML"),
           selected: preferences.exportPrettyYaml,
           desk: true
         ) {
@@ -149,7 +149,7 @@ struct SubscriptionExportSheet: View {
         .accessibilityIdentifier("导出参数-格式化YAML")
 
         SubStoreFilterChip(
-          "不查询流量",
+          L10n.tr("不查询流量"),
           selected: preferences.exportNoFlow,
           desk: true
         ) {
@@ -234,7 +234,7 @@ struct SubscriptionExportSheet: View {
         .buttonStyle(.plain)
         .padding(-5)
         .disabled(loadingPreviewTarget != nil)
-        .accessibilityLabel("预览 \(target.displayName) 原文")
+        .accessibilityLabel(L10n.tr("预览 %@ 原文", target.displayName))
         .accessibilityIdentifier("预览原文-\(target.displayName)")
 
         if target.supportsAppImport {
@@ -254,7 +254,7 @@ struct SubscriptionExportSheet: View {
           }
           .buttonStyle(.plain)
           .padding(-5)
-          .accessibilityLabel("一键导入到 \(target.displayName)")
+          .accessibilityLabel(L10n.tr("一键导入到 %@", target.displayName))
           .accessibilityIdentifier("一键导入-\(target.displayName)")
         } else {
           Color.clear
@@ -289,7 +289,7 @@ struct SubscriptionExportSheet: View {
           QRCodeImage(
             value: qrURL.absoluteString,
             maximumDimension: 210,
-            accessibilityLabel: "\(item.displayTitle) \(qrTarget.displayName) 订阅二维码"
+            accessibilityLabel: L10n.tr("%@ %@ 订阅二维码", item.displayTitle, qrTarget.displayName)
           )
 
           Text(verbatim: qrURL.absoluteString)
@@ -308,20 +308,20 @@ struct SubscriptionExportSheet: View {
             Button {
               copyTargetURL(qrTarget)
             } label: {
-              Label("复制链接", systemImage: "doc.on.doc")
+              Label(L10n.tr("复制链接"), systemImage: "doc.on.doc")
             }
             .buttonStyle(.primary(.regular, fill: true))
 
             ShareLink(item: qrURL) {
-              Label("系统分享", systemImage: "square.and.arrow.up")
+              Label(L10n.tr("系统分享"), systemImage: "square.and.arrow.up")
             }
             .buttonStyle(.secondary(.regular, fill: true))
           }
         } else {
           EmptyStateCard(
             systemImage: "qrcode",
-            title: "无法生成链接",
-            message: "尚未连接到可用的后端地址。"
+            title: L10n.tr("无法生成链接"),
+            message: L10n.tr("尚未连接到可用的后端地址。")
           )
         }
       }
@@ -341,17 +341,17 @@ struct SubscriptionExportSheet: View {
         silentError: true
       )
     else {
-      notifications.show(title: "尚未连接后端，无法生成链接", kind: .error, channel: "subscriptions.export")
+      notifications.show(title: L10n.tr("尚未连接后端，无法生成链接"), kind: .error, channel: "subscriptions.export")
       return
     }
     UIPasteboard.general.string = url.absoluteString
     copyFeedbackTrigger += 1
     let supportsShare = appState.environment?.supportsShare != false
     notifications.show(
-      title: String(localized: "已复制 \(target.displayName) 订阅链接"),
+      title: L10n.tr("已复制 %@ 订阅链接", target.displayName),
       content: supportsShare
-        ? String(localized: "使用分享/同步功能可不泄露路径")
-        : String(localized: "使用同步功能可不泄露路径"),
+        ? L10n.tr("使用分享/同步功能可不泄露路径")
+        : L10n.tr("使用同步功能可不泄露路径"),
       kind: .success,
       channel: "subscriptions.export"
     )
@@ -372,7 +372,7 @@ struct SubscriptionExportSheet: View {
         displayName: item.displayTitle
       )
     else {
-      notifications.show(title: "无法生成导入链接", kind: .error, channel: "subscriptions.export")
+      notifications.show(title: L10n.tr("无法生成导入链接"), kind: .error, channel: "subscriptions.export")
       return
     }
 
@@ -381,7 +381,7 @@ struct SubscriptionExportSheet: View {
         UIPasteboard.general.string = downloadURL.absoluteString
         copyFeedbackTrigger += 1
         notifications.show(
-          title: "未检测到 \(target.displayName)，已为您复制链接",
+          title: L10n.tr("未检测到 %@，已为您复制链接", target.displayName),
           kind: .warning,
           channel: "subscriptions.export"
         )
@@ -407,7 +407,7 @@ struct SubscriptionExportSheet: View {
       return
     } catch {
       notifications.show(
-        title: "拉取原文失败：\(error.localizedDescription)",
+        title: L10n.tr("拉取原文失败：%@", error.localizedDescription),
         kind: .error,
         channel: "subscriptions.export"
       )
@@ -438,7 +438,7 @@ struct ExportRawOutputSheet: View {
     NavigationStack {
       VStack(spacing: 0) {
         HStack(spacing: 8) {
-          SubStoreSearchField("搜索导出原文", text: $searchText, desk: true)
+          SubStoreSearchField(L10n.tr("搜索导出原文"), text: $searchText, desk: true)
 
           Button {
             wrapsLines.toggle()
@@ -455,7 +455,7 @@ struct ExportRawOutputSheet: View {
               )
           }
           .buttonStyle(.plain)
-          .accessibilityLabel(wrapsLines ? "切换为横向滚动" : "切换为自动换行")
+          .accessibilityLabel(wrapsLines ? L10n.tr("切换为横向滚动") : L10n.tr("切换为自动换行"))
         }
         .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)
         .padding(.vertical, 10)
@@ -472,12 +472,12 @@ struct ExportRawOutputSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("关闭") { dismiss() }
+          Button(L10n.tr("关闭")) { dismiss() }
         }
         ToolbarItem(placement: .confirmationAction) {
-          Button("复制全文", systemImage: "doc.on.doc") {
+          Button(L10n.tr("复制全文"), systemImage: "doc.on.doc") {
             UIPasteboard.general.string = preview.content
-            notifications.show(title: "已复制导出原文", kind: .success, channel: "subscriptions.export")
+            notifications.show(title: L10n.tr("已复制导出原文"), kind: .success, channel: "subscriptions.export")
           }
         }
       }

@@ -15,11 +15,13 @@ struct FilePreviewContractTests {
     #expect(FilePreviewContract.filteredContent(original, query: " hong ").contains("Hong Kong"))
     #expect(!FilePreviewContract.filteredContent(original, query: " hong ").contains("Japan"))
     #expect(FilePreviewContract.filteredContent(original, query: " ") == original)
-    #expect(
-      FilePreviewContract.content(
-        FilePreviewResult(original: nil, processed: ""),
-        side: .original
-      ) == "无原始内容"
-    )
+    AppLocalization.withLanguage("zh-Hans") {
+      #expect(
+        FilePreviewContract.content(
+          FilePreviewResult(original: nil, processed: ""),
+          side: .original
+        ) == "无原始内容"
+      )
+    }
   }
 }

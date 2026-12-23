@@ -129,7 +129,7 @@ struct PhoneRootView: View {
       } label: {
         tabLabel(for: .settings, minimal: minimal)
       }
-      .badge(appState.hasAvailableUpdate ? Text("新") : nil)
+      .badge(appState.hasAvailableUpdate ? Text(verbatim: L10n.tr("新")) : nil)
 
       if preferences.showTabBarSearch && !isTransitioningSearchTabMode {
         if preferences.separateTabBarSearchOrb {
@@ -183,7 +183,7 @@ struct PhoneRootView: View {
           selectedSection: coordinator.selectedSection,
           tabBarScrollBehavior: preferences.tabBarScrollBehavior,
           displayScale: displayScale,
-          locale: locale
+          locale: preferences.effectiveLocale
         ),
         onRetapSearch: {
           coordinator.requestSearchFocus()
@@ -241,7 +241,7 @@ struct PhoneRootView: View {
         .accessibilityLabel(section.title)
     } else {
       Label {
-        Text(section.title)
+        Text(verbatim: section.title)
       } icon: {
         Image(uiImage: icon)
           .renderingMode(.template)
@@ -430,18 +430,17 @@ struct PhoneRootView: View {
   }
 
   nonisolated static func localizedTabTitle(for section: AppSection, locale: Locale) -> String {
-    let key: String.LocalizationValue
+    let languageCode = locale.identifier
     switch section {
-    case .subscriptions: key = "订阅"
-    case .files: key = "文件"
-    case .distribution: key = "分发"
-    case .sync: key = "同步"
-    case .shares: key = "分享"
-    case .archives: key = "归档"
-    case .settings: key = "设置"
-    case .search: key = "搜索"
+    case .subscriptions: return L10n.tr("订阅", languageCode: languageCode)
+    case .files: return L10n.tr("文件", languageCode: languageCode)
+    case .distribution: return L10n.tr("分发", languageCode: languageCode)
+    case .sync: return L10n.tr("同步", languageCode: languageCode)
+    case .shares: return L10n.tr("分享", languageCode: languageCode)
+    case .archives: return L10n.tr("归档", languageCode: languageCode)
+    case .settings: return L10n.tr("设置", languageCode: languageCode)
+    case .search: return L10n.tr("搜索", languageCode: languageCode)
     }
-    return String(localized: key, bundle: .main, locale: locale)
   }
 
   /// 仅为 iOS 18–25 配置 `UITabBarAppearance` 降灰样式；

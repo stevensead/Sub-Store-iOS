@@ -14,9 +14,9 @@ struct SubscriptionPreviewView: View {
 
     var title: String {
       switch self {
-      case .processed: "处理后"
-      case .original: "处理前"
-      case .compare: "对比"
+      case .processed: L10n.tr("处理后")
+      case .original: L10n.tr("处理前")
+      case .compare: L10n.tr("对比")
       }
     }
   }
@@ -82,14 +82,14 @@ struct SubscriptionPreviewView: View {
           ) { item in
             switch item {
             case .retained:
-              Text("保留节点 (\(comparison.pairs.count))")
+              Text(L10n.tr("保留节点 (%lld)", Int64(comparison.pairs.count)))
             case .filtered:
-              Text("已过滤 (\(comparison.filteredOriginal.count))")
+              Text(L10n.tr("已过滤 (%lld)", Int64(comparison.filteredOriginal.count)))
             }
           }
           .accessibilityIdentifier("预览展示模式")
 
-          SubStoreSearchField("搜索节点名、服务器或协议", text: $searchText)
+          SubStoreSearchField(L10n.tr("搜索节点名、服务器或协议"), text: $searchText)
             .accessibilityIdentifier("预览节点搜索")
         }
         .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
@@ -106,11 +106,11 @@ struct SubscriptionPreviewView: View {
       }
       .plainList()
       .scrollDismissesKeyboard(.interactively)
-      .navigationTitle("即时预览")
+      .navigationTitle(L10n.tr("即时预览"))
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("关闭", systemImage: "xmark") { dismiss() }
+          Button(L10n.tr("关闭"), systemImage: "xmark") { dismiss() }
         }
         ToolbarItemGroup(placement: .topBarTrailing) {
           if segment == .retained {
@@ -127,31 +127,31 @@ struct SubscriptionPreviewView: View {
                 showsOriginalNameDiff ? SubStorePalette.control : SubStorePalette.ink2
               )
             }
-            .accessibilityLabel("对比原名")
-            .accessibilityValue(showsOriginalNameDiff ? "已开启" : "已关闭")
+            .accessibilityLabel(L10n.tr("对比原名"))
+            .accessibilityValue(showsOriginalNameDiff ? L10n.tr("已开启") : L10n.tr("已关闭"))
             .accessibilityIdentifier("对比原名开关")
           }
 
           Menu {
-            Button("查看处理后节点名 / AI 提示词", systemImage: "list.bullet") {
+            Button(L10n.tr("查看处理后节点名 / AI 提示词"), systemImage: "list.bullet") {
               namesMode = .processed
               showsNames = true
             }
             .disabled(nodes(for: .processed).isEmpty)
 
-            Button("查看处理前节点名", systemImage: "text.alignleft") {
+            Button(L10n.tr("查看处理前节点名"), systemImage: "text.alignleft") {
               namesMode = .original
               showsNames = true
             }
             .disabled(nodes(for: .original).isEmpty)
 
-            Button("打开实时日志", systemImage: "doc.text") {
+            Button(L10n.tr("打开实时日志"), systemImage: "doc.text") {
               showsLogs = true
             }
 
             if onRefresh != nil {
               Divider()
-              Button("重新拉取预览", systemImage: "arrow.clockwise") {
+              Button(L10n.tr("重新拉取预览"), systemImage: "arrow.clockwise") {
                 Task { await refresh() }
               }
               .disabled(isRefreshing)
@@ -164,7 +164,7 @@ struct SubscriptionPreviewView: View {
               Image(systemName: "ellipsis")
             }
           }
-          .accessibilityLabel("预览更多操作")
+          .accessibilityLabel(L10n.tr("预览更多操作"))
           .accessibilityIdentifier("预览更多操作")
         }
       }
@@ -182,13 +182,13 @@ struct SubscriptionPreviewView: View {
         BackendLogsSheet()
       }
       .alert(
-        "刷新预览失败",
+        L10n.tr("刷新预览失败"),
         isPresented: Binding(
           get: { refreshError != nil },
           set: { if !$0 { refreshError = nil } }
         )
       ) {
-        Button("好", role: .cancel) {}
+        Button(L10n.tr("好"), role: .cancel) {}
       } message: {
         Text(refreshError ?? "")
       }
@@ -200,11 +200,11 @@ struct SubscriptionPreviewView: View {
     if filteredPairs.isEmpty {
       EmptyStateCard(
         systemImage: searchText.isEmpty ? "rectangle.stack.badge.minus" : "magnifyingglass",
-        title: searchText.isEmpty ? "没有保留节点" : "没有匹配的节点",
+        title: searchText.isEmpty ? L10n.tr("没有保留节点") : L10n.tr("没有匹配的节点"),
         message: searchText.isEmpty
-          ? "当前操作链处理后没有保留任何节点。"
-          : "请调整搜索关键词重试。",
-        actionTitle: searchText.isEmpty ? nil : "清除搜索",
+          ? L10n.tr("当前操作链处理后没有保留任何节点。")
+          : L10n.tr("请调整搜索关键词重试。"),
+        actionTitle: searchText.isEmpty ? nil : L10n.tr("清除搜索"),
         action: searchText.isEmpty ? nil : { searchText = "" }
       )
       .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
@@ -223,7 +223,7 @@ struct SubscriptionPreviewView: View {
         }
       } header: {
         SubStoreSectionTitle(
-          text: Text("保留节点"),
+          text: Text(L10n.tr("保留节点")),
           count: filteredPairs.count
         ) {
           Text(verbatim: comparison.remainSummary)
@@ -243,12 +243,12 @@ struct SubscriptionPreviewView: View {
     if filteredRemoved.isEmpty {
       EmptyStateCard(
         systemImage: searchText.isEmpty ? "checkmark.circle" : "magnifyingglass",
-        title: searchText.isEmpty ? "没有被过滤的节点" : "没有匹配的已过滤节点",
+        title: searchText.isEmpty ? L10n.tr("没有被过滤的节点") : L10n.tr("没有匹配的已过滤节点"),
         message: searchText.isEmpty
-          ? "所有原始节点均已保留。"
-          : "请调整搜索关键词重试。",
+          ? L10n.tr("所有原始节点均已保留。")
+          : L10n.tr("请调整搜索关键词重试。"),
         tone: searchText.isEmpty ? .ok : .neutral,
-        actionTitle: searchText.isEmpty ? nil : "清除搜索",
+        actionTitle: searchText.isEmpty ? nil : L10n.tr("清除搜索"),
         action: searchText.isEmpty ? nil : { searchText = "" }
       )
       .padding(.horizontal, SubStoreMetrics.Spacing.flatListHorizontal)
@@ -267,7 +267,7 @@ struct SubscriptionPreviewView: View {
         }
       } header: {
         SubStoreSectionTitle(
-          text: Text("已过滤节点"),
+          text: Text(L10n.tr("已过滤节点")),
           count: filteredRemoved.count
         ) {
           Text(verbatim: comparison.filteredSummary)
@@ -325,7 +325,7 @@ struct SubscriptionPreviewView: View {
         }
 
         HStack(alignment: .center, spacing: 6) {
-          Text(verbatim: endpoint.isEmpty ? "无地址信息" : endpoint)
+          Text(verbatim: endpoint.isEmpty ? L10n.tr("无地址信息") : endpoint)
             .font(SubStoreTypography.code)
             .foregroundStyle(SubStorePalette.ink3)
             .lineLimit(1)

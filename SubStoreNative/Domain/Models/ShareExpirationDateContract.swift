@@ -41,6 +41,7 @@ enum ShareExpirationDateContract {
   static func formatted(_ date: Date) -> String {
     date.formatted(
       Date.FormatStyle(date: .numeric, time: .shortened)
+        .locale(AppLocalization.currentLocale)
     )
   }
 

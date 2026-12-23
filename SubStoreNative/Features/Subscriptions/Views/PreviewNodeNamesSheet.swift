@@ -19,7 +19,7 @@ struct PreviewNodeNamesSheet: View {
         VStack(alignment: .leading, spacing: 14) {
           SubStoreBanner(tone: .neutral, systemImage: "sparkles") {
             Text(
-              "可复制全部节点名，也可复制提示词让 AI 生成通用 JavaScript 脚本，再粘贴到脚本操作中实现自定义重命名。若想实时处理，可参考 [使用 AI 处理节点](https://telegram.me/zhetengsha/5277)。"
+              L10n.tr("可复制全部节点名，也可复制提示词让 AI 生成通用 JavaScript 脚本，再粘贴到脚本操作中实现自定义重命名。若想实时处理，可参考 [使用 AI 处理节点](https://telegram.me/zhetengsha/5277)。")
             )
             .tint(SubStorePalette.control)
           }
@@ -27,8 +27,8 @@ struct PreviewNodeNamesSheet: View {
           if infos.isEmpty {
             EmptyStateCard(
               systemImage: "list.bullet",
-              title: "没有节点名称",
-              message: "当前预览侧没有可提取的节点名称。"
+              title: L10n.tr("没有节点名称"),
+              message: L10n.tr("当前预览侧没有可提取的节点名称。")
             )
           } else {
             Text(verbatim: PreviewNodeNamesContract.formattedNames(infos))
@@ -50,7 +50,7 @@ struct PreviewNodeNamesSheet: View {
       .navigationBarTitleDisplayMode(.inline)
       .toolbar {
         ToolbarItem(placement: .cancellationAction) {
-          Button("关闭") { dismiss() }
+          Button(L10n.tr("关闭")) { dismiss() }
         }
       }
       .safeAreaInset(edge: .bottom, spacing: 0) {
@@ -58,20 +58,20 @@ struct PreviewNodeNamesSheet: View {
           Button {
             copy(
               PreviewNodeNamesContract.formattedNames(infos),
-              message: "节点名已复制"
+              message: L10n.tr("节点名已复制")
             )
           } label: {
-            Label("复制全部节点名", systemImage: "doc.on.doc")
+            Label(L10n.tr("复制全部节点名"), systemImage: "doc.on.doc")
           }
           .buttonStyle(.secondary(.large, fill: true))
 
           Button {
             copy(
               PreviewNodeNamesContract.prompt(for: infos),
-              message: "提示词已复制"
+              message: L10n.tr("提示词已复制")
             )
           } label: {
-            Label("复制提示词", systemImage: "sparkles")
+            Label(L10n.tr("复制提示词"), systemImage: "sparkles")
           }
           .buttonStyle(.primary(.large, fill: true))
         }

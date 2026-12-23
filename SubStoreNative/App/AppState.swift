@@ -225,7 +225,7 @@ final class AppState {
     environment = probedEnvironment
     securityWarning =
       profile.usesInsecureHTTP
-      ? "当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。"
+      ? L10n.tr("当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。")
       : nil
     switchingProfileID = nil
     connectionContextID = UUID()
@@ -307,7 +307,7 @@ final class AppState {
       let trimmed = profile.name.trimmingCharacters(in: .whitespacesAndNewlines)
       return trimmed.isEmpty ? (profile.baseURL.host ?? "Sub-Store") : trimmed
     }
-    return "未连接"
+    return L10n.tr("未连接")
   }
 
   /// 顶栏菜单副标题（脱敏 host）。
@@ -315,7 +315,7 @@ final class AppState {
     if let profile = currentProfile {
       return Self.redactedHostSummary(for: profile.baseURL)
     }
-    return "点击管理后端"
+    return L10n.tr("点击管理后端")
   }
 
   /// 顶栏菜单 Header 展示的后端运行环境信息（如 `Node v2.34.6`）。
@@ -343,7 +343,7 @@ final class AppState {
 
   static func redactedHostSummary(for url: URL) -> String {
     guard let host = url.host, !host.isEmpty else {
-      return url.scheme ?? "后端"
+      return url.scheme ?? L10n.tr("后端")
     }
     if let port = url.port {
       return "\(host):\(port)"
@@ -367,7 +367,7 @@ final class AppState {
       }
 
       activeNotifications?.show(
-        title: "已删除后端“\(profile.name)”",
+        title: L10n.tr("已删除后端“%@”", profile.name),
         kind: .success,
         channel: "backend.delete"
       )
@@ -421,7 +421,7 @@ final class AppState {
         createdAt: profile.createdAt
       )
       guard !updated.name.isEmpty else {
-        return "后端名称不能为空"
+        return L10n.tr("后端名称不能为空")
       }
       try profileStore.save(
         updated,
@@ -450,7 +450,7 @@ final class AppState {
       profileStore.select(profile.id)
       let warning: String? =
         profile.usesInsecureHTTP
-        ? "当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。"
+        ? L10n.tr("当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。")
         : nil
 
       WindowCrossFade.perform(duration: 0.24) {
@@ -463,7 +463,7 @@ final class AppState {
       }
 
       notifications?.show(
-        title: "已切换至 \(profile.name)",
+        title: L10n.tr("已切换至 %@", profile.name),
         kind: .success,
         channel: "backend.switch"
       )
@@ -480,7 +480,7 @@ final class AppState {
         switchingProfileID = nil
       }
       notifications?.show(
-        title: "切换至“\(profile.name)”失败：\(error.localizedDescription)",
+        title: L10n.tr("切换至“%@”失败：%@", profile.name, error.localizedDescription),
         kind: .error,
         channel: "backend.switch"
       )
@@ -489,7 +489,7 @@ final class AppState {
         environment = nil
         securityWarning =
           profile.usesInsecureHTTP
-          ? "当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。"
+          ? L10n.tr("当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。")
           : nil
         connectionContextID = UUID()
         phase = .failed(message: error.localizedDescription)
@@ -506,7 +506,7 @@ final class AppState {
       currentProfile = profile
       securityWarning =
         profile.usesInsecureHTTP
-        ? "当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。"
+        ? L10n.tr("当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。")
         : nil
     }
 
@@ -520,7 +520,7 @@ final class AppState {
       self.currentProfile = profile
       self.securityWarning =
         profile.usesInsecureHTTP
-        ? "当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。"
+        ? L10n.tr("当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。")
         : nil
       self.environment = environment
       connectionContextID = UUID()
@@ -568,7 +568,7 @@ enum AppStateError: LocalizedError {
   var errorDescription: String? {
     switch self {
     case .missingBackend:
-      "尚未连接后端"
+      L10n.tr("尚未连接后端")
     }
   }
 }

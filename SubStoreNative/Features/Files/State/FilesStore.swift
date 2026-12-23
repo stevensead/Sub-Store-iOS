@@ -263,7 +263,7 @@ final class FilesStore {
     guard force || loadState == .idle || isFailed else { return }
     let hadLoadedBefore = loadState == .loaded || loadState == .empty || loadState == .refreshing
     guard let baseURL, let fileService, let subscriptionService, let collectionService else {
-      loadState = .failed("尚未连接后端")
+      loadState = .failed(L10n.tr("尚未连接后端"))
       return
     }
     if !silent && !hadLoadedBefore && files.isEmpty {
@@ -311,40 +311,40 @@ final class FilesStore {
 
   func validationIssue(for draft: FileDraft) -> String? {
     if draft.normalizedName.isEmpty {
-      return "请输入文件名称"
+      return L10n.tr("请输入文件名称")
     }
     if draft.normalizedName.contains("/") {
-      return "文件名称不能包含斜杠 /"
+      return L10n.tr("文件名称不能包含斜杠 /")
     }
     if !isUnique(draft) {
-      return "已存在同名文件，请更换名称"
+      return L10n.tr("已存在同名文件，请更换名称")
     }
     if draft.kind == .regular, draft.source == .remote, draft.url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-      return "远程文件必须填写远程链接"
+      return L10n.tr("远程文件必须填写远程链接")
     }
     if draft.kind == .mihomo {
       if [.subscription, .collection].contains(draft.sourceType),
         draft.sourceName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       {
-        return "请选择 Mihomo 来源名称"
+        return L10n.tr("请选择 Mihomo 来源名称")
       }
       if draft.sourceType == .remote,
         draft.url.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
       {
-        return "远程来源必须填写远程链接"
+        return L10n.tr("远程来源必须填写远程链接")
       }
     }
     return nil
   }
 
-  func save(_ draft: FileDraft, successMessage: String = "保存成功") async -> Bool {
+  func save(_ draft: FileDraft, successMessage: String = L10n.tr("保存成功")) async -> Bool {
     if let issue = validationIssue(for: draft) {
       writeState = .failed(issue)
       return false
     }
     writeState = .submitting
     guard let baseURL, let fileService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return false
     }
     do {
@@ -368,7 +368,7 @@ final class FilesStore {
     existingNames: Set<String>
   ) -> String {
     let trimmed = baseName.trimmingCharacters(in: .whitespacesAndNewlines)
-    let fallback = trimmed.isEmpty ? "文件" : trimmed
+    let fallback = trimmed.isEmpty ? L10n.tr("文件") : trimmed
 
     let stem: String
     let ext: String
@@ -383,13 +383,13 @@ final class FilesStore {
       ext = ""
     }
 
-    let firstCandidate = "\(stem) 副本\(ext)"
+    let firstCandidate = L10n.tr("%@ 副本%@", stem, ext)
     if !existingNames.contains(firstCandidate) {
       return firstCandidate
     }
     var index = 2
     while true {
-      let candidate = "\(stem) 副本 \(index)\(ext)"
+      let candidate = L10n.tr("%@ 副本 %lld%@", stem, Int64(index), ext)
       if !existingNames.contains(candidate) {
         return candidate
       }
@@ -409,14 +409,14 @@ final class FilesStore {
       if let display = file.displayName?.trimmingCharacters(in: .whitespacesAndNewlines),
         !display.isEmpty
       {
-        clonedDraft.displayName = "\(display) 副本"
+        clonedDraft.displayName = L10n.tr("%@ 副本", display)
       }
-      guard await save(clonedDraft, successMessage: "已克隆文件「\(cloneName)」") else {
+      guard await save(clonedDraft, successMessage: L10n.tr("已克隆文件「%@」", cloneName)) else {
         return nil
       }
       return files.first { $0.name == cloneName }
     } catch {
-      writeState = .failed("克隆文件失败：\(error.localizedDescription)")
+      writeState = .failed(L10n.tr("克隆文件失败：%@", error.localizedDescription))
       return nil
     }
   }
@@ -441,7 +441,7 @@ final class FilesStore {
   func delete(name: String, mode: DeleteMode) async -> ArchivedUndoToken? {
     writeState = .submitting
     guard let baseURL, let fileService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return nil
     }
     do {
@@ -453,7 +453,7 @@ final class FilesStore {
       }
       vaporizingNames.remove(name)
       updateEmptyState()
-      writeState = .succeeded(mode == .archive ? "已移到归档" : "已永久删除")
+      writeState = .succeeded(mode == .archive ? L10n.tr("已移到归档") : L10n.tr("已永久删除"))
       guard mode == .archive else { return nil }
       var latestArchiveID: String?
       if let archiveService, let entries = try? await archiveService.list(baseURL: baseURL) {
@@ -479,11 +479,11 @@ final class FilesStore {
 
     writeState = .submitting
     guard let baseURL, let fileService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return 0
     }
 
-    let progressTitle = mode == .archive ? "正在归档文件…" : "正在永久删除文件…"
+    let progressTitle = mode == .archive ? L10n.tr("正在归档文件…") : L10n.tr("正在永久删除文件…")
     let progressStyle: BatchOperationProgress.Style = mode == .archive ? .primary : .danger
     let clock = ContinuousClock()
     var pendingCollapse: [(name: String, readyAt: ContinuousClock.Instant)] = []
@@ -551,11 +551,11 @@ final class FilesStore {
     isSelectionMode = false
     updateEmptyState()
 
-    let actionLabel = mode == .archive ? "已归档" : "已永久删除"
+    let actionLabel = mode == .archive ? L10n.tr("已归档") : L10n.tr("已永久删除")
     if succeeded == selected.count {
-      writeState = .succeeded("\(actionLabel) \(succeeded) 个文件")
+      writeState = .succeeded(L10n.tr("%@ %lld 个文件", actionLabel, Int64(succeeded)))
     } else {
-      writeState = .failed("批量处理完成：成功 \(succeeded) 个，失败 \(selected.count - succeeded) 个")
+      writeState = .failed(L10n.tr("批量处理完成：成功 %lld 个，失败 %lld 个", Int64(succeeded), Int64(selected.count - succeeded)))
     }
     return succeeded
   }
@@ -569,17 +569,17 @@ final class FilesStore {
   @discardableResult
   func restoreArchived(_ token: ArchivedUndoToken) async -> Bool {
     guard let baseURL, let archiveService, let archiveID = token.archiveID else {
-      writeState = .failed("未找到对应归档条目，请前往归档回收站手动恢复")
+      writeState = .failed(L10n.tr("未找到对应归档条目，请前往归档回收站手动恢复"))
       return false
     }
     writeState = .submitting
     do {
       _ = try await archiveService.restore(id: archiveID, baseURL: baseURL)
       await load(force: true)
-      writeState = .succeeded("已恢复「\(token.name)」")
+      writeState = .succeeded(L10n.tr("已恢复「%@」", token.name))
       return true
     } catch {
-      writeState = .failed("恢复归档失败：\(error.localizedDescription)")
+      writeState = .failed(L10n.tr("恢复归档失败：%@", error.localizedDescription))
       return false
     }
   }
@@ -591,7 +591,7 @@ final class FilesStore {
     do {
       files = try await fileService.sort(names: files.map(\.name), baseURL: baseURL)
     } catch {
-      writeState = .failed("文件排序失败：\(error.localizedDescription)")
+      writeState = .failed(L10n.tr("文件排序失败：%@", error.localizedDescription))
       await load(force: true)
     }
   }
@@ -624,7 +624,7 @@ final class FilesStore {
 
   func export(name: String, processed: Bool) async -> URL? {
     guard let baseURL, let fileService else {
-      writeState = .failed("尚未连接后端")
+      writeState = .failed(L10n.tr("尚未连接后端"))
       return nil
     }
     do {
@@ -657,7 +657,7 @@ final class FilesStore {
     } else if let value = try? decoder.decode(FileDefinition.self, from: data) {
       definitions = [value]
     } else {
-      writeState = .failed("无法识别导入文件")
+      writeState = .failed(L10n.tr("无法识别导入文件"))
       return 0
     }
     var count = 0
@@ -666,7 +666,7 @@ final class FilesStore {
       draft.originalName = nil
       if await save(draft) { count += 1 }
     }
-    writeState = .succeeded("已导入 \(count) 项")
+    writeState = .succeeded(L10n.tr("已导入 %lld 项", Int64(count)))
     return count
   }
 
@@ -713,7 +713,7 @@ extension FilesStore: ResourceTagManageable {
       ResourceTagBindableResource(
         id: file.name,
         title: file.displayTitle,
-        subtitle: file.normalizedType == .mihomo ? "Mihomo 配置" : "普通文件",
+        subtitle: file.normalizedType == .mihomo ? L10n.tr("Mihomo 配置") : L10n.tr("普通文件"),
         systemImage: file.normalizedType == .mihomo ? "slider.horizontal.3" : "doc.text",
         tags: file.tag ?? []
       )
@@ -742,17 +742,17 @@ extension FilesStore: ResourceTagManageable {
       return ResourceTagMutationResult(
         succeededCount: 0,
         failedCount: 1,
-        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+        message: L10n.tr("标签名称不能为空、不能包含逗号且最多 %lld 个字符", Int64(ResourceTags.maxLength))
       )
     }
     tagPreferences.addCustomTag(tag, for: .files, contextID: tagContextID)
     guard !resourceIDs.isEmpty else {
-      let message = "已创建标签「\(tag)」"
+      let message = L10n.tr("已创建标签「%@」", tag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
     guard let baseURL, let fileService else {
-      let message = "尚未连接后端，已仅在本地创建标签「\(tag)」"
+      let message = L10n.tr("尚未连接后端，已仅在本地创建标签「%@」", tag)
       writeState = .failed(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: resourceIDs.count, message: message)
     }
@@ -778,10 +778,10 @@ extension FilesStore: ResourceTagManageable {
 
     let message: String
     if failed == 0 {
-      message = succeeded > 0 ? "已创建标签「\(tag)」并关联 \(succeeded) 个文件" : "已创建标签「\(tag)」"
+      message = succeeded > 0 ? L10n.tr("已创建标签「%@」并关联 %lld 个文件", tag, Int64(succeeded)) : L10n.tr("已创建标签「%@」", tag)
       writeState = .succeeded(message)
     } else {
-      message = "标签「\(tag)」已创建：成功关联 \(succeeded) 个，失败 \(failed) 个"
+      message = L10n.tr("标签「%@」已创建：成功关联 %lld 个，失败 %lld 个", tag, Int64(succeeded), Int64(failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
@@ -792,11 +792,11 @@ extension FilesStore: ResourceTagManageable {
       return ResourceTagMutationResult(
         succeededCount: 0,
         failedCount: 1,
-        message: "标签名称不能为空、不能包含逗号且最多 \(ResourceTags.maxLength) 个字符"
+        message: L10n.tr("标签名称不能为空、不能包含逗号且最多 %lld 个字符", Int64(ResourceTags.maxLength))
       )
     }
     guard oldTag != newTag else {
-      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: "标签名称未变化")
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: L10n.tr("标签名称未变化"))
     }
 
     let affectedIndices = files.indices.filter { (files[$0].tag ?? []).contains(oldTag) }
@@ -805,13 +805,13 @@ extension FilesStore: ResourceTagManageable {
       if listFilter == .tag(oldTag) {
         listFilter = .tag(newTag)
       }
-      let message = "已将标签重命名为「\(newTag)」"
+      let message = L10n.tr("已将标签重命名为「%@」", newTag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
 
     guard let baseURL, let fileService else {
-      let message = "尚未连接后端"
+      let message = L10n.tr("尚未连接后端")
       writeState = .failed(message)
       return ResourceTagMutationResult(
         succeededCount: 0,
@@ -843,10 +843,10 @@ extension FilesStore: ResourceTagManageable {
       if listFilter == .tag(oldTag) {
         listFilter = .tag(newTag)
       }
-      message = "已将「\(oldTag)」更新为「\(newTag)」（影响 \(succeeded) 个文件）"
+      message = L10n.tr("已将「%@」更新为「%@」（影响 %lld 个文件）", oldTag, newTag, Int64(succeeded))
       writeState = .succeeded(message)
     } else {
-      message = "重命名部分失败：成功 \(succeeded) 个，失败 \(failed) 个"
+      message = L10n.tr("重命名部分失败：成功 %lld 个，失败 %lld 个", Int64(succeeded), Int64(failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
@@ -859,13 +859,13 @@ extension FilesStore: ResourceTagManageable {
       if listFilter == .tag(tag) {
         listFilter = .all
       }
-      let message = "已删除标签「\(tag)」"
+      let message = L10n.tr("已删除标签「%@」", tag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
 
     guard let baseURL, let fileService else {
-      let message = "尚未连接后端"
+      let message = L10n.tr("尚未连接后端")
       writeState = .failed(message)
       return ResourceTagMutationResult(
         succeededCount: 0,
@@ -897,10 +897,10 @@ extension FilesStore: ResourceTagManageable {
       if listFilter == .tag(tag) {
         listFilter = .all
       }
-      message = "已删除标签「\(tag)」（已从 \(succeeded) 个文件移除）"
+      message = L10n.tr("已删除标签「%@」（已从 %lld 个文件移除）", tag, Int64(succeeded))
       writeState = .succeeded(message)
     } else {
-      message = "删除标签部分失败：成功 \(succeeded) 个，失败 \(failed) 个"
+      message = L10n.tr("删除标签部分失败：成功 %lld 个，失败 %lld 个", Int64(succeeded), Int64(failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
@@ -911,7 +911,7 @@ extension FilesStore: ResourceTagManageable {
     assignedResourceIDs: Set<String>
   ) async -> ResourceTagMutationResult {
     guard let baseURL, let fileService else {
-      let message = "尚未连接后端"
+      let message = L10n.tr("尚未连接后端")
       writeState = .failed(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 1, message: message)
     }
@@ -944,10 +944,10 @@ extension FilesStore: ResourceTagManageable {
 
     let message: String
     if failed == 0 {
-      message = succeeded > 0 ? "已更新「\(tag)」的关联文件（变更 \(succeeded) 个）" : "关联文件未变化"
+      message = succeeded > 0 ? L10n.tr("已更新「%@」的关联文件（变更 %lld 个）", tag, Int64(succeeded)) : L10n.tr("关联文件未变化")
       writeState = .succeeded(message)
     } else {
-      message = "更新关联部分失败：成功 \(succeeded) 个，失败 \(failed) 个"
+      message = L10n.tr("更新关联部分失败：成功 %lld 个，失败 %lld 个", Int64(succeeded), Int64(failed))
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)

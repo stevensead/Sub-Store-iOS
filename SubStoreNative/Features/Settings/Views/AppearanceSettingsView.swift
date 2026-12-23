@@ -47,61 +47,61 @@ struct AppearanceSettingsView: View {
         AppIconSettingsEntryRow()
         LanguagePickerButton(style: .settingsRow)
       } header: {
-        Text("外观与语言")
+        Text(L10n.tr("外观与语言"))
       }
 
       // 区块 1B：主题配色（ClashSurf 同源 15 套双色体系；卡片与脚注同属一个 VStack，避免玻璃阴影被裁切）
       Section {
         AppearanceGlassSectionCard(
-          footnote: "主题配色联动全局强调色与流光色系；切换配色时将保持当前的画布背景与卡片材质不变。"
+          footnote: L10n.tr("主题配色联动全局强调色与流光色系；切换配色时将保持当前的画布背景与卡片材质不变。")
         ) {
           ThemePalettePickerBlock()
         }
         .formBareRow(top: 0, bottom: 0)
       } header: {
-        Text("主题配色")
+        Text(L10n.tr("主题配色"))
       }
 
       // 区块 1C：画布背景与卡片材质（卡片与脚注同属一个 VStack，彻底根治流动速度滑条显隐导致与下方脚注偶发重叠）
       Section {
         AppearanceGlassSectionCard(
-          footnote: "缓流渐变采用原生 GPU 4×4 曲面网格渲染，在后台、低电量或开启“减弱动态效果”时自动暂停；开启“降低透明度”时卡片自动退回纯色。"
+          footnote: L10n.tr("缓流渐变采用原生 GPU 4×4 曲面网格渲染，在后台、低电量或开启“减弱动态效果”时自动暂停；开启“降低透明度”时卡片自动退回纯色。")
         ) {
           BackdropAndMaterialBlock()
         }
         .formBareRow(top: 0, bottom: 0)
       } header: {
-        Text("流光背景与卡片材质")
+        Text(L10n.tr("流光背景与卡片材质"))
       }
 
       // 区块 2：本机显示与图标（统一无图标列对齐，说明文案作为标准 FormFootnote 置于卡片外下方）
       Section {
-        Toggle("极简纯图标底栏", isOn: $preferences.useMinimalIconTabBar)
+        Toggle(L10n.tr("极简纯图标底栏"), isOn: $preferences.useMinimalIconTabBar)
           .accessibilityIdentifier("极简纯图标底栏")
 
-        Toggle("底栏显示全局搜索", isOn: $preferences.showTabBarSearch)
+        Toggle(L10n.tr("底栏显示全局搜索"), isOn: $preferences.showTabBarSearch)
           .accessibilityIdentifier("底栏显示全局搜索")
 
         if preferences.showTabBarSearch {
-          Toggle("搜索按钮独立单列", isOn: $preferences.separateTabBarSearchOrb)
+          Toggle(L10n.tr("搜索按钮独立单列"), isOn: $preferences.separateTabBarSearchOrb)
             .accessibilityIdentifier("搜索按钮独立单列")
         }
 
-        Picker("底栏滚动收起", selection: $preferences.tabBarScrollBehavior) {
+        Picker(L10n.tr("底栏滚动收起"), selection: $preferences.tabBarScrollBehavior) {
           ForEach(TabBarScrollBehavior.allCases) { behavior in
-            Text(LocalizedStringKey(behavior.title)).tag(behavior)
+            Text(verbatim: behavior.title).tag(behavior)
           }
         }
         .accessibilityIdentifier("底栏滚动收起")
 
-        Picker("订阅流量配额显示", selection: $preferences.quotaDisplayMode) {
+        Picker(L10n.tr("订阅流量配额显示"), selection: $preferences.quotaDisplayMode) {
           ForEach(AppPreferences.QuotaDisplayMode.allCases) { mode in
-            Text(mode.title).tag(mode)
+            Text(verbatim: mode.title).tag(mode)
           }
         }
         .accessibilityIdentifier("订阅流量配额显示")
 
-        Toggle("显示资源自定义图标", isOn: Binding(
+        Toggle(L10n.tr("显示资源自定义图标"), isOn: Binding(
           get: { preferences.showResourceIcons },
           set: { value in
             preferences.showResourceIcons = value
@@ -109,7 +109,7 @@ struct AppearanceSettingsView: View {
           }
         ))
 
-        Toggle("自定义图标保留原色", isOn: Binding(
+        Toggle(L10n.tr("自定义图标保留原色"), isOn: Binding(
           get: { preferences.defaultResourceIconColor },
           set: { value in
             preferences.defaultResourceIconColor = value
@@ -117,7 +117,7 @@ struct AppearanceSettingsView: View {
           }
         ))
 
-        Picker("默认图标填充模式", selection: Binding(
+        Picker(L10n.tr("默认图标填充模式"), selection: Binding(
           get: { preferences.defaultResourceIconFit },
           set: { value in
             preferences.defaultResourceIconFit = value
@@ -134,13 +134,13 @@ struct AppearanceSettingsView: View {
           activeSheet = .imageFitHelp
         } label: {
           FormChevronRow {
-            Text("图标填充模式说明")
+            Text(L10n.tr("图标填充模式说明"))
               .foregroundStyle(SubStorePalette.ink)
           }
         }
         .buttonStyle(.plain)
 
-        Toggle("隐藏订阅官网快捷入口", isOn: Binding(
+        Toggle(L10n.tr("隐藏订阅官网快捷入口"), isOn: Binding(
           get: { preferences.hideSubscriptionHomepageButton },
           set: { value in
             preferences.hideSubscriptionHomepageButton = value
@@ -148,21 +148,21 @@ struct AppearanceSettingsView: View {
           }
         ))
       } header: {
-        Text("本机显示与图标")
+        Text(L10n.tr("本机显示与图标"))
       } footer: {
         FormFootnoteMark {
-          Text("以上设置均在当前 iOS 客户端即时生效；点击底部按钮可将图标与分享策略同步到后端。")
+          Text(L10n.tr("以上设置均在当前 iOS 客户端即时生效；点击底部按钮可将图标与分享策略同步到后端。"))
         }
       }
 
       // 区块 3：后端共享策略（后端真实生效）
       Section {
-        Toggle("无效分享返回假节点", isOn: $draft.invalidShareFakeNode)
+        Toggle(L10n.tr("无效分享返回假节点"), isOn: $draft.invalidShareFakeNode)
       } header: {
-        Text("后端共享策略")
+        Text(L10n.tr("后端共享策略"))
       } footer: {
         FormFootnoteMark {
-          Text("当分享链接过期或次数耗尽时返回占位假节点，用于规避部分代理客户端反复重试或缓存旧节点。")
+          Text(L10n.tr("当分享链接过期或次数耗尽时返回占位假节点，用于规避部分代理客户端反复重试或缓存旧节点。"))
         }
       }
 
@@ -172,30 +172,30 @@ struct AppearanceSettingsView: View {
           WebPreferencesSettingsView(store: store, draft: $draft)
             .toolbarVisibility(.hidden, for: .tabBar)
         } label: {
-          Label("Web 端同步偏好", systemImage: "globe")
+          Label(L10n.tr("Web 端同步偏好"), systemImage: "globe")
         }
         .accessibilityIdentifier("Web端同步偏好入口")
       } header: {
-        Text("跨端偏好")
+        Text(L10n.tr("跨端偏好"))
       } footer: {
         FormFootnoteMark {
-          Text("仅同步至后端供浏览器 Web 前端使用，不影响 iOS 原生布局。")
+          Text(L10n.tr("仅同步至后端供浏览器 Web 前端使用，不影响 iOS 原生布局。"))
         }
       }
 
       // 区块 4：数据清理
-      Section("数据清理") {
-        FormDestructiveRow(title: Text("清理本地界面偏好")) {
+      Section(L10n.tr("数据清理")) {
+        FormDestructiveRow(title: Text(L10n.tr("清理本地界面偏好"))) {
           activeSheet = .confirmLocalClear
         }
-        FormDestructiveRow(title: Text("清空后端全部数据")) {
+        FormDestructiveRow(title: Text(L10n.tr("清空后端全部数据"))) {
           activeSheet = .confirmBackendClear
         }
       }
     }
     .deskForm()
     .scrollDismissesKeyboard(.interactively)
-    .navigationTitle("外观与语言")
+    .navigationTitle(L10n.tr("外观与语言"))
     .navigationBarTitleDisplayMode(.inline)
     .safeAreaInset(edge: .bottom, spacing: 0) {
       bottomSaveTray
@@ -206,15 +206,15 @@ struct AppearanceSettingsView: View {
         imageFitHelpSheet
       case .confirmLocalClear:
         SubStoreConfirmSheet.destructive(
-          title: "清理本地界面偏好",
+          title: L10n.tr("清理本地界面偏好"),
           headingIcon: "paintbrush.fill",
           subject: SubStoreConfirmSheet.Subject(
             icon: "paintbrush",
-            name: "本地界面偏好",
-            meta: "外观、语言与图标显示设置"
+            name: L10n.tr("本地界面偏好"),
+            meta: L10n.tr("外观、语言与图标显示设置")
           ),
-          reason: "将恢复系统外观、语言与图标显示设置，不会删除后端连接、资源或钥匙串数据。",
-          confirmTitle: "清理",
+          reason: L10n.tr("将恢复系统外观、语言与图标显示设置，不会删除后端连接、资源或钥匙串数据。"),
+          confirmTitle: L10n.tr("清理"),
           confirmIcon: "arrow.counterclockwise"
         ) {
           WindowCrossFade.perform {
@@ -224,22 +224,22 @@ struct AppearanceSettingsView: View {
             _ = await preferences.applyAppIcon(.original)
           }
           notifications.show(
-            title: "本地界面偏好已重置",
+            title: L10n.tr("本地界面偏好已重置"),
             kind: .success,
             channel: "settings.local.reset"
           )
         }
       case .confirmBackendClear:
         SubStoreConfirmSheet.destructive(
-          title: "永久清空后端全部数据",
+          title: L10n.tr("永久清空后端全部数据"),
           headingIcon: "exclamationmark.triangle.fill",
           subject: SubStoreConfirmSheet.Subject(
             icon: "externaldrive.badge.xmark",
-            name: "当前后端全部数据",
-            meta: "订阅、文件、Artifact、分享、归档与设置"
+            name: L10n.tr("当前后端全部数据"),
+            meta: L10n.tr("订阅、文件、Artifact、分享、归档与设置")
           ),
-          reason: "订阅、文件、Artifact、分享、归档和设置都将被清空，且无法撤销。建议先导出完整备份。",
-          confirmTitle: "清空全部数据"
+          reason: L10n.tr("订阅、文件、Artifact、分享、归档和设置都将被清空，且无法撤销。建议先导出完整备份。"),
+          confirmTitle: L10n.tr("清空全部数据")
         ) {
           Task {
             if await store.clearBackendData() {
@@ -271,7 +271,7 @@ struct AppearanceSettingsView: View {
           ProgressView()
             .tint(SubStorePalette.primaryInk)
         } else {
-          Label("保存并同步远端设置", systemImage: "checkmark")
+          Label(L10n.tr("保存并同步远端设置"), systemImage: "checkmark")
         }
       }
       .buttonStyle(.primary(.large, fill: true))
@@ -282,17 +282,17 @@ struct AppearanceSettingsView: View {
 
   private var imageFitHelpSheet: some View {
     let items: [(String, String)] = [
-      ("完整显示（contain）", "保持原始宽高比完整展示，不裁切图标边缘"),
-      ("裁切填满（cover）", "保持比例填满容器，可能裁切超出部分"),
-      ("拉伸填满（fill）", "铺满容器区域，不强制保持原始宽高比"),
-      ("原始尺寸（none）", "按原图像素居中展示，不做缩放"),
-      ("仅缩小（scale-down）", "仅当原图超出容器尺寸时等比缩小"),
+      (L10n.tr("完整显示（contain）"), L10n.tr("保持原始宽高比完整展示，不裁切图标边缘")),
+      (L10n.tr("裁切填满（cover）"), L10n.tr("保持比例填满容器，可能裁切超出部分")),
+      (L10n.tr("拉伸填满（fill）"), L10n.tr("铺满容器区域，不强制保持原始宽高比")),
+      (L10n.tr("原始尺寸（none）"), L10n.tr("按原图像素居中展示，不做缩放")),
+      (L10n.tr("仅缩小（scale-down）"), L10n.tr("仅当原图超出容器尺寸时等比缩小")),
     ]
 
     return FittedSheet(desk: true) {
       SheetHeader(
-        title: Text("图标填充模式"),
-        note: Text("决定自定义资源图标在 36pt 列表容器中的缩放策略")
+        title: Text(L10n.tr("图标填充模式")),
+        note: Text(L10n.tr("决定自定义资源图标在 36pt 列表容器中的缩放策略"))
       )
     } content: {
       VStack(spacing: 0) {

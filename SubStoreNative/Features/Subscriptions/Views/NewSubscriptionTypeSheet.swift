@@ -9,8 +9,8 @@ struct NewSubscriptionTypeSheet: View {
   var body: some View {
     FittedSheet(desk: true) {
       SheetHeader(
-        title: Text("新建订阅"),
-        note: Text("选择创建单条、组合订阅或导入 JSON 定义")
+        title: Text(L10n.tr("新建订阅")),
+        note: Text(L10n.tr("选择创建单条、组合订阅或导入 JSON 定义"))
       ) {
         HStack(spacing: 4) {
           Button {
@@ -28,7 +28,7 @@ struct NewSubscriptionTypeSheet: View {
           }
           .buttonStyle(.plain)
           .padding(-6)
-          .accessibilityLabel("导入说明")
+          .accessibilityLabel(L10n.tr("导入说明"))
           .accessibilityIdentifier("订阅导入说明")
 
           SheetCloseButton()
@@ -37,8 +37,8 @@ struct NewSubscriptionTypeSheet: View {
     } content: {
       VStack(spacing: 0) {
         optionRow(
-          title: "单条订阅",
-          subtitle: "配置远程订阅链接或粘贴本地节点内容",
+          title: L10n.tr("单条订阅"),
+          subtitle: L10n.tr("配置远程订阅链接或粘贴本地节点内容"),
           systemImage: SubscriptionResourceKind.subscription.icon,
           tone: .blue,
           identifier: "单条订阅",
@@ -49,8 +49,8 @@ struct NewSubscriptionTypeSheet: View {
         }
 
         optionRow(
-          title: "组合订阅",
-          subtitle: "合并多条单条订阅并统一执行节点操作链",
+          title: L10n.tr("组合订阅"),
+          subtitle: L10n.tr("合并多条单条订阅并统一执行节点操作链"),
           systemImage: SubscriptionResourceKind.collection.icon,
           tone: .attention,
           identifier: "组合订阅",
@@ -61,8 +61,8 @@ struct NewSubscriptionTypeSheet: View {
         }
 
         optionRow(
-          title: "从 JSON 文件导入",
-          subtitle: "支持 Sub-Store 导出的单条、组合或数组 JSON",
+          title: L10n.tr("从 JSON 文件导入"),
+          subtitle: L10n.tr("支持 Sub-Store 导出的单条、组合或数组 JSON"),
           systemImage: "square.and.arrow.down",
           tone: .violet,
           identifier: "导入",
@@ -83,8 +83,8 @@ struct NewSubscriptionTypeSheet: View {
   }
 
   private func optionRow(
-    title: LocalizedStringKey,
-    subtitle: LocalizedStringKey,
+    title: String,
+    subtitle: String,
     systemImage: String,
     tone: SubStoreTone,
     identifier: String,
@@ -96,10 +96,10 @@ struct NewSubscriptionTypeSheet: View {
       HStack(spacing: 12) {
         SubStoreTile(systemImage: systemImage, tone: tone, size: .regular)
         VStack(alignment: .leading, spacing: 2) {
-          Text(title)
+          Text(verbatim: title)
             .font(SubStoreTypography.rowTitle)
             .foregroundStyle(SubStorePalette.ink)
-          Text(subtitle)
+          Text(verbatim: subtitle)
             .font(SubStoreTypography.facts)
             .foregroundStyle(SubStorePalette.ink3)
             .lineLimit(2)

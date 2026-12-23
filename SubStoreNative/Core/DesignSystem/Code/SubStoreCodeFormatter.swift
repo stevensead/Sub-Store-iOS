@@ -21,9 +21,9 @@ nonisolated enum CodeFormatError: LocalizedError, Equatable, Sendable {
     switch self {
     case .invalidJSON(let message, let line):
       if let line {
-        return "JSON 语法错误（第 \(line) 行）：\(message)"
+        return L10n.tr("JSON 语法错误（第 %lld 行）：%@", Int64(line), message)
       }
-      return "JSON 语法错误：\(message)"
+      return L10n.tr("JSON 语法错误：%@", message)
     }
   }
 }
@@ -44,7 +44,7 @@ nonisolated enum SubStoreCodeFormatter {
       let normalized = normalizeTrailingWhitespace(text)
       let validation = validateBrackets(normalized)
       let message = validation.isValid
-        ? (normalized == text ? "代码已规整，括号与引号平衡" : "已清理行尾空白，语法检查通过")
+        ? (normalized == text ? L10n.tr("代码已规整，括号与引号平衡") : L10n.tr("已清理行尾空白，语法检查通过"))
         : validation.message
       return CodeFormatResult(
         formatted: normalized,
@@ -55,7 +55,7 @@ nonisolated enum SubStoreCodeFormatter {
       let normalized = normalizeTrailingWhitespace(text)
       return CodeFormatResult(
         formatted: normalized,
-        message: normalized == text ? "文本无需调整" : "已清理行尾空白与换行符",
+        message: normalized == text ? L10n.tr("文本无需调整") : L10n.tr("已清理行尾空白与换行符"),
         didChange: normalized != text
       )
     }
@@ -77,7 +77,7 @@ nonisolated enum SubStoreCodeFormatter {
       let info = SubStoreSyntaxHighlighter.metrics(for: text)
       return CodeValidationResult(
         isValid: true,
-        message: "纯文本 · 共 \(info.lines) 行",
+        message: L10n.tr("纯文本 · 共 %lld 行", Int64(info.lines)),
         line: nil
       )
     }
@@ -88,7 +88,7 @@ nonisolated enum SubStoreCodeFormatter {
   private static func formatJSON(_ text: String) throws -> CodeFormatResult {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else {
-      return CodeFormatResult(formatted: "", message: "内容为空", didChange: false)
+      return CodeFormatResult(formatted: "", message: L10n.tr("内容为空"), didChange: false)
     }
     do {
       let data = Data(trimmed.utf8)
@@ -96,7 +96,7 @@ nonisolated enum SubStoreCodeFormatter {
       let formatted = serializeJSON(object, indentLevel: 0)
       return CodeFormatResult(
         formatted: formatted,
-        message: formatted == text ? "JSON 格式已规范" : "已按 2 空格格式化 JSON",
+        message: formatted == text ? L10n.tr("JSON 格式已规范") : L10n.tr("已按 2 空格格式化 JSON"),
         didChange: formatted != text
       )
     } catch let error as NSError {
@@ -108,17 +108,17 @@ nonisolated enum SubStoreCodeFormatter {
   private static func validateJSON(_ text: String) -> CodeValidationResult {
     let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
     guard !trimmed.isEmpty else {
-      return CodeValidationResult(isValid: false, message: "JSON 内容不能为空", line: 1)
+      return CodeValidationResult(isValid: false, message: L10n.tr("JSON 内容不能为空"), line: 1)
     }
     do {
       _ = try JSONSerialization.jsonObject(with: Data(trimmed.utf8), options: [.fragmentsAllowed])
-      return CodeValidationResult(isValid: true, message: "JSON 语法校验通过", line: nil)
+      return CodeValidationResult(isValid: true, message: L10n.tr("JSON 语法校验通过"), line: nil)
     } catch let error as NSError {
       let detail = extractJSONErrorDetail(error, in: text)
-      let lineSuffix = detail.line.map { "（第 \($0) 行）" } ?? ""
+      let lineSuffix = detail.line.map { L10n.tr("（第 %lld 行）", Int64($0)) } ?? ""
       return CodeValidationResult(
         isValid: false,
-        message: "JSON 语法错误\(lineSuffix)：\(detail.message)",
+        message: L10n.tr("JSON 语法错误%@：%@", lineSuffix, detail.message),
         line: detail.line
       )
     }
@@ -233,15 +233,15 @@ nonisolated enum SubStoreCodeFormatter {
     if !validation.isValid {
       return CodeFormatResult(
         formatted: formatted,
-        message: "已清理格式，但仍存在问题：\(validation.message)",
+        message: L10n.tr("已清理格式，但仍存在问题：%@", validation.message),
         didChange: formatted != text
       )
     }
 
     var notes: [String] = []
-    if replacedTabs > 0 { notes.append("已转换 \(replacedTabs) 处缩进 Tab") }
-    if trimmedLines > 0 { notes.append("已清理 \(trimmedLines) 行尾空白") }
-    let message = notes.isEmpty ? "YAML 格式规范，未发现语法问题" : notes.joined(separator: "，")
+    if replacedTabs > 0 { notes.append(L10n.tr("已转换 %lld 处缩进 Tab", Int64(replacedTabs))) }
+    if trimmedLines > 0 { notes.append(L10n.tr("已清理 %lld 行尾空白", Int64(trimmedLines))) }
+    let message = notes.isEmpty ? L10n.tr("YAML 格式规范，未发现语法问题") : notes.joined(separator: "，")
     return CodeFormatResult(formatted: formatted, message: message, didChange: formatted != text)
   }
 
@@ -262,7 +262,7 @@ nonisolated enum SubStoreCodeFormatter {
         if ch == "\t" {
           return CodeValidationResult(
             isValid: false,
-            message: "第 \(lineNumber) 行缩进包含制表符 (Tab)，YAML 仅允许使用空格缩进",
+            message: L10n.tr("第 %lld 行缩进包含制表符 (Tab)，YAML 仅允许使用空格缩进", Int64(lineNumber)),
             line: lineNumber
           )
         }
@@ -277,7 +277,7 @@ nonisolated enum SubStoreCodeFormatter {
       if let unclosedQuote = findUnclosedYAMLQuote(in: line) {
         return CodeValidationResult(
           isValid: false,
-          message: "第 \(lineNumber) 行存在未闭合的 \(unclosedQuote) 引号",
+          message: L10n.tr("第 %lld 行存在未闭合的 %@ 引号", Int64(lineNumber), String(unclosedQuote)),
           line: lineNumber
         )
       }
@@ -286,11 +286,11 @@ nonisolated enum SubStoreCodeFormatter {
     if trailingSpaceCount > 0 {
       return CodeValidationResult(
         isValid: true,
-        message: "YAML 校验通过（提示：有 \(trailingSpaceCount) 行含行尾空白，可用格式化清理）",
+        message: L10n.tr("YAML 校验通过（提示：有 %lld 行含行尾空白，可用格式化清理）", Int64(trailingSpaceCount)),
         line: nil
       )
     }
-    return CodeValidationResult(isValid: true, message: "YAML 基础语法校验通过", line: nil)
+    return CodeValidationResult(isValid: true, message: L10n.tr("YAML 基础语法校验通过"), line: nil)
   }
 
   private static func findUnclosedYAMLQuote(in line: String) -> String? {
@@ -371,7 +371,7 @@ nonisolated enum SubStoreCodeFormatter {
           if !closed {
             return CodeValidationResult(
               isValid: false,
-              message: "第 \(commentStartLine) 行的块注释 /* 未闭合",
+              message: L10n.tr("第 %lld 行的块注释 /* 未闭合", Int64(commentStartLine)),
               line: commentStartLine
             )
           }
@@ -404,7 +404,7 @@ nonisolated enum SubStoreCodeFormatter {
         if !closed {
           return CodeValidationResult(
             isValid: false,
-            message: "第 \(quoteLine) 行存在未闭合的字符串 \(quote)",
+            message: L10n.tr("第 %lld 行存在未闭合的字符串 %@", Int64(quoteLine), String(quote)),
             line: quoteLine
           )
         }
@@ -418,7 +418,7 @@ nonisolated enum SubStoreCodeFormatter {
         guard let last = stack.popLast() else {
           return CodeValidationResult(
             isValid: false,
-            message: "第 \(line) 行出现多余的闭合符号 '\(ch)'",
+            message: L10n.tr("第 %lld 行出现多余的闭合符号 '%@'", Int64(line), String(ch)),
             line: line
           )
         }
@@ -431,7 +431,7 @@ nonisolated enum SubStoreCodeFormatter {
         if ch != expected {
           return CodeValidationResult(
             isValid: false,
-            message: "第 \(line) 行符号 '\(ch)' 与第 \(last.line) 行的 '\(last.char)' 不匹配",
+            message: L10n.tr("第 %lld 行符号 '%@' 与第 %lld 行的 '%@' 不匹配", Int64(line), String(ch), Int64(last.line), String(last.char)),
             line: line
           )
         }
@@ -443,12 +443,12 @@ nonisolated enum SubStoreCodeFormatter {
     if let unclosed = stack.last {
       return CodeValidationResult(
         isValid: false,
-        message: "第 \(unclosed.line) 行的 '\(unclosed.char)' 未闭合",
+        message: L10n.tr("第 %lld 行的 '%@' 未闭合", Int64(unclosed.line), String(unclosed.char)),
         line: unclosed.line
       )
     }
 
-    return CodeValidationResult(isValid: true, message: "括号与引号平衡检查通过", line: nil)
+    return CodeValidationResult(isValid: true, message: L10n.tr("括号与引号平衡检查通过"), line: nil)
   }
 
   private static func normalizeTrailingWhitespace(_ text: String) -> String {

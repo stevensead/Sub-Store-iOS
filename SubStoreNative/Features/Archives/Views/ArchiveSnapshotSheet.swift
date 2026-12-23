@@ -37,16 +37,16 @@ struct ArchiveSnapshotSheet: View {
             SubStoreCodeLinesSkeleton(
               lineCount: 8,
               cardStyle: true,
-              accessibilityLabelText: "正在加载归档快照"
+              accessibilityLabelText: L10n.tr("正在加载归档快照")
             )
             .transition(.opacity)
           } else if let loadError {
             EmptyStateCard(
               systemImage: "exclamationmark.triangle",
-              title: "快照加载失败",
+              title: L10n.tr("快照加载失败"),
               message: "\(loadError)",
               tone: .bad,
-              actionTitle: "重试",
+              actionTitle: L10n.tr("重试"),
               actionSystemImage: "arrow.clockwise"
             ) {
               Task { await loadDetail() }
@@ -55,11 +55,11 @@ struct ArchiveSnapshotSheet: View {
           } else {
             VStack(alignment: .leading, spacing: 8) {
               HStack(spacing: 8) {
-                Text("快照 JSON")
+                Text(L10n.tr("快照 JSON"))
                   .font(SubStoreTypography.section)
                   .foregroundStyle(SubStorePalette.ink2)
                 Spacer()
-                Text(verbatim: "\(formattedJSON.split(separator: "\n").count) 行")
+                Text(verbatim: L10n.tr("%lld 行", Int64(formattedJSON.split(separator: "\n").count)))
                   .font(SubStoreTypography.facts)
                   .monospacedDigit()
                   .foregroundStyle(SubStorePalette.ink3)
@@ -68,7 +68,7 @@ struct ArchiveSnapshotSheet: View {
                   wrapsLines.toggle()
                 } label: {
                   Label(
-                    wrapsLines ? "横向滚动" : "自动换行",
+                    wrapsLines ? L10n.tr("横向滚动") : L10n.tr("自动换行"),
                     systemImage: wrapsLines
                       ? "arrow.left.and.right.text.vertical"
                       : "text.word.spacing"
@@ -101,12 +101,12 @@ struct ArchiveSnapshotSheet: View {
             UIPasteboard.general.string = formattedJSON
             copyFeedbackTrigger += 1
             notifications.show(
-              title: "快照 JSON 已复制",
+              title: L10n.tr("快照 JSON 已复制"),
               kind: .success,
               channel: "archives.snapshot.copy"
             )
           } label: {
-            Label("复制快照 JSON", systemImage: "doc.on.doc")
+            Label(L10n.tr("复制快照 JSON"), systemImage: "doc.on.doc")
           }
           .buttonStyle(.secondary(.large, fill: true))
           .disabled(isLoading || loadError != nil)
@@ -119,7 +119,7 @@ struct ArchiveSnapshotSheet: View {
               ProgressView()
                 .tint(SubStorePalette.primaryInk)
             } else {
-              Label("恢复此归档", systemImage: "arrow.uturn.backward")
+              Label(L10n.tr("恢复此归档"), systemImage: "arrow.uturn.backward")
             }
           }
           .buttonStyle(.primary(.large, fill: true))
@@ -174,9 +174,9 @@ struct ArchiveSnapshotSheet: View {
     guard let date = resolvedEntry.archivedDate else { return resolvedEntry.sourceDescription }
     let formatted = date.formatted(
       Date.FormatStyle(date: .abbreviated, time: .shortened)
-        .locale(Locale(identifier: "zh_CN"))
+        .locale(AppLocalization.currentLocale)
     )
-    return "归档于 \(formatted)"
+    return L10n.tr("归档于 %@", formatted)
   }
 
   private func loadDetail() async {
@@ -197,7 +197,7 @@ struct ArchiveSnapshotSheet: View {
     if await store.restore(resolvedEntry) {
       ArchivesStore.notifySyncBus(syncBus, for: resolvedEntry.itemType)
       notifications.show(
-        title: "已恢复「\(resolvedEntry.displayTitle)」",
+        title: L10n.tr("已恢复「%@」", resolvedEntry.displayTitle),
         kind: .success,
         channel: "archives.restore"
       )

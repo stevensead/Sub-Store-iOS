@@ -18,7 +18,7 @@ struct ShareSourceDestination: View {
         SubStoreFormDeskSkeleton(
           showsSegmented: true,
           showsIconCard: true,
-          accessibilityLabelText: "正在加载源资源"
+          accessibilityLabelText: L10n.tr("正在加载源资源")
         )
         .transition(.opacity)
       }
@@ -73,8 +73,8 @@ struct ShareSourceDestination: View {
       ScrollView {
         EmptyStateCard(
           systemImage: "questionmark.folder",
-          title: "无法打开来源",
-          message: "该分享使用了当前版本不识别的来源类型。",
+          title: L10n.tr("无法打开来源"),
+          message: L10n.tr("该分享使用了当前版本不识别的来源类型。"),
           tone: .warn
         )
         .padding(.horizontal, SubStoreMetrics.Spacing.formHorizontalMargin)

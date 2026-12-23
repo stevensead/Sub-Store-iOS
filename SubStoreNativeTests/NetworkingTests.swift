@@ -186,14 +186,16 @@ struct NetworkingTests {
 
   @Test
   func 日志脱敏不会保留令牌和私钥() {
-    let source =
-      #"{"gistToken":"secret","age-secret-key":"AGE-SECRET-KEY-1ABC","password":"123456"}"#
-    let redacted = SensitiveDataRedactor.redact(source)
+    AppLocalization.withLanguage("zh-Hans") {
+      let source =
+        #"{"gistToken":"secret","age-secret-key":"AGE-SECRET-KEY-1ABC","password":"123456"}"#
+      let redacted = SensitiveDataRedactor.redact(source)
 
-    #expect(!redacted.contains(#""secret""#))
-    #expect(!redacted.contains("AGE-SECRET-KEY-1ABC"))
-    #expect(!redacted.contains("123456"))
-    #expect(redacted.contains("<已脱敏>"))
+      #expect(!redacted.contains(#""secret""#))
+      #expect(!redacted.contains("AGE-SECRET-KEY-1ABC"))
+      #expect(!redacted.contains("123456"))
+      #expect(redacted.contains("<已脱敏>"))
+    }
   }
 
   @Test(
@@ -207,7 +209,9 @@ struct NetworkingTests {
     ]
   )
   func 网络错误具有明确用户状态(error: NetworkError, message: String) {
-    #expect(error.localizedDescription == message)
+    AppLocalization.withLanguage("zh-Hans") {
+      #expect(error.localizedDescription == message)
+    }
   }
 
   @Test(

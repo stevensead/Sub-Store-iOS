@@ -18,11 +18,11 @@ enum DocumentFileReadError: LocalizedError, Equatable, Sendable {
     switch self {
     case .fileTooLarge(let limitBytes):
       if limitBytes == DocumentFileReader.defaultMaxBytes {
-        return "文件超过 20 MB 安全上限"
+        return L10n.tr("文件超过 20 MB 安全上限")
       }
-      return "文件超过 \(SubStoreByteFormatter.string(fromByteCount: Int64(limitBytes))) 安全上限"
+      return L10n.tr("文件超过 %@ 安全上限", SubStoreByteFormatter.string(fromByteCount: Int64(limitBytes)))
     case .unreadableFile:
-      return "无法读取所选文件内容"
+      return L10n.tr("无法读取所选文件内容")
     }
   }
 }

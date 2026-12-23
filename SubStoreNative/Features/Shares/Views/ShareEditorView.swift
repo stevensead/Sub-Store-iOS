@@ -39,10 +39,10 @@ struct ShareEditorView: View {
           Spacer()
           EmptyStateCard(
             systemImage: "exclamationmark.triangle",
-            title: "加载失败",
+            title: L10n.tr("加载失败"),
             message: "\(loadError)",
             tone: .bad,
-            actionTitle: "重试",
+            actionTitle: L10n.tr("重试"),
             actionSystemImage: "arrow.clockwise"
           ) {
             loadDraft()
@@ -56,18 +56,18 @@ struct ShareEditorView: View {
         editorBody
       }
     }
-    .navigationTitle(isEditing ? "分享编辑" : "新建分享")
+    .navigationTitle(isEditing ? L10n.tr("分享编辑") : L10n.tr("新建分享"))
     .navigationBarTitleDisplayMode(.inline)
     .toolbar {
       ToolbarItem(placement: .cancellationAction) {
-        Button("取消") {
+        Button(L10n.tr("取消")) {
           requestDismiss()
         }
         .disabled(store.writeState == .submitting)
         .accessibilityIdentifier("关闭分享编辑")
       }
       ToolbarItem(placement: .confirmationAction) {
-        Button("保存") {
+        Button(L10n.tr("保存")) {
           Task { await submitSave() }
         }
         .fontWeight(.semibold)
@@ -76,7 +76,7 @@ struct ShareEditorView: View {
       }
       ToolbarItemGroup(placement: .keyboard) {
         Spacer()
-        Button("完成") {
+        Button(L10n.tr("完成")) {
           dismissKeyboard()
         }
         .fontWeight(.medium)
@@ -112,23 +112,23 @@ struct ShareEditorView: View {
       }
     }
     .alert(
-      "无法继续",
+      L10n.tr("无法继续"),
       isPresented: Binding(
         get: { validationMessage != nil },
         set: { if !$0 { validationMessage = nil } }
       )
     ) {
-      Button("确定") {}
+      Button(L10n.tr("确定")) {}
     } message: {
       Text(validationMessage ?? "")
     }
     .sheet(isPresented: $showsDiscardConfirmation) {
       SubStoreConfirmSheet.destructive(
-        title: "放弃未保存的更改",
+        title: L10n.tr("放弃未保存的更改"),
         headingIcon: "exclamationmark.triangle.fill",
-        reason: "当前分享的修改尚未保存，放弃后无法恢复。",
-        confirmTitle: "放弃更改",
-        cancelTitle: "继续编辑"
+        reason: L10n.tr("当前分享的修改尚未保存，放弃后无法恢复。"),
+        confirmTitle: L10n.tr("放弃更改"),
+        cancelTitle: L10n.tr("继续编辑")
       ) {
         draft = baselineDraft
         onClose()
@@ -141,7 +141,7 @@ struct ShareEditorView: View {
         set: { if !$0 { compatibilityAlert = nil } }
       )
     ) {
-      Button("好", role: .cancel) {}
+      Button(L10n.tr("好"), role: .cancel) {}
     } message: {
       Text(compatibilityAlert?.message ?? "")
     }
@@ -158,9 +158,9 @@ struct ShareEditorView: View {
         ) { tab in
           switch tab {
           case .general:
-            Text("来源与策略")
+            Text(L10n.tr("来源与策略"))
           case .policy:
-            Text("外观与安全")
+            Text(L10n.tr("外观与安全"))
           }
         }
         .accessibilityIdentifier("分享编辑分段")
@@ -194,7 +194,7 @@ struct ShareEditorView: View {
       } label: {
         FormChevronRow {
           HStack {
-            Label("来源资源", systemImage: draft.type.systemImage)
+            Label(L10n.tr("来源资源"), systemImage: draft.type.systemImage)
               .foregroundStyle(SubStorePalette.ink)
             Spacer()
             Text(verbatim: sourceSummary)
@@ -209,11 +209,11 @@ struct ShareEditorView: View {
       .accessibilityIdentifier("分享 来源选择")
       .accessibilityValue(sourceSummary)
     } header: {
-      Text("被分享的资源")
+      Text(L10n.tr("被分享的资源"))
     } footer: {
       if isEditing {
         FormFootnoteMark {
-          Text("编辑已有分享时来源资源不可变更；如需更换来源请新建分享。")
+          Text(L10n.tr("编辑已有分享时来源资源不可变更；如需更换来源请新建分享。"))
         }
       }
     }
@@ -223,23 +223,23 @@ struct ShareEditorView: View {
 
   private var expirationSection: some View {
     Section {
-      Picker("失效方式", selection: $draft.expirationMode) {
+      Picker(L10n.tr("失效方式"), selection: $draft.expirationMode) {
         ForEach(ShareExpirationMode.editorCases, id: \.self) { mode in
-          Text(LocalizedStringKey(mode.title)).tag(mode)
+          Text(verbatim: mode.title).tag(mode)
         }
       }
       .accessibilityIdentifier("分享 失效方式")
 
       switch draft.expirationMode {
       case .forever:
-        LabeledContent("有效期", value: String(localized: "长期有效"))
+        LabeledContent(L10n.tr("有效期"), value: L10n.tr("长期有效"))
       case .duration:
         if !draft.isLifetimeExpiration {
           HStack {
-            Text("有效时长")
+            Text(L10n.tr("有效时长"))
               .foregroundStyle(SubStorePalette.ink)
             Spacer()
-            TextField("例如 30", text: $draft.expiresValue)
+            TextField(L10n.tr("例如 30"), text: $draft.expiresValue)
               .keyboardType(.decimalPad)
               .multilineTextAlignment(.trailing)
               .monospacedDigit()
@@ -247,9 +247,9 @@ struct ShareEditorView: View {
               .accessibilityIdentifier("分享有效时长")
           }
         }
-        Picker("时长单位", selection: $draft.expiresUnit) {
+        Picker(L10n.tr("时长单位"), selection: $draft.expiresUnit) {
           ForEach(ShareExpirationUnit.allCases) { unit in
-            Text(LocalizedStringKey(unit.title)).tag(unit)
+            Text(verbatim: unit.title).tag(unit)
           }
         }
         .accessibilityIdentifier("分享时长单位")
@@ -259,7 +259,7 @@ struct ShareEditorView: View {
         } label: {
           FormChevronRow {
             HStack {
-              Text("失效时间")
+              Text(L10n.tr("失效时间"))
                 .foregroundStyle(SubStorePalette.ink)
               Spacer()
               Text(verbatim: ShareExpirationDateContract.formatted(draft.exactDate))
@@ -274,28 +274,28 @@ struct ShareEditorView: View {
         .accessibilityValue(ShareExpirationDateContract.formatted(draft.exactDate))
       case .count:
         HStack {
-          Text("可使用总次数")
+          Text(L10n.tr("可使用总次数"))
             .foregroundStyle(SubStorePalette.ink)
           Spacer()
-          TextField("例如 10", text: $draft.count)
+          TextField(L10n.tr("例如 10"), text: $draft.count)
             .keyboardType(.numberPad)
             .multilineTextAlignment(.trailing)
             .monospacedDigit()
             .frame(maxWidth: 120)
             .accessibilityIdentifier("分享可用次数")
         }
-        LabeledContent("已使用次数") {
+        LabeledContent(L10n.tr("已使用次数")) {
           Text(verbatim: draft.usedCount.isEmpty ? "0" : draft.usedCount)
             .font(SubStoreTypography.formValue)
             .monospacedDigit()
             .foregroundStyle(SubStorePalette.ink3)
         }
       case .unknown:
-        Text("当前版本无法编辑此失效方式")
+        Text(L10n.tr("当前版本无法编辑此失效方式"))
           .foregroundStyle(SubStorePalette.ink3)
       }
     } header: {
-      Text("失效策略")
+      Text(L10n.tr("失效策略"))
     }
   }
 
@@ -305,7 +305,7 @@ struct ShareEditorView: View {
     let duplicateToken = store.isTokenDuplicate(draft)
     return Section {
       VStack(alignment: .leading, spacing: 6) {
-        TextField("自定义 Token（留空自动生成）", text: $draft.token)
+        TextField(L10n.tr("自定义 Token（留空自动生成）"), text: $draft.token)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
           .font(SubStoreTypography.code)
@@ -313,7 +313,7 @@ struct ShareEditorView: View {
 
         if duplicateToken {
           SubStoreBanner(tone: .bad, systemImage: "exclamationmark.triangle.fill") {
-            Text("该 Token 已被其他分享使用，请更换唯一值。")
+            Text(L10n.tr("该 Token 已被其他分享使用，请更换唯一值。"))
           }
         }
       }
@@ -321,7 +321,7 @@ struct ShareEditorView: View {
       if let previewURL = store.previewPublicURL(for: draft) {
         VStack(spacing: 12) {
           HStack {
-            Text("实时分享预览")
+            Text(L10n.tr("实时分享预览"))
               .font(SubStoreTypography.section)
               .foregroundStyle(SubStorePalette.ink2)
             Spacer()
@@ -329,12 +329,12 @@ struct ShareEditorView: View {
               UIPasteboard.general.string = previewURL.absoluteString
               copyFeedbackTrigger += 1
               notifications.show(
-                title: "预览链接已复制",
+                title: L10n.tr("预览链接已复制"),
                 kind: .success,
                 channel: "shares.editor.preview"
               )
             } label: {
-              Label("复制", systemImage: "doc.on.doc")
+              Label(L10n.tr("复制"), systemImage: "doc.on.doc")
             }
             .buttonStyle(.quiet(.small))
           }
@@ -342,7 +342,7 @@ struct ShareEditorView: View {
           QRCodeImage(
             value: previewURL.absoluteString,
             maximumDimension: 180,
-            accessibilityLabel: "实时分享二维码"
+            accessibilityLabel: L10n.tr("实时分享二维码")
           )
           .padding(12)
           .background(Color.white, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -361,12 +361,12 @@ struct ShareEditorView: View {
           Text(verbatim: issue)
         }
       } else {
-        Text("输入自定义 Token 或保存后将实时生成公开分享链接与二维码。")
+        Text(L10n.tr("输入自定义 Token 或保存后将实时生成公开分享链接与二维码。"))
           .font(SubStoreTypography.facts)
           .foregroundStyle(SubStorePalette.ink3)
       }
     } header: {
-      Text("Token 与实时预览")
+      Text(L10n.tr("Token 与实时预览"))
     }
   }
 
@@ -397,7 +397,7 @@ struct ShareEditorView: View {
           }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("从图标仓库选择图标")
+        .accessibilityLabel(L10n.tr("从图标仓库选择图标"))
         .accessibilityIdentifier("打开图标仓库")
 
         VStack(alignment: .leading, spacing: 4) {
@@ -405,7 +405,7 @@ struct ShareEditorView: View {
             .font(SubStoreTypography.rowTitle)
             .foregroundStyle(SubStorePalette.ink)
             .lineLimit(1)
-          Text("点击左侧图标打开图标仓库，或在下方粘贴自定义图标地址")
+          Text(L10n.tr("点击左侧图标打开图标仓库，或在下方粘贴自定义图标地址"))
             .font(SubStoreTypography.facts)
             .foregroundStyle(SubStorePalette.ink3)
             .lineLimit(2)
@@ -414,17 +414,17 @@ struct ShareEditorView: View {
       }
       .padding(.vertical, 4)
 
-      TextField("图标链接（可选）", text: $draft.icon)
+      TextField(L10n.tr("图标链接（可选）"), text: $draft.icon)
         .textInputAutocapitalization(.never)
         .autocorrectionDisabled()
         .keyboardType(.URL)
         .accessibilityIdentifier("图标链接")
 
-      Toggle("原色显示图标", isOn: $draft.isIconColor)
+      Toggle(L10n.tr("原色显示图标"), isOn: $draft.isIconColor)
 
       ImageFitPicker(selection: $draft.iconFit)
     } header: {
-      Text("外观与图标")
+      Text(L10n.tr("外观与图标"))
     }
   }
 
@@ -432,10 +432,10 @@ struct ShareEditorView: View {
 
   private var identitySection: some View {
     Section {
-      TextField("显示名称（可选）", text: $draft.displayName)
+      TextField(L10n.tr("显示名称（可选）"), text: $draft.displayName)
         .accessibilityIdentifier("分享显示名称")
 
-      TextField("备注（可选）", text: $draft.remark, axis: .vertical)
+      TextField(L10n.tr("备注（可选）"), text: $draft.remark, axis: .vertical)
         .lineLimit(1...4)
 
       Button {
@@ -444,11 +444,11 @@ struct ShareEditorView: View {
         FormChevronRow {
           VStack(alignment: .leading, spacing: 6) {
             HStack {
-              Text("标签")
+              Text(L10n.tr("标签"))
                 .foregroundStyle(SubStorePalette.ink)
               Spacer()
               if draft.normalizedTags.isEmpty {
-                Text("未选择")
+                Text(L10n.tr("未选择"))
                   .font(SubStoreTypography.formValue)
                   .foregroundStyle(SubStorePalette.ink3)
               }
@@ -470,7 +470,7 @@ struct ShareEditorView: View {
       .accessibilityIdentifier("选择标签")
       .accessibilityValue(tagSummary)
     } header: {
-      Text("标识与分组")
+      Text(L10n.tr("标识与分组"))
     }
   }
 
@@ -479,7 +479,7 @@ struct ShareEditorView: View {
   private var encryptionSection: some View {
     Section {
       VStack(alignment: .leading, spacing: 8) {
-        TextField("age 输出加密公钥（可选）", text: $draft.agePublicKey, axis: .vertical)
+        TextField(L10n.tr("age 输出加密公钥（可选）"), text: $draft.agePublicKey, axis: .vertical)
           .lineLimit(1...3)
           .textInputAutocapitalization(.never)
           .autocorrectionDisabled()
@@ -488,14 +488,14 @@ struct ShareEditorView: View {
         Button {
           showsAgeKeyHelper = true
         } label: {
-          Label("打开 age 密钥助手", systemImage: "key.horizontal")
+          Label(L10n.tr("打开 age 密钥助手"), systemImage: "key.horizontal")
         }
         .buttonStyle(.secondary(.small))
         .accessibilityIdentifier("打开 age 密钥助手")
       }
       .padding(.vertical, 2)
     } header: {
-      Text("加密保护")
+      Text(L10n.tr("加密保护"))
     }
   }
 
@@ -510,7 +510,7 @@ struct ShareEditorView: View {
           ProgressView()
             .tint(SubStorePalette.primaryInk)
         } else {
-          Label("保存并复制链接", systemImage: "checkmark")
+          Label(L10n.tr("保存并复制链接"), systemImage: "checkmark")
         }
       }
       .buttonStyle(.primary(.large, fill: true))
@@ -525,12 +525,12 @@ struct ShareEditorView: View {
     let display = draft.displayName.trimmingCharacters(in: .whitespacesAndNewlines)
     if !display.isEmpty { return display }
     if !draft.normalizedSourceName.isEmpty { return draft.normalizedSourceName }
-    return "未命名分享"
+    return L10n.tr("未命名分享")
   }
 
   private var tagSummary: String {
     let tags = draft.normalizedTags
-    return tags.isEmpty ? "未选择" : tags.joined(separator: "、")
+    return tags.isEmpty ? L10n.tr("未选择") : tags.joined(separator: "、")
   }
 
   private var sourceGroups: [ResourceSourceGroup] {
@@ -588,7 +588,7 @@ struct ShareEditorView: View {
   private var sourceSummary: String {
     let name =
       draft.sourceName.isEmpty
-      ? "请选择"
+      ? L10n.tr("请选择")
       : store.sourceDisplayName(for: draft.type, name: draft.sourceName)
     return "\(draft.type.title) · \(name)"
   }
@@ -627,8 +627,8 @@ struct ShareEditorView: View {
       selectedTab = .general
       validationMessage =
         store.isTokenDuplicate(draft)
-        ? "自定义 Token 已被占用，请更换"
-        : "请检查来源资源与失效策略参数是否完整有效"
+        ? L10n.tr("自定义 Token 已被占用，请更换")
+        : L10n.tr("请检查来源资源与失效策略参数是否完整有效")
       return
     }
 
@@ -638,10 +638,11 @@ struct ShareEditorView: View {
         guard ShareExpirationDateContract.supportsBackendVersion(environment.version) else {
           selectedTab = .general
           compatibilityAlert = CompatibilityAlert(
-            title: String(localized: "无法使用按日期时间失效"),
-            message: String(
-              localized:
-                "当前后端版本为 \(environment.version ?? String(localized: "未知"))，按日期时间失效需要 \(ShareExpirationDateContract.minimumBackendVersion) 或更高版本。"
+            title: L10n.tr("无法使用按日期时间失效"),
+            message: L10n.tr(
+              "当前后端版本为 %@，按日期时间失效需要 %@ 或更高版本。",
+              environment.version ?? L10n.tr("未知"),
+              ShareExpirationDateContract.minimumBackendVersion
             )
           )
           return
@@ -651,8 +652,8 @@ struct ShareEditorView: View {
       } catch {
         selectedTab = .general
         compatibilityAlert = CompatibilityAlert(
-          title: String(localized: "无法使用按日期时间失效"),
-          message: String(localized: "无法刷新后端版本，请检查连接后重试。")
+          title: L10n.tr("无法使用按日期时间失效"),
+          message: L10n.tr("无法刷新后端版本，请检查连接后重试。")
         )
         return
       }
@@ -662,10 +663,11 @@ struct ShareEditorView: View {
         guard ShareExpirationDateContract.supportsLifetimeBackendVersion(environment.version) else {
           selectedTab = .general
           compatibilityAlert = CompatibilityAlert(
-            title: String(localized: "当前后端暂不支持长期有效"),
-            message: String(
-              localized:
-                "检测到后端版本为 \(environment.version ?? String(localized: "未知"))，需要升级到 \(ShareExpirationDateContract.minimumLifetimeBackendVersion) 或更高版本后，才能保存长期有效的分享。"
+            title: L10n.tr("当前后端暂不支持长期有效"),
+            message: L10n.tr(
+              "检测到后端版本为 %@，需要升级到 %@ 或更高版本后，才能保存长期有效的分享。",
+              environment.version ?? L10n.tr("未知"),
+              ShareExpirationDateContract.minimumLifetimeBackendVersion
             )
           )
           return
@@ -675,8 +677,8 @@ struct ShareEditorView: View {
       } catch {
         selectedTab = .general
         compatibilityAlert = CompatibilityAlert(
-          title: String(localized: "暂时无法验证后端版本"),
-          message: String(localized: "请检查当前后端连接是否正常，然后重试保存长期有效的分享。")
+          title: L10n.tr("暂时无法验证后端版本"),
+          message: L10n.tr("请检查当前后端连接是否正常，然后重试保存长期有效的分享。")
         )
         return
       }
