@@ -56,7 +56,9 @@ struct AppNotification: Identifiable, Equatable, Sendable {
 final class AppNotificationCenter {
   private(set) var current: AppNotification?
   private(set) var pending: [AppNotification] = []
+  private(set) var activeToastHostID: UUID?
 
+  @ObservationIgnored private var toastHostStack: [UUID] = []
   @ObservationIgnored private var dismissalTask: Task<Void, Never>?
   @ObservationIgnored private let defaultDuration: TimeInterval
   @ObservationIgnored private let minimumDuration: TimeInterval
@@ -142,6 +144,34 @@ final class AppNotificationCenter {
     dismissalTask = nil
     current = nil
     pending.removeAll()
+  }
+
+  /// 将当前可见的 Toast 宿主压入活跃栈顶；重复注册时幂等置顶。
+  func registerToastHost(_ hostID: UUID) {
+    if toastHostStack.last == hostID {
+      if activeToastHostID != hostID {
+        activeToastHostID = hostID
+      }
+      return
+    }
+    toastHostStack.removeAll { $0 == hostID }
+    toastHostStack.append(hostID)
+    activeToastHostID = hostID
+  }
+
+  /// 将已消失的 Toast 宿主移出活跃栈并自动回落至新的栈顶宿主；注销不存在 ID 时安全无副作用。
+  func unregisterToastHost(_ hostID: UUID) {
+    guard toastHostStack.contains(hostID) else { return }
+    toastHostStack.removeAll { $0 == hostID }
+    let nextActive = toastHostStack.last
+    if activeToastHostID != nextActive {
+      activeToastHostID = nextActive
+    }
+  }
+
+  /// 判断指定宿主是否为当前唯一允许渲染 Toast 的栈顶活跃宿主。
+  func isActiveToastHost(_ hostID: UUID) -> Bool {
+    activeToastHostID == hostID
   }
 
   private func present(_ notification: AppNotification) {

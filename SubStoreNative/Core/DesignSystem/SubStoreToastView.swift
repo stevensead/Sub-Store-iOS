@@ -111,10 +111,12 @@ struct SubStoreToastView: View {
       }
     )
     .accessibilityElement(children: .contain)
-    .modifier(ToastAccessibilityActionModifier(title: resolvedActionTitle) {
-      toast.action?()
-      dismiss()
-    })
+    .modifier(
+      ToastAccessibilityActionModifier(title: resolvedActionTitle) {
+        toast.action?()
+        dismiss()
+      }
+    )
     .task(id: toast.id) {
       AccessibilityNotification.Announcement(toast.message).post()
       guard autoDismiss else { return }
@@ -130,14 +132,26 @@ struct SubStoreToastView: View {
 }
 
 /// 挂载于 `RootView` 或模态弹窗底部的全局 Toast 宿主，直接消费 `AppNotificationCenter`。
+/// 通过 LIFO 活跃宿主栈保证半屏 Sheet、iPad FormSheet 与嵌套弹窗叠加时仅栈顶宿主渲染 Toast 与播报 VoiceOver。
 struct SubStoreToastHost: View {
   @Environment(AppNotificationCenter.self) private var notifications
   @Environment(\.horizontalSizeClass) private var sizeClass
   var bottomPadding: CGFloat? = nil
+  @State private var hostID = UUID()
+
+  private var activeNotification: AppNotification? {
+    guard notifications.isActiveToastHost(hostID) else { return nil }
+    return notifications.current
+  }
 
   var body: some View {
-    Group {
-      if let notification = notifications.current {
+    ZStack(alignment: .bottom) {
+      Color.clear
+        .frame(width: 0, height: 0)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+
+      if let notification = activeNotification {
         let message =
           if let content = notification.content, !content.isEmpty {
             "\(notification.title)\n\(content)"
@@ -181,6 +195,12 @@ struct SubStoreToastHost: View {
       }
     }
     .animation(.snappy, value: notifications.current?.id)
+    .onAppear {
+      notifications.registerToastHost(hostID)
+    }
+    .onDisappear {
+      notifications.unregisterToastHost(hostID)
+    }
   }
 
   private func icon(for kind: AppNotification.Kind) -> String? {
