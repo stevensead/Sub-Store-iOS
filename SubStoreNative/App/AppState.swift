@@ -24,6 +24,9 @@ final class AppState {
   private(set) var availableUpdate: AppUpdateRelease?
   private(set) var isCheckingUpdate = false
   private(set) var lastCheckedUpdateAt: Date?
+  private(set) var lastUpdateFailure: AppUpdateFailureDetail?
+  var showsUpdateFailureSheet = false
+  var showsGitHubTokenSettingsSheet = false
   let backendMenu = BackendScopeMenuState()
 
   /// 当前是否检测到新版本客户端（联动底部设置角标、顶栏红点与设置页「关于」提醒）。
@@ -44,7 +47,7 @@ final class AppState {
 
   private let profileStore: BackendProfileStore
   private let environmentService: EnvironmentService
-  private let updateService: AppUpdateService
+  let updateService: AppUpdateService
   @ObservationIgnored
   let apiClient: any APIClient
   @ObservationIgnored
@@ -67,15 +70,31 @@ final class AppState {
     profileStore: BackendProfileStore? = nil,
     environmentService: EnvironmentService? = nil,
     apiClient: (any APIClient)? = nil,
-    updateService: AppUpdateService = AppUpdateService()
+    updateService: AppUpdateService? = nil
   ) {
     let client = apiClient ?? URLSessionAPIClient()
     self.apiClient = client
     self.profileStore = profileStore ?? BackendProfileStore()
     self.environmentService = environmentService ?? EnvironmentService(client: client)
-    self.updateService = updateService
+    self.updateService = updateService ?? AppUpdateService()
     self.profiles = self.profileStore.profiles()
     self.currentProfile = self.profileStore.currentProfile()
+    self.lastCheckedUpdateAt = self.updateService.lastCheckedAt
+    if let cached = self.updateService.latestRelease,
+      SemanticVersionComparator.isNewer(cached.version, than: Self.currentAppVersion)
+    {
+      self.availableUpdate = cached
+    }
+  }
+
+  /// 绑定当前后端与设置存储，供更新服务在复用 Gist 令牌时动态读取平台与密钥。
+  func bindUpdateGistContext(settingsStore: SettingsStore?) {
+    updateService.bindGistTokenContext(appState: self, settingsStore: settingsStore)
+  }
+
+  /// 通知更新服务刷新 Gist 令牌复用状态。
+  func notifyUpdateGistContextChanged() {
+    updateService.notifyGistTokenContextChanged()
   }
 
   /// 当前客户端版本号（读取 `CFBundleShortVersionString`）。
@@ -88,37 +107,64 @@ final class AppState {
     if ProcessInfo.processInfo.arguments.contains("--ui-testing-connection") {
       return
     }
+    if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil {
+      return
+    }
     guard silentUpdateTask == nil else { return }
     let resolvedVersion = currentVersion ?? Self.currentAppVersion
     silentUpdateTask = Task {
       defer { silentUpdateTask = nil }
-      do {
-        let release = try await updateService.checkLatestRelease(currentVersion: resolvedVersion)
-        try Task.checkCancellation()
-        lastCheckedUpdateAt = .now
+      let outcome = await updateService.checkLatestRelease(
+        currentVersion: resolvedVersion,
+        manual: false
+      )
+      guard !Task.isCancelled else { return }
+      switch outcome {
+      case .updateAvailable(let release):
+        lastCheckedUpdateAt = updateService.lastCheckedAt ?? .now
         availableUpdate = release
-      } catch {
+      case .upToDate:
+        lastCheckedUpdateAt = updateService.lastCheckedAt ?? .now
+        availableUpdate = nil
+      case .failed:
         // 静默检查失败不打扰用户
+        break
       }
     }
   }
 
-  /// 用户在「关于」页面主动检查更新。
+  /// 用户在「关于」页面或失败弹窗主动检查更新。
   @discardableResult
-  func checkForUpdatesManually(currentVersion: String? = nil) async -> AppUpdateCheckResult {
+  func checkForUpdatesManually(
+    currentVersion: String? = nil,
+    presentFailureSheetIfActionable: Bool = true
+  ) async -> AppUpdateCheckResult {
     let resolvedVersion = currentVersion ?? Self.currentAppVersion
     isCheckingUpdate = true
     defer { isCheckingUpdate = false }
-    do {
-      let release = try await updateService.checkLatestRelease(currentVersion: resolvedVersion)
-      lastCheckedUpdateAt = .now
+    let outcome = await updateService.checkLatestRelease(
+      currentVersion: resolvedVersion,
+      manual: true
+    )
+    switch outcome {
+    case .updateAvailable(let release):
+      lastCheckedUpdateAt = updateService.lastCheckedAt ?? .now
       availableUpdate = release
-      if let release {
-        return .updateAvailable(release)
-      }
+      lastUpdateFailure = nil
+      showsUpdateFailureSheet = false
+      return .updateAvailable(release)
+    case .upToDate:
+      lastCheckedUpdateAt = updateService.lastCheckedAt ?? .now
+      availableUpdate = nil
+      lastUpdateFailure = nil
+      showsUpdateFailureSheet = false
       return .upToDate(currentVersion: resolvedVersion)
-    } catch {
-      return .failed(message: error.localizedDescription)
+    case .failed(let detail):
+      lastUpdateFailure = detail
+      if presentFailureSheetIfActionable, detail.isActionableAuthOrRateLimit {
+        showsUpdateFailureSheet = true
+      }
+      return .failed(message: detail.shortSummary())
     }
   }
 
@@ -230,6 +276,7 @@ final class AppState {
     switchingProfileID = nil
     connectionContextID = UUID()
     phase = .connected
+    updateService.notifyGistTokenContextChanged()
     return profile
   }
 
@@ -399,6 +446,7 @@ final class AppState {
           backendMenu.showsBackendManagement = false
           connectionContextID = UUID()
           phase = .needsConnection
+          updateService.notifyGistTokenContextChanged()
         }
       }
     } catch {
@@ -461,6 +509,7 @@ final class AppState {
         self.phase = .connected
         self.switchingProfileID = nil
       }
+      updateService.notifyGistTokenContextChanged()
 
       notifications?.show(
         title: L10n.tr("已切换至 %@", profile.name),
@@ -525,6 +574,7 @@ final class AppState {
       self.environment = environment
       connectionContextID = UUID()
       phase = .connected
+      updateService.notifyGistTokenContextChanged()
     } catch let error as NetworkError where error == .canceled {
       if persist, previousProfile != nil {
         self.currentProfile = previousProfile

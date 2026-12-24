@@ -12,9 +12,11 @@ struct RootView: View {
 
   /// 会话级持久化 Tab Store 容器，跨 Tab / 跨分发子分段保持内存与流量缓存。
   @State private var tabStores = AppTabStores()
+  @State private var shouldOpenGitHubTokenSheetAfterFailureDismiss = false
 
   var body: some View {
     @Bindable var backendMenu = appState.backendMenu
+    @Bindable var bindableAppState = appState
     let _ = preferences.themeRevision
     let activeTint = SubStorePalette.tabBarSelectionTint(
       for: colorScheme,
@@ -53,6 +55,7 @@ struct RootView: View {
     }
     .task {
       appState.attachNotifications(notifications)
+      appState.bindUpdateGistContext(settingsStore: tabStores.settings)
       coordinator.updateLayout(isRegular: horizontalSizeClass == .regular)
       appState.checkForUpdatesSilently()
       await appState.bootstrap()
@@ -63,6 +66,15 @@ struct RootView: View {
       {
         coordinator.handle(url, isRegular: horizontalSizeClass == .regular)
       }
+    }
+    .onChange(of: appState.connectionContextID) { _, _ in
+      appState.bindUpdateGistContext(settingsStore: tabStores.settings)
+    }
+    .onChange(of: tabStores.settings.loadState) { _, _ in
+      appState.notifyUpdateGistContextChanged()
+    }
+    .onChange(of: tabStores.settings.writeState) { _, _ in
+      appState.notifyUpdateGistContextChanged()
     }
     .onOpenURL { url in
       coordinator.handle(url, isRegular: horizontalSizeClass == .regular)
@@ -98,6 +110,67 @@ struct RootView: View {
           }
       }
       .subStoreSheet(desk: true)
+    }
+    .sheet(
+      isPresented: $bindableAppState.showsUpdateFailureSheet,
+      onDismiss: {
+        if shouldOpenGitHubTokenSheetAfterFailureDismiss {
+          shouldOpenGitHubTokenSheetAfterFailureDismiss = false
+          appState.showsGitHubTokenSettingsSheet = true
+        }
+      }
+    ) {
+      AppUpdateFailureSheetView {
+        shouldOpenGitHubTokenSheetAfterFailureDismiss = true
+        appState.showsUpdateFailureSheet = false
+      }
+      .environment(appState)
+      .environment(preferences)
+      .environment(notifications)
+      .environment(tabStores)
+      .environment(\.locale, preferences.effectiveLocale)
+    }
+    .sheet(isPresented: $bindableAppState.showsGitHubTokenSettingsSheet) {
+      NavigationStack {
+        AppGitHubTokenSettingsView(
+          presentedInSheet: true,
+          onDidUpdateTokenConfiguration: {
+            Task { await performPostTokenUpdateCheck() }
+          }
+        )
+      }
+      .environment(appState)
+      .environment(preferences)
+      .environment(notifications)
+      .environment(tabStores)
+      .environment(\.locale, preferences.effectiveLocale)
+      .subStoreSheet(desk: true)
+    }
+  }
+
+  private func performPostTokenUpdateCheck() async {
+    let result = await appState.checkForUpdatesManually()
+    switch result {
+    case .updateAvailable(let release):
+      notifications.show(
+        title: L10n.tr("发现新版本 v%@", release.version),
+        kind: .information,
+        channel: "about.update.check"
+      )
+    case .upToDate(let currentVersion):
+      notifications.show(
+        title: L10n.tr("当前已是最新版本 v%@", currentVersion),
+        kind: .success,
+        channel: "about.update.check"
+      )
+    case .failed(let message):
+      if appState.lastUpdateFailure?.isActionableAuthOrRateLimit != true {
+        notifications.show(
+          title: message,
+          kind: .error,
+          channel: "about.update.check"
+        )
+      }
     }
   }
 

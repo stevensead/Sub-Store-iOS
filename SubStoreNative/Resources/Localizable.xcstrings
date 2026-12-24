@@ -732,6 +732,23 @@
         }
       }
     },
+    "API 配额状态": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API Quota Status"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "API 配额状态"
+          }
+        }
+      }
+    },
     "Age 密钥助手": {
       "extractionState": "manual",
       "localizations": {
@@ -1072,6 +1089,125 @@
         }
       }
     },
+    "GitHub API 令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API Token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API 令牌"
+          }
+        }
+      }
+    },
+    "GitHub API 匿名配额已用尽（同网络每小时共享 60 次），配置 GitHub 令牌可提升至每小时 5,000 次。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anonymous GitHub API quota is exhausted (60 requests/hour shared per IP). Configure a GitHub token to raise the limit to 5,000/hour."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API 匿名配额已用尽（同网络每小时共享 60 次），配置 GitHub 令牌可提升至每小时 5,000 次。"
+          }
+        }
+      }
+    },
+    "GitHub API 匿名配额已用尽（同网络每小时共享 60 次），预计 %@ 重置，配置 GitHub 令牌可提升至每小时 5,000 次。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anonymous GitHub API quota is exhausted (60 requests/hour shared per IP; resets around %@). Configure a GitHub token to raise the limit to 5,000/hour."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API 匿名配额已用尽（同网络每小时共享 60 次），预计 %@ 重置，配置 GitHub 令牌可提升至每小时 5,000 次。"
+          }
+        }
+      }
+    },
+    "GitHub API 访问频率受限": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API Rate Limit Exceeded"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API 访问频率受限"
+          }
+        }
+      }
+    },
+    "GitHub API 访问频率受限，请稍后再试": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API rate limit exceeded. Please try again later."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API 访问频率受限，请稍后再试"
+          }
+        }
+      }
+    },
+    "GitHub API 访问频率受限，预计 %@ 重置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API rate limit exceeded, resets around %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API 访问频率受限，预计 %@ 重置"
+          }
+        }
+      }
+    },
+    "GitHub API 身份验证失败（HTTP 401），请检查令牌配置或稍后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API authentication failed (HTTP 401). Check your token settings or try again later."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub API 身份验证失败（HTTP 401），请检查令牌配置或稍后重试。"
+          }
+        }
+      }
+    },
     "GitHub Proxy（可选）": {
       "extractionState": "manual",
       "localizations": {
@@ -1085,6 +1221,74 @@
           "stringUnit": {
             "state": "translated",
             "value": "GitHub Proxy（可选）"
+          }
+        }
+      }
+    },
+    "GitHub 令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 令牌"
+          }
+        }
+      }
+    },
+    "GitHub 令牌无效或已过期": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Token Invalid or Expired"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 令牌无效或已过期"
+          }
+        }
+      }
+    },
+    "GitHub 令牌无效或已过期，请检查后重试": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub token is invalid or expired. Please check and try again"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 令牌无效或已过期，请检查后重试"
+          }
+        }
+      }
+    },
+    "GitHub 令牌无效或已过期，请检查或重新配置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub token is invalid or expired. Please check or reconfigure it"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 令牌无效或已过期，请检查或重新配置"
           }
         }
       }
@@ -2704,6 +2908,23 @@
         }
       }
     },
+    "不使用（匿名）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "None (Anonymous)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "不使用（匿名）"
+          }
+        }
+      }
+    },
     "不再询问（可在 GitHub 配置中修改）": {
       "extractionState": "manual",
       "localizations": {
@@ -3435,6 +3656,23 @@
         }
       }
     },
+    "从剪贴板粘贴令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste token from clipboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从剪贴板粘贴令牌"
+          }
+        }
+      }
+    },
     "从即时预览中排除": {
       "extractionState": "manual",
       "localizations": {
@@ -3618,6 +3856,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "代码已规整，括号与引号平衡"
+          }
+        }
+      }
+    },
+    "令牌无效": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invalid Token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "令牌无效"
+          }
+        }
+      }
+    },
+    "令牌有效": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token Valid"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "令牌有效"
+          }
+        }
+      }
+    },
+    "令牌来源": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Token Source"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "令牌来源"
           }
         }
       }
@@ -3894,6 +4183,23 @@
         }
       }
     },
+    "使用独立配置的 GitHub 个人访问令牌，安全保存在系统钥匙串": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use a dedicated GitHub personal access token stored securely in Apple Keychain"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用独立配置的 GitHub 个人访问令牌，安全保存在系统钥匙串"
+          }
+        }
+      }
+    },
     "使用缓存": {
       "extractionState": "manual",
       "localizations": {
@@ -4132,6 +4438,23 @@
         }
       }
     },
+    "保存并验证": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save & Verify"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存并验证"
+          }
+        }
+      }
+    },
     "保存成功": {
       "extractionState": "manual",
       "localizations": {
@@ -4145,6 +4468,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存成功"
+          }
+        }
+      }
+    },
+    "保存独立令牌至系统钥匙串失败：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to save personal token to Keychain: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存独立令牌至系统钥匙串失败：%@"
           }
         }
       }
@@ -6172,6 +6512,40 @@
         }
       }
     },
+    "前往 GitHub Releases": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open GitHub Releases"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往 GitHub Releases"
+          }
+        }
+      }
+    },
+    "前往 GitHub／Gist 配置": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open GitHub / Gist Settings"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往 GitHub／Gist 配置"
+          }
+        }
+      }
+    },
     "前往分享页": {
       "extractionState": "manual",
       "localizations": {
@@ -6342,6 +6716,23 @@
         }
       }
     },
+    "剩余 %lld / %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld / %lld remaining"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剩余 %lld / %lld"
+          }
+        }
+      }
+    },
     "剩余 %lld 天": {
       "extractionState": "manual",
       "localizations": {
@@ -6355,6 +6746,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "剩余 %lld 天"
+          }
+        }
+      }
+    },
+    "剪贴板中没有可用的文本": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No text available in clipboard"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "剪贴板中没有可用的文本"
           }
         }
       }
@@ -6610,6 +7018,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "区域过滤"
+          }
+        }
+      }
+    },
+    "匿名访问": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anonymous"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "匿名访问"
           }
         }
       }
@@ -7294,6 +7719,23 @@
         }
       }
     },
+    "只读公开仓库版本信息，创建令牌时无需勾选任何权限范围。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Only reads public release metadata—no scopes need to be selected when creating a token."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只读公开仓库版本信息，创建令牌时无需勾选任何权限范围。"
+          }
+        }
+      }
+    },
     "可使用总次数": {
       "extractionState": "manual",
       "localizations": {
@@ -7766,6 +8208,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "后端"
+          }
+        }
+      }
+    },
+    "后端「%@」尚未配置 GitHub Gist 令牌，请前往「GitHub／Gist 配置」填写，或改用独立个人访问令牌。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backend \"%@\" has no GitHub Gist token configured. Set one in GitHub / Gist Settings or switch to a personal access token."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后端「%@」尚未配置 GitHub Gist 令牌，请前往「GitHub／Gist 配置」填写，或改用独立个人访问令牌。"
+          }
+        }
+      }
+    },
+    "后端「%@」当前使用 GitLab 同步，无法复用为 GitHub 令牌。系统已自动拦截，绝不会将 GitLab 令牌发送至 GitHub。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Backend \"%@\" uses GitLab sync and cannot be reused as a GitHub token. Automatically blocked so GitLab tokens are never sent to GitHub."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "后端「%@」当前使用 GitLab 同步，无法复用为 GitHub 令牌。系统已自动拦截，绝不会将 GitLab 令牌发送至 GitHub。"
           }
         }
       }
@@ -8705,6 +9181,23 @@
         }
       }
     },
+    "在 GitHub 上创建令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Create Token on GitHub"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 GitHub 上创建令牌"
+          }
+        }
+      }
+    },
     "在%@列表中筛选此标签": {
       "extractionState": "manual",
       "localizations": {
@@ -9432,6 +9925,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "复古牛皮纸与麻绳之上，盖一枚深红立体火漆印章。"
+          }
+        }
+      }
+    },
+    "复用 Gist 令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reuse Gist Token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复用 Gist 令牌"
           }
         }
       }
@@ -10660,6 +11170,23 @@
         }
       }
     },
+    "尚未保存独立 GitHub 令牌，请先输入并点击保存验证": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No personal GitHub token saved. Enter a token and click Save & Verify first"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未保存独立 GitHub 令牌，请先输入并点击保存验证"
+          }
+        }
+      }
+    },
     "尚未关联%@": {
       "extractionState": "manual",
       "localizations": {
@@ -10758,6 +11285,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "尚未连接后端，已仅在本地创建标签「%@」"
+          }
+        }
+      }
+    },
+    "尚未连接后端，无法复用 Gist 令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No backend connected; cannot reuse Gist token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "尚未连接后端，无法复用 Gist 令牌"
           }
         }
       }
@@ -11136,6 +11680,57 @@
         }
       }
     },
+    "已保存 · @%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saved · @%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存 · @%@"
+          }
+        }
+      }
+    },
+    "已保存并验证 GitHub 令牌（@%@）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub token saved and verified (@%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存并验证 GitHub 令牌（@%@）"
+          }
+        }
+      }
+    },
+    "已保存并验证独立 GitHub 令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal GitHub token saved and verified"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已保存并验证独立 GitHub 令牌"
+          }
+        }
+      }
+    },
     "已保存的后端": {
       "extractionState": "manual",
       "localizations": {
@@ -11493,6 +12088,23 @@
         }
       }
     },
+    "已加密保存至系统钥匙串": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Encrypted in Keychain"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已加密保存至系统钥匙串"
+          }
+        }
+      }
+    },
     "已取消下载": {
       "extractionState": "manual",
       "localizations": {
@@ -11506,6 +12118,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已取消下载"
+          }
+        }
+      }
+    },
+    "已取消检查更新": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update check cancelled"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已取消检查更新"
           }
         }
       }
@@ -11748,6 +12377,40 @@
         }
       }
     },
+    "已复用 GitHub Gist 令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reusing GitHub Gist token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复用 GitHub Gist 令牌"
+          }
+        }
+      }
+    },
+    "已复用 GitHub Gist 令牌 · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reusing GitHub Gist token · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已复用 GitHub Gist 令牌 · %@"
+          }
+        }
+      }
+    },
     "已失效": {
       "extractionState": "manual",
       "localizations": {
@@ -11914,6 +12577,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "已将标签重命名为「%@」"
+          }
+        }
+      }
+    },
+    "已就绪 · 将安全复用后端「%@」的 GitHub Gist 令牌（从系统钥匙串读取）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready · Will securely reuse the GitHub Gist token from backend \"%@\" (read from Keychain)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已就绪 · 将安全复用后端「%@」的 GitHub Gist 令牌（从系统钥匙串读取）。"
+          }
+        }
+      }
+    },
+    "已就绪 · 将安全复用当前后端的 GitHub Gist 令牌（从系统钥匙串读取）。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ready · Will securely reuse the active backend's GitHub Gist token (read from Keychain)."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已就绪 · 将安全复用当前后端的 GitHub Gist 令牌（从系统钥匙串读取）。"
           }
         }
       }
@@ -12275,6 +12972,23 @@
         }
       }
     },
+    "已登录为 @%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Signed in as @%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已登录为 @%@"
+          }
+        }
+      }
+    },
     "已移到归档": {
       "extractionState": "manual",
       "localizations": {
@@ -12288,6 +13002,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "已移到归档"
+          }
+        }
+      }
+    },
+    "已移除独立 GitHub 令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal GitHub token removed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已移除独立 GitHub 令牌"
           }
         }
       }
@@ -12475,6 +13206,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "已配置"
+          }
+        }
+      }
+    },
+    "已配置独立令牌 · @%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal token configured · @%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已配置独立令牌 · @%@"
+          }
+        }
+      }
+    },
+    "已配置独立令牌（5,000 次/小时）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal token configured (5,000/hour)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已配置独立令牌（5,000 次/小时）"
           }
         }
       }
@@ -13023,6 +13788,40 @@
         }
       }
     },
+    "当前 GitHub 令牌的 API 配额已用尽，请稍后再试或更换其他令牌。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your GitHub token's API quota is exhausted. Please try again later or switch to another token."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前 GitHub 令牌的 API 配额已用尽，请稍后再试或更换其他令牌。"
+          }
+        }
+      }
+    },
+    "当前 GitHub 令牌的 API 配额已用尽，预计 %@ 重置，请稍后再试或更换其他令牌。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your GitHub token's API quota is exhausted (resets around %@). Please try again later or switch to another token."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前 GitHub 令牌的 API 配额已用尽，预计 %@ 重置，请稍后再试或更换其他令牌。"
+          }
+        }
+      }
+    },
     "当前为 Node 后端，支持为每项同步产物配置独立 Cron 定时表达式。": {
       "extractionState": "manual",
       "localizations": {
@@ -13036,6 +13835,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前为 Node 后端，支持为每项同步产物配置独立 Cron 定时表达式。"
+          }
+        }
+      }
+    },
+    "当前以匿名方式检查更新（同网络 IP 每小时共享 60 次配额）。如遇限流，可随时切换为复用 Gist 令牌或独立个人访问令牌。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update checks currently run anonymously (60 requests/hour shared per IP). Switch to a reused Gist token or a personal token anytime if rate-limited."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前以匿名方式检查更新（同网络 IP 每小时共享 60 次配额）。如遇限流，可随时切换为复用 Gist 令牌或独立个人访问令牌。"
           }
         }
       }
@@ -13108,6 +13924,40 @@
         }
       }
     },
+    "当前后端使用 GitLab 同步，无法复用为 GitHub 令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Active backend uses GitLab sync and cannot be reused as a GitHub token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前后端使用 GitLab 同步，无法复用为 GitHub 令牌"
+          }
+        }
+      }
+    },
+    "当前后端使用 GitLab 同步，无法复用为 GitHub 令牌。系统已自动拦截，绝不会将 GitLab 令牌发送至 GitHub。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The active backend uses GitLab sync and cannot be reused as a GitHub token. Automatically blocked so GitLab tokens are never sent to GitHub."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前后端使用 GitLab 同步，无法复用为 GitHub 令牌。系统已自动拦截，绝不会将 GitLab 令牌发送至 GitHub。"
+          }
+        }
+      }
+    },
     "当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。": {
       "extractionState": "manual",
       "localizations": {
@@ -13155,6 +14005,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前后端将清空全部持久化日志，此操作无法撤销。"
+          }
+        }
+      }
+    },
+    "当前后端尚未配置 Gist 令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Gist token configured on the active backend"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前后端尚未配置 Gist 令牌"
+          }
+        }
+      }
+    },
+    "当前后端尚未配置 Gist 令牌，请前往 GitHub／Gist 配置填写或改用独立令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Gist token configured on the active backend. Configure it in GitHub / Gist Settings or use a personal token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前后端尚未配置 Gist 令牌，请前往 GitHub／Gist 配置填写或改用独立令牌"
+          }
+        }
+      }
+    },
+    "当前后端尚未配置 GitHub Gist 令牌，请前往「GitHub／Gist 配置」填写，或改用独立个人访问令牌。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The active backend has no GitHub Gist token configured. Set one in GitHub / Gist Settings or switch to a personal access token."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前后端尚未配置 GitHub Gist 令牌，请前往「GitHub／Gist 配置」填写，或改用独立个人访问令牌。"
           }
         }
       }
@@ -13223,6 +14124,57 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前图标"
+          }
+        }
+      }
+    },
+    "当前复用的 GitHub Gist 令牌无效或已过期（HTTP 401），请前往同步设置更新，或改用独立 GitHub 令牌。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The reused GitHub Gist token is invalid or expired (HTTP 401). Update it in Sync & Backup or switch to a personal GitHub token."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前复用的 GitHub Gist 令牌无效或已过期（HTTP 401），请前往同步设置更新，或改用独立 GitHub 令牌。"
+          }
+        }
+      }
+    },
+    "当前尚未连接后端，无法复用 Gist 令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No backend connected; cannot reuse a Gist token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前尚未连接后端，无法复用 Gist 令牌"
+          }
+        }
+      }
+    },
+    "当前尚未连接后端，无法读取后端的 GitHub Gist 令牌，建议改用独立个人访问令牌。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No backend is connected to read a GitHub Gist token from. Consider using a personal access token instead."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前尚未连接后端，无法读取后端的 GitHub Gist 令牌，建议改用独立个人访问令牌。"
           }
         }
       }
@@ -13393,6 +14345,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "当前选择"
+          }
+        }
+      }
+    },
+    "当前配置的独立 GitHub 令牌无效或已过期（HTTP 401），请检查更新或移除后重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The configured personal GitHub token is invalid or expired (HTTP 401). Please update or remove it and try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前配置的独立 GitHub 令牌无效或已过期（HTTP 401），请检查更新或移除后重试。"
           }
         }
       }
@@ -14723,6 +15692,23 @@
         }
       }
     },
+    "按网络 IP 每小时共享 60 次 GitHub API 请求": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shares 60 GitHub API requests/hour per network IP"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按网络 IP 每小时共享 60 次 GitHub API 请求"
+          }
+        }
+      }
+    },
     "按节点名称 A → Z 升序排列": {
       "extractionState": "manual",
       "localizations": {
@@ -15539,6 +16525,23 @@
         }
       }
     },
+    "支持 Classic PAT（ghp_）与 Fine-grained PAT（github_pat_）。令牌安全加密保存在系统钥匙串，严禁写入明文偏好、日志或诊断报告。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supports Classic PAT (ghp_) and Fine-grained PAT (github_pat_). Stored securely in Apple Keychain and never written to plaintext preferences, logs, or diagnostics."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持 Classic PAT（ghp_）与 Fine-grained PAT（github_pat_）。令牌安全加密保存在系统钥匙串，严禁写入明文偏好、日志或诊断报告。"
+          }
+        }
+      }
+    },
     "支持 Sub-Store 导出的单条、组合或数组 JSON": {
       "extractionState": "manual",
       "localizations": {
@@ -15705,6 +16708,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "收起键盘"
+          }
+        }
+      }
+    },
+    "改用独立个人令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Use Personal Token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "改用独立个人令牌"
           }
         }
       }
@@ -16627,6 +17647,23 @@
         }
       }
     },
+    "无法连接 GitHub：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unable to connect to GitHub: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法连接 GitHub：%@"
+          }
+        }
+      }
+    },
     "无法连接到后端": {
       "extractionState": "manual",
       "localizations": {
@@ -16861,6 +17898,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "显示二维码"
+          }
+        }
+      }
+    },
+    "显示令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show Token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "显示令牌"
           }
         }
       }
@@ -17749,6 +18803,23 @@
         }
       }
     },
+    "未保存独立令牌（将按匿名方式检查）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No personal token saved (checks anonymously)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未保存独立令牌（将按匿名方式检查）"
+          }
+        }
+      }
+    },
     "未分组": {
       "extractionState": "manual",
       "localizations": {
@@ -18191,6 +19262,23 @@
         }
       }
     },
+    "未配置令牌时，GitHub API 按当前网络 IP 每小时共享 60 次请求（代理出口或共享网络容易触发限流）；配置个人访问令牌后可提升至每小时 5,000 次独享配额，且已内置 ETag 零配额条件请求优化。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Without a token, GitHub API shares 60 requests/hour per network IP (proxies and shared networks hit limits quickly). A personal access token grants 5,000 requests/hour per account, alongside built-in zero-quota ETag conditional requests."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未配置令牌时，GitHub API 按当前网络 IP 每小时共享 60 次请求（代理出口或共享网络容易触发限流）；配置个人访问令牌后可提升至每小时 5,000 次独享配额，且已内置 ETag 零配额条件请求优化。"
+          }
+        }
+      }
+    },
     "未配置后端": {
       "extractionState": "manual",
       "localizations": {
@@ -18204,6 +19292,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "未配置后端"
+          }
+        }
+      }
+    },
+    "未配置（匿名 60 次/小时）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Not configured (anonymous 60/hour)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未配置（匿名 60 次/小时）"
           }
         }
       }
@@ -18769,6 +19874,23 @@
         }
       }
     },
+    "查看当前配额": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Check Current Quota"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看当前配额"
+          }
+        }
+      }
+    },
     "查看快照详情": {
       "extractionState": "manual",
       "localizations": {
@@ -18782,6 +19904,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "查看快照详情"
+          }
+        }
+      }
+    },
+    "查询中…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查询中…"
           }
         }
       }
@@ -19058,6 +20197,23 @@
         }
       }
     },
+    "检查中…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Checking…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查中…"
+          }
+        }
+      }
+    },
     "检查失败": {
       "extractionState": "manual",
       "localizations": {
@@ -19092,6 +20248,23 @@
         }
       }
     },
+    "检查更新失败": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Check Failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新失败"
+          }
+        }
+      }
+    },
     "检查更新失败（HTTP %lld）": {
       "extractionState": "manual",
       "localizations": {
@@ -19109,6 +20282,40 @@
         }
       }
     },
+    "检查更新失败（HTTP %lld），请稍后重试或前往 GitHub Releases 查看。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update check failed (HTTP %lld). Please try again later or view GitHub Releases."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新失败（HTTP %lld），请稍后重试或前往 GitHub Releases 查看。"
+          }
+        }
+      }
+    },
+    "检查更新失败，请稍后重试或前往 GitHub Releases 查看。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update check failed. Please try again later or view GitHub Releases."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新失败，请稍后重试或前往 GitHub Releases 查看。"
+          }
+        }
+      }
+    },
     "检查结果": {
       "extractionState": "manual",
       "localizations": {
@@ -19122,6 +20329,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "检查结果"
+          }
+        }
+      }
+    },
+    "检测到 GitLab 令牌格式，请输入有效的 GitHub 个人访问令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Detected a GitLab token format. Please enter a valid GitHub personal access token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测到 GitLab 令牌格式，请输入有效的 GitHub 个人访问令牌"
           }
         }
       }
@@ -21846,6 +23070,23 @@
         }
       }
     },
+    "点击「查看当前配额」查看当前验证身份、本小时剩余额度与重置时间。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Click \"Check Current Quota\" to inspect your authenticated identity, remaining hourly quota, and reset time."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击「查看当前配额」查看当前验证身份、本小时剩余额度与重置时间。"
+          }
+        }
+      }
+    },
     "点击上方代码预览卡进入全屏高亮编辑器，支持行号、查找替换与键盘符号条。": {
       "extractionState": "manual",
       "localizations": {
@@ -22084,6 +23325,23 @@
         }
       }
     },
+    "独立个人令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Personal Token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "独立个人令牌"
+          }
+        }
+      }
+    },
     "独立分享地址（shareBaseUrl，可选）": {
       "extractionState": "manual",
       "localizations": {
@@ -22250,6 +23508,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "的格式"
+          }
+        }
+      }
+    },
+    "直接复用当前激活后端的 GitHub Gist 令牌（自动屏蔽 GitLab 令牌）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reuse the active backend's GitHub Gist token (automatically blocks GitLab tokens)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "直接复用当前激活后端的 GitHub Gist 令牌（自动屏蔽 GitLab 令牌）"
           }
         }
       }
@@ -22658,6 +23933,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "移除旗帜"
+          }
+        }
+      }
+    },
+    "移除独立令牌失败：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to remove personal token: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除独立令牌失败：%@"
           }
         }
       }
@@ -23104,6 +24396,23 @@
         }
       }
     },
+    "粘贴 GitHub 个人访问令牌（ghp_… / github_pat_…）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Paste GitHub personal access token (ghp_… / github_pat_…)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "粘贴 GitHub 个人访问令牌（ghp_… / github_pat_…）"
+          }
+        }
+      }
+    },
     "粘贴自定义图标集 JSON URL": {
       "extractionState": "manual",
       "localizations": {
@@ -23440,6 +24749,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "组织"
+          }
+        }
+      }
+    },
+    "细粒度令牌无用户信息权限，不影响更新检查。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fine-grained token lacks user profile scope; update checks still work normally."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "细粒度令牌无用户信息权限，不影响更新检查。"
           }
         }
       }
@@ -25280,6 +26606,23 @@
         }
       }
     },
+    "访问受限": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rate Limited"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "访问受限"
+          }
+        }
+      }
+    },
     "识别为台湾地区时显示为": {
       "extractionState": "manual",
       "localizations": {
@@ -25858,6 +27201,23 @@
         }
       }
     },
+    "请输入 GitHub 个人访问令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Please enter a GitHub personal access token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入 GitHub 个人访问令牌"
+          }
+        }
+      }
+    },
     "请输入后端地址": {
       "extractionState": "manual",
       "localizations": {
@@ -26092,6 +27452,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "调整规则顺序"
+          }
+        }
+      }
+    },
+    "调用 GitHub /rate_limit 接口验证当前身份与配额余量，不消耗核心配额。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Calls GitHub /rate_limit to verify identity and remaining quota without consuming core quota."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "调用 GitHub /rate_limit 接口验证当前身份与配额余量，不消耗核心配额。"
           }
         }
       }
@@ -27626,6 +29003,23 @@
         }
       }
     },
+    "配置 GitHub 令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configure GitHub Token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配置 GitHub 令牌"
+          }
+        }
+      }
+    },
     "配置远程订阅链接或粘贴本地节点内容": {
       "extractionState": "manual",
       "localizations": {
@@ -27656,6 +29050,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "配额环 + 摘要"
+          }
+        }
+      }
+    },
+    "配额说明": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quota Overview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配额说明"
+          }
+        }
+      }
+    },
+    "配额重置时间：%@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quota resets at: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "配额重置时间：%@"
           }
         }
       }
@@ -28170,6 +29598,23 @@
         }
       }
     },
+    "隐藏令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hide Token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "隐藏令牌"
+          }
+        }
+      }
+    },
     "隐藏分享入口": {
       "extractionState": "manual",
       "localizations": {
@@ -28608,6 +30053,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "香港"
+          }
+        }
+      }
+    },
+    "验证中…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verifying…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "验证中…"
+          }
+        }
+      }
+    },
+    "验证失败（HTTP %lld）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verification failed (HTTP %lld)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "验证失败（HTTP %lld）"
           }
         }
       }

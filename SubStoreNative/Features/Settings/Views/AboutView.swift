@@ -7,6 +7,7 @@ struct AboutView: View {
   @Environment(AppState.self) private var appState
   @Environment(AppPreferences.self) private var preferences
   @Environment(AppNotificationCenter.self) private var notifications
+  @Environment(AppTabStores.self) private var tabStores
 
   @State private var downloader = AppUpdateDownloader()
   @State private var installedTools: [SideloadInstallTool] = []
@@ -17,16 +18,19 @@ struct AboutView: View {
     Form {
       Section {
         VStack(spacing: 10) {
-          Image(preferences.brandFollowsIcon ? preferences.selectedAppIcon.previewAssetName : "BrandAppIcon")
-            .renderingMode(.original)
-            .resizable()
-            .scaledToFit()
-            .frame(width: 84, height: 84)
-            .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
-            .overlay {
-              RoundedRectangle(cornerRadius: 20, style: .continuous)
-                .strokeBorder(SubStorePalette.line, lineWidth: SubStoreMetrics.Size.hairline)
-            }
+          Image(
+            preferences.brandFollowsIcon
+              ? preferences.selectedAppIcon.previewAssetName : "BrandAppIcon"
+          )
+          .renderingMode(.original)
+          .resizable()
+          .scaledToFit()
+          .frame(width: 84, height: 84)
+          .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+          .overlay {
+            RoundedRectangle(cornerRadius: 20, style: .continuous)
+              .strokeBorder(SubStorePalette.line, lineWidth: SubStoreMetrics.Size.hairline)
+          }
 
           Text("Sub-Store")
             .font(SubStoreTypography.hello)
@@ -49,16 +53,19 @@ struct AboutView: View {
       Section(L10n.tr("项目信息")) {
         LabeledContent(L10n.tr("iOS 客户端"), value: "v\(version)（\(build)）")
         checkUpdateRow
+        githubTokenRow
         LabeledContent(
           appState.environment?.backend ?? L10n.tr("后端"),
           value: appState.environment?.version.map { "v\($0)" } ?? L10n.tr("未连接")
         )
-        externalLinkRow(L10n.tr("Sub-Store iOS 源码"), url: "https://github.com/stevensead/Sub-Store-iOS")
+        externalLinkRow(
+          L10n.tr("Sub-Store iOS 源码"), url: "https://github.com/stevensead/Sub-Store-iOS")
         externalLinkRow(
           L10n.tr("iOS 客户端发布说明"),
           url: "https://github.com/stevensead/Sub-Store-iOS/releases"
         )
-        externalLinkRow(L10n.tr("Sub-Store 后端源码"), url: "https://github.com/sub-store-org/Sub-Store")
+        externalLinkRow(
+          L10n.tr("Sub-Store 后端源码"), url: "https://github.com/sub-store-org/Sub-Store")
         externalLinkRow(
           L10n.tr("后端发布说明"),
           url: "https://github.com/sub-store-org/Sub-Store/releases"
@@ -295,6 +302,10 @@ struct AboutView: View {
             .controlSize(.small)
         } else if let update = appState.availableUpdate {
           StatusPill(Text(verbatim: "v\(update.version)"), tone: .attention)
+        } else if appState.lastUpdateFailure?.isRateLimited == true {
+          StatusPill(L10n.tr("访问受限"), tone: .warn)
+        } else if appState.lastUpdateFailure?.isInvalidToken == true {
+          StatusPill(L10n.tr("令牌无效"), tone: .bad)
         } else if let checkStatusText {
           Text(verbatim: checkStatusText)
             .font(SubStoreTypography.formValue)
@@ -310,6 +321,37 @@ struct AboutView: View {
     .buttonStyle(.plain)
     .disabled(appState.isCheckingUpdate)
     .accessibilityIdentifier("手动检查更新")
+  }
+
+  private var githubTokenRow: some View {
+    let _ = appState.currentProfile?.id
+    let _ = tabStores.settings.loadState
+    let _ = tabStores.settings.writeState
+
+    return NavigationLink {
+      AppGitHubTokenSettingsView(
+        onDidUpdateTokenConfiguration: {
+          if appState.lastUpdateFailure?.isActionableAuthOrRateLimit == true {
+            Task { await performManualUpdateCheck() }
+          }
+        }
+      )
+      .toolbarVisibility(.hidden, for: .tabBar)
+    } label: {
+      HStack(spacing: 10) {
+        VStack(alignment: .leading, spacing: 2) {
+          Text(L10n.tr("GitHub 令牌"))
+            .foregroundStyle(SubStorePalette.ink)
+          Text(verbatim: appState.updateService.tokenStatusSummary)
+            .font(SubStoreTypography.facts)
+            .foregroundStyle(SubStorePalette.ink3)
+            .lineLimit(2)
+        }
+        Spacer(minLength: 4)
+      }
+      .padding(.vertical, 2)
+    }
+    .accessibilityIdentifier("GitHub令牌设置入口")
   }
 
   private func performManualUpdateCheck() async {
@@ -330,12 +372,18 @@ struct AboutView: View {
         channel: "about.update.check"
       )
     case .failed(let message):
-      checkStatusText = L10n.tr("检查失败")
-      notifications.show(
-        title: message,
-        kind: .error,
-        channel: "about.update.check"
-      )
+      if appState.lastUpdateFailure?.isRateLimited == true {
+        checkStatusText = L10n.tr("访问受限")
+      } else if appState.lastUpdateFailure?.isInvalidToken == true {
+        checkStatusText = L10n.tr("令牌无效")
+      } else {
+        checkStatusText = L10n.tr("检查失败")
+        notifications.show(
+          title: message,
+          kind: .error,
+          channel: "about.update.check"
+        )
+      }
     }
   }
 

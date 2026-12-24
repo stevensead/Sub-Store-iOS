@@ -1,8 +1,9 @@
 import Foundation
+import Observation
 import UIKit
 
 /// GitHub Release 发布的 iOS 客户端新版本元数据。
-nonisolated struct AppUpdateRelease: Equatable, Sendable {
+nonisolated struct AppUpdateRelease: Equatable, Sendable, Codable {
   let tagName: String
   let version: String
   let title: String
@@ -25,6 +26,229 @@ nonisolated enum AppUpdateCheckResult: Equatable, Sendable {
   case updateAvailable(AppUpdateRelease)
   case upToDate(currentVersion: String)
   case failed(message: String)
+}
+
+/// 更新检查结构化结果（供服务内部与状态机消费）。
+nonisolated enum AppUpdateCheckOutcome: Equatable, Sendable {
+  case updateAvailable(AppUpdateRelease)
+  case upToDate(AppUpdateRelease?)
+  case failed(AppUpdateFailureDetail)
+}
+
+/// 更新检查使用的 GitHub API 令牌来源模式。
+nonisolated enum AppUpdateGitHubTokenSource: String, CaseIterable, Identifiable, Sendable {
+  case none
+  case reuseGistToken
+  case custom
+
+  var id: Self { self }
+
+  var title: String {
+    switch self {
+    case .none: L10n.tr("不使用（匿名）")
+    case .reuseGistToken: L10n.tr("复用 Gist 令牌")
+    case .custom: L10n.tr("独立个人令牌")
+    }
+  }
+
+  var detailDescription: String {
+    switch self {
+    case .none:
+      L10n.tr("按网络 IP 每小时共享 60 次 GitHub API 请求")
+    case .reuseGistToken:
+      L10n.tr("直接复用当前激活后端的 GitHub Gist 令牌（自动屏蔽 GitLab 令牌）")
+    case .custom:
+      L10n.tr("使用独立配置的 GitHub 个人访问令牌，安全保存在系统钥匙串")
+    }
+  }
+}
+
+/// 当前激活后端的 Gist 令牌上下文快照。
+nonisolated struct AppUpdateGistTokenSnapshot: Equatable, Sendable {
+  let profileID: UUID?
+  let profileName: String?
+  let syncPlatform: String?
+  let token: String?
+}
+
+/// 当前激活后端 Gist 令牌的复用可用性状态。
+nonisolated enum AppUpdateGistTokenAvailability: Equatable, Sendable {
+  case available(token: String, profileName: String?)
+  case noActiveBackend
+  case unsupportedPlatform(platform: String, profileName: String?)
+  case missingToken(profileName: String?)
+
+  var usableToken: String? {
+    if case .available(let token, _) = self {
+      return token
+    }
+    return nil
+  }
+
+  var isAvailable: Bool {
+    usableToken != nil
+  }
+}
+
+/// GitHub Core API 配额快照。
+nonisolated struct AppUpdateRateLimitInfo: Equatable, Sendable, Codable {
+  let limit: Int
+  let remaining: Int
+  let resetAt: Date?
+  let usedToken: Bool
+  let authenticatedLogin: String?
+  let updatedAt: Date
+}
+
+/// 结构化更新检查失败原因。
+nonisolated enum AppUpdateFailureDetail: Equatable, Sendable {
+  case rateLimited(resetAt: Date?, usedToken: Bool)
+  case invalidToken
+  case network(String)
+  case httpStatus(Int)
+
+  var isRateLimited: Bool {
+    if case .rateLimited = self { return true }
+    return false
+  }
+
+  var isInvalidToken: Bool {
+    self == .invalidToken
+  }
+
+  var isActionableAuthOrRateLimit: Bool {
+    isRateLimited || isInvalidToken
+  }
+
+  func shortSummary(
+    locale: Locale = AppLocalization.currentLocale,
+    timeZone: TimeZone = .current
+  ) -> String {
+    switch self {
+    case .rateLimited(let resetAt, _):
+      if let resetAt {
+        return L10n.tr(
+          "GitHub API 访问频率受限，预计 %@ 重置",
+          AppUpdateService.formattedResetTime(resetAt, locale: locale, timeZone: timeZone)
+        )
+      }
+      return L10n.tr("GitHub API 访问频率受限，请稍后再试")
+    case .invalidToken:
+      return L10n.tr("GitHub 令牌无效或已过期，请检查或重新配置")
+    case .network(let message):
+      return L10n.tr("无法连接 GitHub：%@", message)
+    case .httpStatus(let code):
+      return L10n.tr("检查更新失败（HTTP %lld）", Int64(code))
+    }
+  }
+
+  func detailedMessage(
+    tokenSource: AppUpdateGitHubTokenSource,
+    locale: Locale = AppLocalization.currentLocale,
+    timeZone: TimeZone = .current
+  ) -> String {
+    switch self {
+    case .rateLimited(let resetAt, let usedToken):
+      if usedToken {
+        if let resetAt {
+          return L10n.tr(
+            "当前 GitHub 令牌的 API 配额已用尽，预计 %@ 重置，请稍后再试或更换其他令牌。",
+            AppUpdateService.formattedResetTime(resetAt, locale: locale, timeZone: timeZone)
+          )
+        }
+        return L10n.tr("当前 GitHub 令牌的 API 配额已用尽，请稍后再试或更换其他令牌。")
+      } else {
+        if let resetAt {
+          return L10n.tr(
+            "GitHub API 匿名配额已用尽（同网络每小时共享 60 次），预计 %@ 重置，配置 GitHub 令牌可提升至每小时 5,000 次。",
+            AppUpdateService.formattedResetTime(resetAt, locale: locale, timeZone: timeZone)
+          )
+        }
+        return L10n.tr(
+          "GitHub API 匿名配额已用尽（同网络每小时共享 60 次），配置 GitHub 令牌可提升至每小时 5,000 次。"
+        )
+      }
+
+    case .invalidToken:
+      switch tokenSource {
+      case .reuseGistToken:
+        return L10n.tr("当前复用的 GitHub Gist 令牌无效或已过期（HTTP 401），请前往同步设置更新，或改用独立 GitHub 令牌。")
+      case .custom:
+        return L10n.tr("当前配置的独立 GitHub 令牌无效或已过期（HTTP 401），请检查更新或移除后重试。")
+      case .none:
+        return L10n.tr("GitHub API 身份验证失败（HTTP 401），请检查令牌配置或稍后重试。")
+      }
+
+    case .network(let message):
+      return L10n.tr("无法连接 GitHub：%@", message)
+
+    case .httpStatus(let code):
+      return L10n.tr("检查更新失败（HTTP %lld），请稍后重试或前往 GitHub Releases 查看。", Int64(code))
+    }
+  }
+}
+
+/// 令牌验证与配额查询结果。
+nonisolated struct AppUpdateTokenValidationResult: Equatable, Sendable {
+  let rateLimit: AppUpdateRateLimitInfo
+  let login: String?
+  let usedToken: Bool
+}
+
+/// 令牌验证与配额查询状态。
+nonisolated enum AppUpdateTokenValidationState: Equatable, Sendable {
+  case idle
+  case checking
+  case verified(AppUpdateTokenValidationResult)
+  case failed(String)
+}
+
+private nonisolated struct GitHubRateLimitResponsePayload: Decodable, Sendable {
+  struct Resources: Decodable, Sendable {
+    let core: Bucket
+  }
+
+  struct Bucket: Decodable, Sendable {
+    let limit: Int
+    let remaining: Int
+    let reset: TimeInterval
+  }
+
+  let resources: Resources
+}
+
+private nonisolated struct GitHubUserResponsePayload: Decodable, Sendable {
+  let login: String
+}
+
+// MARK: - 可注入网络拉取协议（支持 100% 离线单测）
+
+nonisolated protocol AppUpdateFetching: Sendable {
+  func fetchData(from request: URLRequest) async throws -> (Data, HTTPURLResponse)
+}
+
+nonisolated struct URLSessionUpdateFetcher: AppUpdateFetching {
+  private let session: URLSession
+
+  init(session: URLSession? = nil, timeoutInterval: TimeInterval = 12) {
+    if let session {
+      self.session = session
+    } else {
+      let config = URLSessionConfiguration.ephemeral
+      config.timeoutIntervalForRequest = timeoutInterval
+      config.timeoutIntervalForResource = max(timeoutInterval, 30)
+      config.requestCachePolicy = .reloadIgnoringLocalCacheData
+      self.session = URLSession(configuration: config)
+    }
+  }
+
+  func fetchData(from request: URLRequest) async throws -> (Data, HTTPURLResponse) {
+    let (data, response) = try await session.data(for: request)
+    guard let http = response as? HTTPURLResponse else {
+      throw AppUpdateError.invalidResponse
+    }
+    return (data, http)
+  }
 }
 
 /// 语义化版本号解析与比较（兼容 `v` 前缀、任意段数与 `-prerelease` 标识）。
@@ -70,11 +294,13 @@ nonisolated enum SemanticVersionComparator {
 
   private static func parse(_ raw: String) -> (core: [Int], prerelease: String?) {
     let normalized = normalizedVersion(from: raw)
-    let withoutBuild = normalized.split(separator: "+", maxSplits: 1).first.map(String.init) ?? normalized
+    let withoutBuild =
+      normalized.split(separator: "+", maxSplits: 1).first.map(String.init) ?? normalized
     let parts = withoutBuild.split(separator: "-", maxSplits: 1).map(String.init)
     let corePart = parts.first ?? ""
     let prerelease = parts.count > 1 && !parts[1].isEmpty ? parts[1] : nil
-    let numbers = corePart
+    let numbers =
+      corePart
       .split(separator: ".")
       .map { segment -> Int in
         let digits = segment.prefix { $0.isNumber }
@@ -137,53 +363,799 @@ nonisolated enum SideloadInstallTool: String, CaseIterable, Identifiable, Sendab
   }
 }
 
-/// GitHub Release 更新检测服务（零第三方依赖）。
-nonisolated struct AppUpdateService: Sendable {
-  static let defaultRepositoryOwner = "stevensead"
-  static let defaultRepositoryName = "Sub-Store-iOS"
+/// GitHub Release 更新检测与 API 令牌管理服务（零第三方依赖）。
+@MainActor
+@Observable
+final class AppUpdateService {
+  nonisolated static let defaultRepositoryOwner = "stevensead"
+  nonisolated static let defaultRepositoryName = "Sub-Store-iOS"
 
-  static var defaultLatestReleaseEndpoint: URL {
-    URL(string: "https://api.github.com/repos/\(defaultRepositoryOwner)/\(defaultRepositoryName)/releases/latest")!
+  nonisolated static var defaultLatestReleaseEndpoint: URL {
+    URL(
+      string:
+        "https://api.github.com/repos/\(defaultRepositoryOwner)/\(defaultRepositoryName)/releases/latest"
+    )!
   }
 
-  private let endpoint: URL
-  private let session: URLSession
+  nonisolated static var releasesPageURL: URL {
+    URL(string: "https://github.com/\(defaultRepositoryOwner)/\(defaultRepositoryName)/releases")!
+  }
+
+  nonisolated static let rateLimitAPIURL = URL(string: "https://api.github.com/rate_limit")!
+  nonisolated static let userAPIURL = URL(string: "https://api.github.com/user")!
+  nonisolated static let createTokenPageURL = URL(
+    string: "https://github.com/settings/tokens/new?description=Sub-Store%20iOS%20Updates"
+  )!
+  nonisolated static let githubAPIVersion = "2022-11-28"
+
+  private(set) var lastCheckedAt: Date?
+  private(set) var latestRelease: AppUpdateRelease?
+  private(set) var lastFailureDetail: AppUpdateFailureDetail?
+  private(set) var lastRateLimit: AppUpdateRateLimitInfo?
+  private(set) var tokenValidationState: AppUpdateTokenValidationState = .idle
+  private(set) var hasCustomGitHubToken = false
+  private(set) var customTokenLogin: String?
+  private(set) var gistContextRevision = 0
+
+  var githubTokenSource: AppUpdateGitHubTokenSource {
+    didSet {
+      defaults.set(githubTokenSource.rawValue, forKey: Keys.githubTokenSource)
+      if oldValue != githubTokenSource {
+        tokenValidationState = .idle
+      }
+    }
+  }
+
+  @ObservationIgnored private let endpoint: URL
+  @ObservationIgnored private let defaults: UserDefaults
+  @ObservationIgnored private let secureStore: any SecureStoring
+  @ObservationIgnored private let fetcher: any AppUpdateFetching
+  @ObservationIgnored private var gistContextProvider:
+    (@MainActor () -> AppUpdateGistTokenSnapshot)?
+  @ObservationIgnored private var cachedReleaseETag: String?
 
   init(
     endpoint: URL = AppUpdateService.defaultLatestReleaseEndpoint,
-    session: URLSession = .shared
+    defaults: UserDefaults = .standard,
+    secureStore: (any SecureStoring)? = nil,
+    fetcher: (any AppUpdateFetching)? = nil,
+    session: URLSession? = nil,
+    gistContextProvider: (@MainActor () -> AppUpdateGistTokenSnapshot)? = nil
   ) {
     self.endpoint = endpoint
-    self.session = session
+    self.defaults = defaults
+    self.secureStore = secureStore ?? KeychainStore()
+    self.fetcher = fetcher ?? URLSessionUpdateFetcher(session: session)
+    self.gistContextProvider = gistContextProvider
+
+    self.githubTokenSource =
+      AppUpdateGitHubTokenSource(rawValue: defaults.string(forKey: Keys.githubTokenSource) ?? "")
+      ?? .none
+
+    if let timestamp = defaults.object(forKey: Keys.lastCheckedAt) as? Double {
+      self.lastCheckedAt = Date(timeIntervalSince1970: timestamp)
+    }
+
+    if let data = defaults.data(forKey: Keys.cachedLatestRelease),
+      let cached = try? JSONDecoder().decode(AppUpdateRelease.self, from: data)
+    {
+      self.latestRelease = cached
+      if let etag = defaults.string(forKey: Keys.cachedReleaseETag),
+        !etag.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+      {
+        self.cachedReleaseETag = etag
+      }
+    }
+
+    let storedCustomToken = Self.readStoredCustomToken(from: self.secureStore)
+    self.hasCustomGitHubToken = storedCustomToken != nil
+    if storedCustomToken != nil {
+      let cachedLogin = defaults.string(forKey: Keys.customTokenUsername)?
+        .trimmingCharacters(in: .whitespacesAndNewlines)
+      self.customTokenLogin = cachedLogin?.isEmpty == false ? cachedLogin : nil
+    } else {
+      self.customTokenLogin = nil
+      defaults.removeObject(forKey: Keys.customTokenUsername)
+    }
   }
 
-  /// 请求最新 Release 并在远端版本高于 `currentVersion` 时返回 `AppUpdateRelease`。
-  func checkLatestRelease(currentVersion: String) async throws -> AppUpdateRelease? {
-    var request = URLRequest(url: endpoint)
+  /// 绑定当前应用的后端状态与设置存储，供复用当前后端 GitHub Gist 令牌时动态解析上下文。
+  func bindGistTokenContext(
+    appState: AppState,
+    settingsStore: SettingsStore? = nil
+  ) {
+    let localDefaults = defaults
+    let localSecureStore = secureStore
+    gistContextProvider = { [weak appState, weak settingsStore] in
+      guard let profile = appState?.currentProfile else {
+        return AppUpdateGistTokenSnapshot(
+          profileID: nil,
+          profileName: nil,
+          syncPlatform: nil,
+          token: nil
+        )
+      }
+
+      if let settingsStore,
+        settingsStore.boundProfileID == profile.id,
+        settingsStore.hasLoadedRemoteSettings
+      {
+        let token = settingsStore.draft.gistToken.trimmingCharacters(in: .whitespacesAndNewlines)
+        return AppUpdateGistTokenSnapshot(
+          profileID: profile.id,
+          profileName: profile.name,
+          syncPlatform: settingsStore.draft.syncPlatform,
+          token: token.isEmpty ? nil : token
+        )
+      }
+
+      let cachedPlatform = SettingsStore.cachedSyncPlatform(
+        for: profile.id,
+        defaults: localDefaults
+      )
+      let cachedToken = SettingsStore.cachedGistToken(
+        for: profile.id,
+        secureStore: localSecureStore
+      )
+      return AppUpdateGistTokenSnapshot(
+        profileID: profile.id,
+        profileName: profile.name,
+        syncPlatform: cachedPlatform,
+        token: cachedToken
+      )
+    }
+    notifyGistTokenContextChanged()
+  }
+
+  /// 自定义 Gist 令牌上下文提供者（供测试或特殊环境注入）。
+  func setGistContextProvider(
+    _ provider: (@MainActor () -> AppUpdateGistTokenSnapshot)?
+  ) {
+    gistContextProvider = provider
+    notifyGistTokenContextChanged()
+  }
+
+  /// 通知依赖当前后端 Gist 令牌状态的视图刷新。
+  func notifyGistTokenContextChanged() {
+    gistContextRevision &+= 1
+  }
+
+  /// 当前激活后端的 GitHub Gist 令牌复用可用性。
+  func currentGistTokenAvailability() -> AppUpdateGistTokenAvailability {
+    _ = gistContextRevision
+    guard let snapshot = gistContextProvider?() else {
+      return .noActiveBackend
+    }
+    return Self.resolveGistTokenAvailability(from: snapshot)
+  }
+
+  /// 按当前来源模式解析可用于 `api.github.com` 的有效令牌（经 GitLab 防误发守卫）。
+  func resolveEffectiveGitHubToken() -> String? {
+    let candidate: String? =
+      switch githubTokenSource {
+      case .none:
+        nil
+      case .reuseGistToken:
+        currentGistTokenAvailability().usableToken
+      case .custom:
+        Self.readStoredCustomToken(from: secureStore)
+      }
+    guard let token = candidate?.trimmingCharacters(in: .whitespacesAndNewlines),
+      !token.isEmpty,
+      !Self.isLikelyGitLabToken(token)
+    else {
+      return nil
+    }
+    return token
+  }
+
+  /// 关于页与配置页共用的令牌当前状态摘要。
+  var tokenStatusSummary: String {
+    _ = gistContextRevision
+    switch githubTokenSource {
+    case .none:
+      return L10n.tr("未配置（匿名 60 次/小时）")
+
+    case .reuseGistToken:
+      switch currentGistTokenAvailability() {
+      case .available(_, let profileName):
+        if let profileName, !profileName.isEmpty {
+          return L10n.tr("已复用 GitHub Gist 令牌 · %@", profileName)
+        }
+        return L10n.tr("已复用 GitHub Gist 令牌")
+      case .unsupportedPlatform:
+        return L10n.tr("当前后端使用 GitLab 同步，无法复用为 GitHub 令牌")
+      case .missingToken:
+        return L10n.tr("当前后端尚未配置 Gist 令牌")
+      case .noActiveBackend:
+        return L10n.tr("尚未连接后端，无法复用 Gist 令牌")
+      }
+
+    case .custom:
+      if hasCustomGitHubToken {
+        if let login = customTokenLogin, !login.isEmpty {
+          return L10n.tr("已配置独立令牌 · @%@", login)
+        }
+        return L10n.tr("已配置独立令牌（5,000 次/小时）")
+      }
+      return L10n.tr("未保存独立令牌（将按匿名方式检查）")
+    }
+  }
+
+  /// 请求最新 Release 并在远端版本高于 `currentVersion` 时返回 `.updateAvailable`。
+  /// 支持 ETag `304 Not Modified` 零配额命中、令牌鉴权与限流/401 精准解析。
+  func checkLatestRelease(
+    currentVersion: String,
+    manual: Bool = true
+  ) async -> AppUpdateCheckOutcome {
+    let previousFailure = lastFailureDetail
+    let resolvedToken = resolveEffectiveGitHubToken()
+    let usedToken = resolvedToken != nil
+
+    do {
+      let allowETag = latestRelease != nil && cachedReleaseETag != nil
+      let (data, response) = try await fetchLatestReleaseResponse(
+        currentVersion: currentVersion,
+        token: resolvedToken,
+        etag: allowETag ? cachedReleaseETag : nil
+      )
+      return try await handleLatestReleaseResponse(
+        data: data,
+        response: response,
+        currentVersion: currentVersion,
+        token: resolvedToken,
+        usedToken: usedToken,
+        manual: manual,
+        previousFailure: previousFailure,
+        canRetryWithoutETag: allowETag
+      )
+    } catch is CancellationError {
+      lastFailureDetail = previousFailure
+      return .failed(.network(L10n.tr("已取消检查更新")))
+    } catch {
+      let detail = AppUpdateFailureDetail.network(error.localizedDescription)
+      if manual {
+        lastFailureDetail = detail
+      } else {
+        lastFailureDetail = previousFailure
+      }
+      return .failed(detail)
+    }
+  }
+
+  /// 保存并验证独立 GitHub 个人访问令牌（仅验证通过后密文写入系统钥匙串）。
+  @discardableResult
+  func saveAndVerifyCustomToken(
+    _ rawToken: String,
+    currentVersion: String = AppState.currentAppVersion
+  ) async -> AppUpdateTokenValidationState {
+    let trimmed = rawToken.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard !trimmed.isEmpty else {
+      let failed = AppUpdateTokenValidationState.failed(L10n.tr("请输入 GitHub 个人访问令牌"))
+      tokenValidationState = failed
+      return failed
+    }
+    guard !Self.isLikelyGitLabToken(trimmed) else {
+      let failed = AppUpdateTokenValidationState.failed(
+        L10n.tr("检测到 GitLab 令牌格式，请输入有效的 GitHub 个人访问令牌")
+      )
+      tokenValidationState = failed
+      return failed
+    }
+
+    tokenValidationState = .checking
+    let result = await verifyAndFetchRateLimit(token: trimmed, currentVersion: currentVersion)
+
+    switch result {
+    case .verified(let verified):
+      do {
+        try secureStore.set(Data(trimmed.utf8), for: Keys.customGitHubTokenKeychainKey)
+      } catch {
+        let failed = AppUpdateTokenValidationState.failed(
+          L10n.tr("保存独立令牌至系统钥匙串失败：%@", error.localizedDescription)
+        )
+        tokenValidationState = failed
+        return failed
+      }
+
+      hasCustomGitHubToken = true
+      customTokenLogin = verified.login
+      if let login = verified.login, !login.isEmpty {
+        defaults.set(login, forKey: Keys.customTokenUsername)
+      } else {
+        defaults.removeObject(forKey: Keys.customTokenUsername)
+      }
+      githubTokenSource = .custom
+      lastRateLimit = verified.rateLimit
+      tokenValidationState = .verified(verified)
+      return tokenValidationState
+
+    case .failed, .idle, .checking:
+      tokenValidationState = result
+      return result
+    }
+  }
+
+  /// 移除已保存的独立 GitHub 个人访问令牌。
+  @discardableResult
+  func removeCustomGitHubToken() -> Bool {
+    do {
+      try secureStore.removeValue(for: Keys.customGitHubTokenKeychainKey)
+    } catch {
+      tokenValidationState = .failed(
+        L10n.tr("移除独立令牌失败：%@", error.localizedDescription)
+      )
+      return false
+    }
+    hasCustomGitHubToken = false
+    customTokenLogin = nil
+    defaults.removeObject(forKey: Keys.customTokenUsername)
+    if githubTokenSource == .custom {
+      githubTokenSource = .none
+    }
+    lastRateLimit = nil
+    tokenValidationState = .idle
+    return true
+  }
+
+  /// 按当前生效的令牌来源查询 GitHub API 实时配额（调用 `/rate_limit`，不消耗核心配额）。
+  @discardableResult
+  func fetchCurrentRateLimit(
+    currentVersion: String = AppState.currentAppVersion
+  ) async -> AppUpdateTokenValidationState {
+    let token: String?
+    switch githubTokenSource {
+    case .none:
+      token = nil
+
+    case .reuseGistToken:
+      switch currentGistTokenAvailability() {
+      case .available(let gistToken, _):
+        token = gistToken
+      case .unsupportedPlatform:
+        let failed = AppUpdateTokenValidationState.failed(
+          L10n.tr("当前后端使用 GitLab 同步，无法复用为 GitHub 令牌")
+        )
+        tokenValidationState = failed
+        return failed
+      case .missingToken:
+        let failed = AppUpdateTokenValidationState.failed(
+          L10n.tr("当前后端尚未配置 Gist 令牌，请前往 GitHub／Gist 配置填写或改用独立令牌")
+        )
+        tokenValidationState = failed
+        return failed
+      case .noActiveBackend:
+        let failed = AppUpdateTokenValidationState.failed(
+          L10n.tr("当前尚未连接后端，无法复用 Gist 令牌")
+        )
+        tokenValidationState = failed
+        return failed
+      }
+
+    case .custom:
+      guard let stored = Self.readStoredCustomToken(from: secureStore) else {
+        let failed = AppUpdateTokenValidationState.failed(
+          L10n.tr("尚未保存独立 GitHub 令牌，请先输入并点击保存验证")
+        )
+        tokenValidationState = failed
+        return failed
+      }
+      token = stored
+    }
+
+    tokenValidationState = .checking
+    let result = await verifyAndFetchRateLimit(token: token, currentVersion: currentVersion)
+    if case .verified(let verified) = result {
+      lastRateLimit = verified.rateLimit
+      if githubTokenSource == .custom, let login = verified.login, !login.isEmpty {
+        customTokenLogin = login
+        defaults.set(login, forKey: Keys.customTokenUsername)
+      }
+    }
+    tokenValidationState = result
+    return result
+  }
+
+  private func fetchLatestReleaseResponse(
+    currentVersion: String,
+    token: String?,
+    etag: String?
+  ) async throws -> (Data, HTTPURLResponse) {
+    let request = Self.makeGitHubAPIRequest(
+      url: endpoint,
+      token: token,
+      etag: etag,
+      userAgent: "SubStoreNative/\(currentVersion)"
+    )
+    return try await fetcher.fetchData(from: request)
+  }
+
+  private func handleLatestReleaseResponse(
+    data: Data,
+    response: HTTPURLResponse,
+    currentVersion: String,
+    token: String?,
+    usedToken: Bool,
+    manual: Bool,
+    previousFailure: AppUpdateFailureDetail?,
+    canRetryWithoutETag: Bool
+  ) async throws -> AppUpdateCheckOutcome {
+    let now = Date()
+    let parsedRateLimit = Self.parseRateLimitHeaders(
+      from: response,
+      usedToken: usedToken,
+      authenticatedLogin: usedToken && githubTokenSource == .custom ? customTokenLogin : nil,
+      now: now
+    )
+    if let parsedRateLimit {
+      lastRateLimit = parsedRateLimit
+    }
+
+    switch response.statusCode {
+    case 200:
+      recordLastCheckedAt(now)
+      lastFailureDetail = nil
+      guard let release = try Self.parseRelease(from: data) else {
+        latestRelease = nil
+        defaults.removeObject(forKey: Keys.cachedLatestRelease)
+        updateCachedETag(nil)
+        return .upToDate(nil)
+      }
+      latestRelease = release
+      if let encoded = try? JSONEncoder().encode(release) {
+        defaults.set(encoded, forKey: Keys.cachedLatestRelease)
+      }
+      updateCachedETag(response.value(forHTTPHeaderField: "ETag"))
+      if SemanticVersionComparator.isNewer(release.version, than: currentVersion) {
+        return .updateAvailable(release)
+      }
+      return .upToDate(release)
+
+    case 304:
+      if let cached = latestRelease {
+        recordLastCheckedAt(now)
+        lastFailureDetail = nil
+        if SemanticVersionComparator.isNewer(cached.version, than: currentVersion) {
+          return .updateAvailable(cached)
+        }
+        return .upToDate(cached)
+      }
+      // 异常状态：无本地缓存却收到 304，清除 ETag 后降级不带 If-None-Match 重试一次
+      updateCachedETag(nil)
+      if canRetryWithoutETag {
+        let (retryData, retryResponse) = try await fetchLatestReleaseResponse(
+          currentVersion: currentVersion,
+          token: token,
+          etag: nil
+        )
+        return try await handleLatestReleaseResponse(
+          data: retryData,
+          response: retryResponse,
+          currentVersion: currentVersion,
+          token: token,
+          usedToken: usedToken,
+          manual: manual,
+          previousFailure: previousFailure,
+          canRetryWithoutETag: false
+        )
+      }
+      let detail = AppUpdateFailureDetail.httpStatus(304)
+      lastFailureDetail = manual ? detail : previousFailure
+      return .failed(detail)
+
+    case 404:
+      recordLastCheckedAt(now)
+      updateCachedETag(nil)
+      lastFailureDetail = nil
+      return .upToDate(nil)
+
+    case 401:
+      let detail = AppUpdateFailureDetail.invalidToken
+      lastFailureDetail = manual ? detail : previousFailure
+      return .failed(detail)
+
+    case 403, 429:
+      let detail: AppUpdateFailureDetail
+      if Self.isRateLimitResponse(statusCode: response.statusCode, response: response, data: data) {
+        detail = .rateLimited(resetAt: parsedRateLimit?.resetAt, usedToken: usedToken)
+      } else {
+        detail = .httpStatus(response.statusCode)
+      }
+      lastFailureDetail = manual ? detail : previousFailure
+      return .failed(detail)
+
+    default:
+      let detail = AppUpdateFailureDetail.httpStatus(response.statusCode)
+      lastFailureDetail = manual ? detail : previousFailure
+      return .failed(detail)
+    }
+  }
+
+  private func verifyAndFetchRateLimit(
+    token: String?,
+    currentVersion: String
+  ) async -> AppUpdateTokenValidationState {
+    let sanitizedToken = token?.trimmingCharacters(in: .whitespacesAndNewlines)
+    if let sanitizedToken, Self.isLikelyGitLabToken(sanitizedToken) {
+      return .failed(L10n.tr("检测到 GitLab 令牌格式，请输入有效的 GitHub 个人访问令牌"))
+    }
+    let usedToken = sanitizedToken?.isEmpty == false
+
+    let rateRequest = Self.makeGitHubAPIRequest(
+      url: Self.rateLimitAPIURL,
+      token: sanitizedToken,
+      etag: nil,
+      userAgent: "SubStoreNative/\(currentVersion)"
+    )
+
+    do {
+      let (data, response) = try await fetcher.fetchData(from: rateRequest)
+      let now = Date()
+
+      switch response.statusCode {
+      case 200:
+        let coreBucket = try? JSONDecoder().decode(GitHubRateLimitResponsePayload.self, from: data)
+          .resources.core
+        let headerRateLimit = Self.parseRateLimitHeaders(
+          from: response,
+          usedToken: usedToken,
+          authenticatedLogin: nil,
+          now: now
+        )
+        let limit = coreBucket?.limit ?? headerRateLimit?.limit ?? (usedToken ? 5_000 : 60)
+        let remaining = coreBucket?.remaining ?? headerRateLimit?.remaining ?? 0
+        let resetAt =
+          coreBucket.map { Date(timeIntervalSince1970: $0.reset) } ?? headerRateLimit?.resetAt
+
+        var login: String?
+        if usedToken, let sanitizedToken {
+          login = await fetchAuthenticatedUserLogin(
+            token: sanitizedToken,
+            currentVersion: currentVersion
+          )
+        }
+
+        let rateLimitInfo = AppUpdateRateLimitInfo(
+          limit: limit,
+          remaining: remaining,
+          resetAt: resetAt,
+          usedToken: usedToken,
+          authenticatedLogin: login,
+          updatedAt: now
+        )
+        return .verified(
+          AppUpdateTokenValidationResult(
+            rateLimit: rateLimitInfo,
+            login: login,
+            usedToken: usedToken
+          )
+        )
+
+      case 401:
+        return .failed(L10n.tr("GitHub 令牌无效或已过期，请检查后重试"))
+
+      case 403, 429:
+        let headerRate = Self.parseRateLimitHeaders(
+          from: response,
+          usedToken: usedToken,
+          now: now
+        )
+        if Self.isRateLimitResponse(statusCode: response.statusCode, response: response, data: data)
+        {
+          let detail = AppUpdateFailureDetail.rateLimited(
+            resetAt: headerRate?.resetAt,
+            usedToken: usedToken
+          )
+          return .failed(detail.shortSummary())
+        }
+        return .failed(L10n.tr("验证失败（HTTP %lld）", Int64(response.statusCode)))
+
+      default:
+        return .failed(L10n.tr("验证失败（HTTP %lld）", Int64(response.statusCode)))
+      }
+    } catch is CancellationError {
+      return .idle
+    } catch {
+      return .failed(L10n.tr("无法连接 GitHub：%@", error.localizedDescription))
+    }
+  }
+
+  /// 尝试读取令牌所属 GitHub 登录名；若 Fine-grained PAT 无 user 权限（如 403/404）优雅降级为 nil，不视为失败。
+  private func fetchAuthenticatedUserLogin(
+    token: String,
+    currentVersion: String
+  ) async -> String? {
+    guard !Self.isLikelyGitLabToken(token) else { return nil }
+    let userRequest = Self.makeGitHubAPIRequest(
+      url: Self.userAPIURL,
+      token: token,
+      etag: nil,
+      userAgent: "SubStoreNative/\(currentVersion)"
+    )
+    do {
+      let (data, response) = try await fetcher.fetchData(from: userRequest)
+      guard response.statusCode == 200 else { return nil }
+      let payload = try JSONDecoder().decode(GitHubUserResponsePayload.self, from: data)
+      let trimmed = payload.login.trimmingCharacters(in: .whitespacesAndNewlines)
+      return trimmed.isEmpty ? nil : trimmed
+    } catch {
+      return nil
+    }
+  }
+
+  private func recordLastCheckedAt(_ date: Date) {
+    lastCheckedAt = date
+    defaults.set(date.timeIntervalSince1970, forKey: Keys.lastCheckedAt)
+  }
+
+  private func updateCachedETag(_ etag: String?) {
+    let trimmed = etag?.trimmingCharacters(in: .whitespacesAndNewlines)
+    if let trimmed, !trimmed.isEmpty {
+      cachedReleaseETag = trimmed
+      defaults.set(trimmed, forKey: Keys.cachedReleaseETag)
+    } else {
+      cachedReleaseETag = nil
+      defaults.removeObject(forKey: Keys.cachedReleaseETag)
+    }
+  }
+
+  // MARK: - 纯函数解析与安全守卫（全覆盖单元测试）
+
+  /// 检测令牌是否明显属于 GitLab（严禁发送至 `api.github.com`）。
+  nonisolated static func isLikelyGitLabToken(_ token: String) -> Bool {
+    let lower = token.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    guard !lower.isEmpty else { return false }
+    let gitLabPrefixes = ["glpat-", "gldt-", "glrt-", "glcbt-", "glsoat-", "glim-"]
+    return gitLabPrefixes.contains { lower.hasPrefix($0) }
+  }
+
+  /// 解析当前后端 Gist 令牌是否可安全复用于 GitHub API。
+  nonisolated static func resolveGistTokenAvailability(
+    from snapshot: AppUpdateGistTokenSnapshot
+  ) -> AppUpdateGistTokenAvailability {
+    guard snapshot.profileID != nil else {
+      return .noActiveBackend
+    }
+
+    let normalizedPlatform =
+      snapshot.syncPlatform?
+      .trimmingCharacters(in: .whitespacesAndNewlines)
+      .lowercased() ?? ""
+
+    if normalizedPlatform == "gitlab" {
+      return .unsupportedPlatform(platform: "gitlab", profileName: snapshot.profileName)
+    }
+
+    if !normalizedPlatform.isEmpty && normalizedPlatform != "github" {
+      return .unsupportedPlatform(
+        platform: normalizedPlatform,
+        profileName: snapshot.profileName
+      )
+    }
+
+    guard let rawToken = snapshot.token?.trimmingCharacters(in: .whitespacesAndNewlines),
+      !rawToken.isEmpty
+    else {
+      return .missingToken(profileName: snapshot.profileName)
+    }
+
+    if isLikelyGitLabToken(rawToken) {
+      return .unsupportedPlatform(platform: "gitlab", profileName: snapshot.profileName)
+    }
+
+    return .available(token: rawToken, profileName: snapshot.profileName)
+  }
+
+  /// 构造标准 GitHub REST API 请求（按需附加 Bearer 鉴权与 `If-None-Match` ETag）。
+  nonisolated static func makeGitHubAPIRequest(
+    url: URL,
+    token: String?,
+    etag: String?,
+    userAgent: String
+  ) -> URLRequest {
+    var request = URLRequest(url: url)
     request.timeoutInterval = 12
     request.cachePolicy = .reloadIgnoringLocalCacheData
     request.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-    request.setValue("SubStoreNative/\(currentVersion)", forHTTPHeaderField: "User-Agent")
-
-    let (data, response) = try await session.data(for: request)
-    guard let httpResponse = response as? HTTPURLResponse else {
-      throw AppUpdateError.invalidResponse
+    request.setValue(githubAPIVersion, forHTTPHeaderField: "X-GitHub-Api-Version")
+    request.setValue(userAgent, forHTTPHeaderField: "User-Agent")
+    if let token = token?.trimmingCharacters(in: .whitespacesAndNewlines),
+      !token.isEmpty,
+      !isLikelyGitLabToken(token)
+    {
+      request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
     }
-    guard (200...299).contains(httpResponse.statusCode) else {
-      throw AppUpdateError.httpStatus(httpResponse.statusCode)
+    if let etag = etag?.trimmingCharacters(in: .whitespacesAndNewlines), !etag.isEmpty {
+      request.setValue(etag, forHTTPHeaderField: "If-None-Match")
     }
+    return request
+  }
 
-    guard let release = try Self.parseRelease(from: data) else {
+  /// 从 HTTP 响应头解析 GitHub Rate Limit 信息。
+  nonisolated static func parseRateLimitHeaders(
+    from response: HTTPURLResponse,
+    usedToken: Bool,
+    authenticatedLogin: String? = nil,
+    now: Date = .now
+  ) -> AppUpdateRateLimitInfo? {
+    let limit = response.value(forHTTPHeaderField: "X-RateLimit-Limit").flatMap(Int.init)
+    let remaining = response.value(forHTTPHeaderField: "X-RateLimit-Remaining").flatMap(Int.init)
+    let resetTimestamp = response.value(forHTTPHeaderField: "X-RateLimit-Reset")
+      .flatMap(TimeInterval.init)
+
+    guard limit != nil || remaining != nil || resetTimestamp != nil else {
       return nil
     }
-    guard SemanticVersionComparator.isNewer(release.version, than: currentVersion) else {
+
+    return AppUpdateRateLimitInfo(
+      limit: limit ?? (usedToken ? 5_000 : 60),
+      remaining: remaining ?? 0,
+      resetAt: resetTimestamp.map { Date(timeIntervalSince1970: $0) },
+      usedToken: usedToken,
+      authenticatedLogin: authenticatedLogin,
+      updatedAt: now
+    )
+  }
+
+  /// 精准区分真正的 GitHub API 限流（429、或 403 且 Remaining == 0 / Retry-After / 响应体含 rate limit）与普通 403。
+  nonisolated static func isRateLimitResponse(
+    statusCode: Int,
+    response: HTTPURLResponse,
+    data: Data
+  ) -> Bool {
+    if statusCode == 429 {
+      return true
+    }
+    guard statusCode == 403 else {
+      return false
+    }
+    if let remaining = response.value(forHTTPHeaderField: "X-RateLimit-Remaining")
+      .flatMap(Int.init),
+      remaining == 0
+    {
+      return true
+    }
+    if let retryAfter = response.value(forHTTPHeaderField: "Retry-After"),
+      !retryAfter.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    {
+      return true
+    }
+    if let body = String(data: data, encoding: .utf8)?.lowercased(),
+      body.contains("rate limit")
+    {
+      return true
+    }
+    return false
+  }
+
+  /// 按当前应用语言环境将配额重置时间格式化为 `HH:mm`。
+  nonisolated static func formattedResetTime(
+    _ date: Date,
+    locale: Locale = AppLocalization.currentLocale,
+    timeZone: TimeZone = .current
+  ) -> String {
+    let formatter = DateFormatter()
+    formatter.locale = locale
+    formatter.timeZone = timeZone
+    formatter.dateFormat = "HH:mm"
+    return formatter.string(from: date)
+  }
+
+  private nonisolated static func readStoredCustomToken(
+    from secureStore: any SecureStoring
+  ) -> String? {
+    guard let data = try? secureStore.data(for: Keys.customGitHubTokenKeychainKey),
+      let token = String(data: data, encoding: .utf8)?
+        .trimmingCharacters(in: .whitespacesAndNewlines),
+      !token.isEmpty
+    else {
       return nil
     }
-    return release
+    return token
   }
 
   /// 解析 GitHub `/releases/latest` JSON 响应，忽略草稿与预发布版本，自动挑选 `.ipa` 资产。
-  static func parseRelease(from data: Data) throws -> AppUpdateRelease? {
+  nonisolated static func parseRelease(from data: Data) throws -> AppUpdateRelease? {
     let decoder = JSONDecoder()
     decoder.dateDecodingStrategy = .iso8601
     let payload = try decoder.decode(GitHubReleasePayload.self, from: data)
@@ -249,6 +1221,15 @@ nonisolated struct AppUpdateService: Sendable {
       case publishedAt = "published_at"
       case assets
     }
+  }
+
+  private nonisolated enum Keys {
+    static let githubTokenSource = "app.update.github-token-source"
+    static let cachedReleaseETag = "app.update.cached-release-etag"
+    static let cachedLatestRelease = "app.update.cached-latest-release"
+    static let customTokenUsername = "app.update.custom-token-username"
+    static let lastCheckedAt = "app.update.last-checked-at"
+    static let customGitHubTokenKeychainKey = "app.update.custom-github-token"
   }
 }
 
