@@ -6,7 +6,7 @@
 
 原生 SwiftUI + UIKit 打造的 Sub-Store 社区 iOS 客户端，零第三方依赖，极简轻快，精致顺手。
 
-[![Release v1.0.12](https://img.shields.io/badge/Release-v1.0.12-007AFF?style=flat-square)](https://github.com/stevensead/Sub-Store-iOS/releases/tag/v1.0.12)
+[![Release v1.0.13](https://img.shields.io/badge/Release-v1.0.13-007AFF?style=flat-square)](https://github.com/stevensead/Sub-Store-iOS/releases/tag/v1.0.13)
 [![Platform iOS 18.0+](https://img.shields.io/badge/iOS-18.0%2B-18181B?style=flat-square)](#download)
 [![Swift 6.0](https://img.shields.io/badge/Swift-6.0%20Strict-F05138?style=flat-square)](#build)
 [![Zero Dependencies](https://img.shields.io/badge/Dependencies-0%20Third--Party-2EA44F?style=flat-square)](#build)
@@ -61,16 +61,16 @@
 
 ### 下载无签名 IPA（推荐）
 
-前往 [GitHub Releases](https://github.com/stevensead/Sub-Store-iOS/releases/tag/v1.0.12) 下载最新无签名安装包与校验和文件：
+前往 [GitHub Releases](https://github.com/stevensead/Sub-Store-iOS/releases/tag/v1.0.13) 下载最新无签名安装包与校验和文件：
 
 | 版本 | 产物文件 | 说明 |
 | :---: | --- | --- |
-| **v1.0.12** | [`SubStoreNative-v1.0.12-unsigned.ipa`](https://github.com/stevensead/Sub-Store-iOS/releases/download/v1.0.12/SubStoreNative-v1.0.12-unsigned.ipa) | 无签名 iOS 安装包（支持 iOS 18.0+，iOS 26+ 原生 Liquid Glass） |
-| **v1.0.12** | [`checksums.txt`](https://github.com/stevensead/Sub-Store-iOS/releases/download/v1.0.12/checksums.txt) | SHA-256 完整性校验清单 |
+| **v1.0.13** | [`SubStoreNative-v1.0.13-unsigned.ipa`](https://github.com/stevensead/Sub-Store-iOS/releases/download/v1.0.13/SubStoreNative-v1.0.13-unsigned.ipa) | 无签名 iOS 安装包（支持 iOS 18.0+，iOS 26+ 原生 Liquid Glass） |
+| **v1.0.13** | [`checksums.txt`](https://github.com/stevensead/Sub-Store-iOS/releases/download/v1.0.13/checksums.txt) | SHA-256 完整性校验清单 |
 
 ### 自签与侧载安装说明
 
-1. 下载 `SubStoreNative-v1.0.12-unsigned.ipa` 与 `checksums.txt`，通过 `shasum -a 256` 校验文件完整性。
+1. 下载 `SubStoreNative-v1.0.13-unsigned.ipa` 与 `checksums.txt`，通过 `shasum -a 256` 校验文件完整性。
 2. 使用任意 iOS 自签或侧载工具将 `.ipa` 签名并安装至 **iOS 18.0+** 真机设备：
    - [AltStore](https://altstore.io/) / [SideStore](https://sidestore.io/)
    - [Sideloadly](https://sideloadly.io/)
