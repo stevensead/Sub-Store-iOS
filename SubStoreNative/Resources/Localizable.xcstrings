@@ -987,6 +987,23 @@
         }
       }
     },
+    "ETag 零配额更新检查": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zero-Quota ETag Update Checks"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ETag 零配额更新检查"
+          }
+        }
+      }
+    },
     "Egern YAML 配置": {
       "extractionState": "manual",
       "localizations": {
@@ -1306,6 +1323,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "GitHub 接口请求频率受限，请稍后再试"
+          }
+        }
+      }
+    },
+    "GitHub 更新令牌": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub Update Token"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "GitHub 更新令牌"
           }
         }
       }
@@ -1884,6 +1918,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sub-Store"
+          }
+        }
+      }
+    },
+    "Sub-Store %@ 的新功能": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's New in Sub-Store %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sub-Store %@ 的新功能"
           }
         }
       }
@@ -2802,6 +2853,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "下载 IPA 后在系统弹出面板中选择 LCSign、轻松签、Feather 或巨魔等签名工具即可覆盖升级，本地配置不会丢失。"
+          }
+        }
+      }
+    },
+    "下载 IPA 安装": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download IPA to Install"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载 IPA 安装"
           }
         }
       }
@@ -4013,6 +4081,23 @@
         }
       }
     },
+    "优化": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Improvements"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "优化"
+          }
+        }
+      }
+    },
     "作为配置（config）": {
       "extractionState": "manual",
       "localizations": {
@@ -4676,6 +4761,23 @@
         }
       }
     },
+    "修复": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fixes"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修复"
+          }
+        }
+      }
+    },
     "修改下载响应状态、响应头或正文": {
       "extractionState": "manual",
       "localizations": {
@@ -5050,6 +5152,23 @@
         }
       }
     },
+    "全量中英双语即时切换": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Instant Chinese & English Switching"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全量中英双语即时切换"
+          }
+        }
+      }
+    },
     "公开分享链接": {
       "extractionState": "manual",
       "localizations": {
@@ -5267,6 +5386,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "关闭"
+          }
+        }
+      }
+    },
+    "其他安装方式": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "More Install Options"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他安装方式"
           }
         }
       }
@@ -6529,6 +6665,23 @@
         }
       }
     },
+    "前往 GitHub 更新": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update on GitHub"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "前往 GitHub 更新"
+          }
+        }
+      }
+    },
     "前往 GitHub／Gist 配置": {
       "extractionState": "manual",
       "localizations": {
@@ -6814,6 +6967,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "加入全部同步"
+          }
+        }
+      }
+    },
+    "加固分组表单容器的复合行标识，避免跨版本视图复用引发的显示异常。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hardened composite row identities in grouped settings forms to prevent display glitches during view reuse."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "加固分组表单容器的复合行标识，避免跨版本视图复用引发的显示异常。"
           }
         }
       }
@@ -7617,6 +7787,23 @@
         }
       }
     },
+    "发现新版本": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Update Available"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现新版本"
+          }
+        }
+      }
+    },
     "发现新版本 v%@": {
       "extractionState": "manual",
       "localizations": {
@@ -7630,6 +7817,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "发现新版本 v%@"
+          }
+        }
+      }
+    },
+    "发现新版本与升级后首次打开时，以更清晰的分级说明展示改动内容，并支持在弹窗内直接下载 IPA 安装或前往 GitHub 更新。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Presents release highlights in structured sections when a new version is available or on first launch after updating, with direct in-sheet IPA download or GitHub update actions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发现新版本与升级后首次打开时，以更清晰的分级说明展示改动内容，并支持在弹窗内直接下载 IPA 安装或前往 GitHub 更新。"
           }
         }
       }
@@ -13363,6 +13567,23 @@
         }
       }
     },
+    "平台与表单细节加固": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Platform & Form Hardening"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "平台与表单细节加固"
+          }
+        }
+      }
+    },
     "年": {
       "extractionState": "manual",
       "localizations": {
@@ -14974,6 +15195,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "打开实时日志"
+          }
+        }
+      }
+    },
+    "打开已下载的 IPA 安装": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open Downloaded IPA to Install"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开已下载的 IPA 安装"
           }
         }
       }
@@ -16644,6 +16882,40 @@
         }
       }
     },
+    "支持在「关于 → GitHub 令牌」配置独立个人访问令牌或一键复用当前后端的 GitHub Gist 令牌，将更新检查配额从每小时 60 次提升至 5,000 次，并可随时查看剩余配额与重置时间。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Configure a dedicated personal access token or reuse your active backend's GitHub Gist token in About → GitHub Token to raise the update check quota from 60 to 5,000 requests per hour, with live quota and reset time tracking."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持在「关于 → GitHub 令牌」配置独立个人访问令牌或一键复用当前后端的 GitHub Gist 令牌，将更新检查配额从每小时 60 次提升至 5,000 次，并可随时查看剩余配额与重置时间。"
+          }
+        }
+      }
+    },
+    "支持在应用内实时切换简体中文与 English，无需重启即可同步刷新全部页面与弹窗文案。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Switch between Simplified Chinese and English instantly inside the app without restarting, updating every screen and sheet in real time."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持在应用内实时切换简体中文与 English，无需重启即可同步刷新全部页面与弹窗文案。"
+          }
+        }
+      }
+    },
     "支持拖动排序与左滑删除；输入已禁用系统智能引号，红色提示仅供参考不阻塞保存 JS 正则。": {
       "extractionState": "manual",
       "localizations": {
@@ -17052,6 +17324,23 @@
         }
       }
     },
+    "新增": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增"
+          }
+        }
+      }
+    },
     "新建 Artifact": {
       "extractionState": "manual",
       "localizations": {
@@ -17235,6 +17524,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "新条目插入位置"
+          }
+        }
+      }
+    },
+    "新版更新与新功能弹窗": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redesigned Update & What's New Sheets"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新版更新与新功能弹窗"
           }
         }
       }
@@ -19568,6 +19874,23 @@
         }
       }
     },
+    "本版本新功能": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What's New in This Version"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "本版本新功能"
+          }
+        }
+      }
+    },
     "来源、失效方式或 Token 无效，或 Token 已被使用": {
       "extractionState": "manual",
       "localizations": {
@@ -19904,6 +20227,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "查看快照详情"
+          }
+        }
+      }
+    },
+    "查看更新详情": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "View Update Details"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看更新详情"
           }
         }
       }
@@ -20312,6 +20652,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "检查更新失败，请稍后重试或前往 GitHub Releases 查看。"
+          }
+        }
+      }
+    },
+    "检查更新自动携带条件请求头，无新版本时命中 304 缓存不消耗 GitHub API 配额，并在触发限流或令牌失效时清晰提示重置时间与配置入口。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically sends conditional ETag headers so unchanged 304 responses consume zero GitHub API quota, with clear reset time and token setup guidance on rate limits or invalid tokens."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检查更新自动携带条件请求头，无新版本时命中 304 缓存不消耗 GitHub API 配额，并在触发限流或令牌失效时清晰提示重置时间与配置入口。"
           }
         }
       }
@@ -21672,6 +22029,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "此摘要不包含后端地址、Token、私钥、资源内容或设备标识。"
+          }
+        }
+      }
+    },
+    "此版本包含体验优化与问题修复，可前往 GitHub 查看完整发布说明。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This release includes improvements and bug fixes. Visit GitHub for the full release notes."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此版本包含体验优化与问题修复，可前往 GitHub 查看完整发布说明。"
           }
         }
       }
@@ -23529,6 +23903,23 @@
         }
       }
     },
+    "知道了": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Got It"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "知道了"
+          }
+        }
+      }
+    },
     "石墨灰": {
       "extractionState": "manual",
       "localizations": {
@@ -23937,6 +24328,23 @@
         }
       }
     },
+    "移除未维护的俄语选项，全仓统一中英双语术语与 Sub-Store 品牌文案，阅读更一致。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Removed the unmaintained Russian option and unified bilingual terminology and Sub-Store branding across the entire app for a cleaner experience."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除未维护的俄语选项，全仓统一中英双语术语与 Sub-Store 品牌文案，阅读更一致。"
+          }
+        }
+      }
+    },
     "移除独立令牌失败：%@": {
       "extractionState": "manual",
       "localizations": {
@@ -23950,6 +24358,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "移除独立令牌失败：%@"
+          }
+        }
+      }
+    },
+    "稍后": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "稍后"
           }
         }
       }
@@ -24426,6 +24851,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "粘贴自定义图标集 JSON URL"
+          }
+        }
+      }
+    },
+    "精简语言与品牌体验": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Streamlined Language & Branding"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "精简语言与品牌体验"
           }
         }
       }
@@ -25535,6 +25977,23 @@
         }
       }
     },
+    "自动拦截 GitLab 令牌避免误发至 GitHub，并加固设置表单行标识防止跨版本视图复用异常。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically blocks GitLab tokens from being sent to GitHub and hardens settings form row identities to prevent cross-version view reuse issues."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动拦截 GitLab 令牌避免误发至 GitHub，并加固设置表单行标识防止跨版本视图复用异常。"
+          }
+        }
+      }
+    },
     "自动按请求 UA 匹配目标格式": {
       "extractionState": "manual",
       "localizations": {
@@ -26585,6 +27044,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "设置为 0 将禁用后端持久日志。"
+          }
+        }
+      }
+    },
+    "设置表单标识加固": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings Form Identity Hardening"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "设置表单标识加固"
           }
         }
       }

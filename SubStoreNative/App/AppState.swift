@@ -25,6 +25,9 @@ final class AppState {
   private(set) var isCheckingUpdate = false
   private(set) var lastCheckedUpdateAt: Date?
   private(set) var lastUpdateFailure: AppUpdateFailureDetail?
+  private(set) var pendingWhatsNewRelease: AppWhatsNewRelease?
+  var showsWhatsNewSheet = false
+  var showsUpdateAvailableSheet = false
   var showsUpdateFailureSheet = false
   var showsGitHubTokenSettingsSheet = false
   let backendMenu = BackendScopeMenuState()
@@ -48,6 +51,7 @@ final class AppState {
   private let profileStore: BackendProfileStore
   private let environmentService: EnvironmentService
   let updateService: AppUpdateService
+  let whatsNewStore: AppWhatsNewStore
   @ObservationIgnored
   let apiClient: any APIClient
   @ObservationIgnored
@@ -56,6 +60,12 @@ final class AppState {
   private var silentUpdateTask: Task<Void, Never>?
   @ObservationIgnored
   private weak var attachedNotifications: AppNotificationCenter?
+  @ObservationIgnored
+  private var hasEvaluatedWhatsNewOnLaunch = false
+  @ObservationIgnored
+  private var hasShownWhatsNewInSession = false
+  @ObservationIgnored
+  private var hasAutoPresentedUpdateVersionInSession: String?
 
   func attachNotifications(_ center: AppNotificationCenter) {
     attachedNotifications = center
@@ -70,13 +80,15 @@ final class AppState {
     profileStore: BackendProfileStore? = nil,
     environmentService: EnvironmentService? = nil,
     apiClient: (any APIClient)? = nil,
-    updateService: AppUpdateService? = nil
+    updateService: AppUpdateService? = nil,
+    whatsNewStore: AppWhatsNewStore? = nil
   ) {
     let client = apiClient ?? URLSessionAPIClient()
     self.apiClient = client
     self.profileStore = profileStore ?? BackendProfileStore()
     self.environmentService = environmentService ?? EnvironmentService(client: client)
     self.updateService = updateService ?? AppUpdateService()
+    self.whatsNewStore = whatsNewStore ?? AppWhatsNewStore()
     self.profiles = self.profileStore.profiles()
     self.currentProfile = self.profileStore.currentProfile()
     self.lastCheckedUpdateAt = self.updateService.lastCheckedAt
@@ -133,11 +145,85 @@ final class AppState {
     }
   }
 
+  /// 冷启动时快照评估是否需要展示本版本 What's New（必须在全新用户首次连接后端前执行，避免误判全新安装）。
+  func prepareWhatsNewOnLaunch(currentVersion: String? = nil) {
+    guard !hasEvaluatedWhatsNewOnLaunch else { return }
+    hasEvaluatedWhatsNewOnLaunch = true
+    let resolvedVersion = currentVersion ?? Self.currentAppVersion
+    pendingWhatsNewRelease = whatsNewStore.evaluateLaunch(
+      currentVersion: resolvedVersion,
+      hasExistingProfiles: !profiles.isEmpty
+    )
+  }
+
+  /// 进入主界面后优先尝试弹出待展示的 What's New 弹窗。
+  @discardableResult
+  func presentPendingWhatsNewIfNeeded() -> Bool {
+    guard pendingWhatsNewRelease != nil, !showsWhatsNewSheet else { return false }
+    showsWhatsNewSheet = true
+    hasShownWhatsNewInSession = true
+    return true
+  }
+
+  /// 用户点击「知道了」或关闭 What's New 弹窗后落盘已读版本号，避免同版本重复弹出。
+  func markWhatsNewSeen(currentVersion: String? = nil) {
+    let seenVersion = pendingWhatsNewRelease?.version ?? currentVersion ?? Self.currentAppVersion
+    whatsNewStore.markSeen(version: seenVersion)
+    pendingWhatsNewRelease = nil
+    showsWhatsNewSheet = false
+  }
+
+  /// 手动展示「发现新版本」详情弹窗（不受「稍后」暂缓记录限制）。
+  func presentUpdateAvailableSheet() {
+    guard availableUpdate != nil else { return }
+    showsUpdateAvailableSheet = true
+  }
+
+  /// 点击「发现新版本」弹窗中的「稍后」：记录该版本已暂缓并关闭弹窗。
+  func deferAvailableUpdate() {
+    if let release = availableUpdate {
+      updateService.deferUpdate(version: release.version)
+    }
+    showsUpdateAvailableSheet = false
+  }
+
+  /// 判断静默更新检查发现的新版本在本次启动中是否应自动弹窗提醒。
+  func shouldAutoPresentUpdateSheet(for release: AppUpdateRelease) -> Bool {
+    if hasShownWhatsNewInSession || pendingWhatsNewRelease != nil {
+      return false
+    }
+    if updateService.isVersionDeferred(release.version) {
+      return false
+    }
+    let normalized = SemanticVersionComparator.normalizedVersion(from: release.version)
+    if hasAutoPresentedUpdateVersionInSession == normalized {
+      return false
+    }
+    return true
+  }
+
+  /// 进入主界面后按条件自动弹出一次「发现新版本」弹窗（不与 What's New 冲突、不重复打扰已暂缓版本）。
+  @discardableResult
+  func presentStartupUpdateSheetIfNeeded() -> Bool {
+    guard let release = availableUpdate,
+      !showsUpdateAvailableSheet,
+      shouldAutoPresentUpdateSheet(for: release)
+    else {
+      return false
+    }
+    hasAutoPresentedUpdateVersionInSession = SemanticVersionComparator.normalizedVersion(
+      from: release.version
+    )
+    showsUpdateAvailableSheet = true
+    return true
+  }
+
   /// 用户在「关于」页面或失败弹窗主动检查更新。
   @discardableResult
   func checkForUpdatesManually(
     currentVersion: String? = nil,
-    presentFailureSheetIfActionable: Bool = true
+    presentFailureSheetIfActionable: Bool = true,
+    presentUpdateSheetIfAvailable: Bool = true
   ) async -> AppUpdateCheckResult {
     let resolvedVersion = currentVersion ?? Self.currentAppVersion
     isCheckingUpdate = true
@@ -152,12 +238,16 @@ final class AppState {
       availableUpdate = release
       lastUpdateFailure = nil
       showsUpdateFailureSheet = false
+      if presentUpdateSheetIfAvailable {
+        showsUpdateAvailableSheet = true
+      }
       return .updateAvailable(release)
     case .upToDate:
       lastCheckedUpdateAt = updateService.lastCheckedAt ?? .now
       availableUpdate = nil
       lastUpdateFailure = nil
       showsUpdateFailureSheet = false
+      showsUpdateAvailableSheet = false
       return .upToDate(currentVersion: resolvedVersion)
     case .failed(let detail):
       lastUpdateFailure = detail

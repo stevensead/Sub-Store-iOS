@@ -43,6 +43,24 @@ TECH_STRING_ALLOWLIST: dict[str, set[str]] = {
     "Features/Subscriptions/Models/OperatorArgumentsContracts.swift": {
         "零 一 二 三 四 五 六 七 八 九",
     },
+    "Domain/Services/ReleaseNotesSectionParser.swift": {
+        "新功能",
+        "新增",
+        "新增功能",
+        "更新亮点",
+        "亮点",
+        "功能更新",
+        "优化",
+        "体验优化",
+        "性能优化",
+        "改进",
+        "变更",
+        "调整",
+        "修复",
+        "问题修复",
+        "安全",
+        "注意事项",
+    },
 }
 
 # 允许作为辅助标识参数名的前导标识符（不可翻译 accessibilityIdentifier，含三元表达式）

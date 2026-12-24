@@ -129,7 +129,12 @@ struct ShareServiceTests {
     #expect(lifetime.isLifetimeExpiration)
     #expect(!lifetime.isExpired)
     #expect(lifetime.expirationStatus == .valid)
-    #expect(lifetime.expirationSummary == String(localized: "长期有效"))
+    AppLocalization.withLanguage("zh-Hans") {
+      #expect(lifetime.expirationSummary == "长期有效")
+    }
+    AppLocalization.withLanguage("en") {
+      #expect(lifetime.expirationSummary == "Lifetime")
+    }
 
     let lifetimeDraft = ShareDraft(share: lifetime)
     #expect(lifetimeDraft.expirationMode == .duration)

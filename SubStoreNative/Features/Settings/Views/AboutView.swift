@@ -13,6 +13,7 @@ struct AboutView: View {
   @State private var installedTools: [SideloadInstallTool] = []
   @State private var shareIPAItem: DownloadedIPAItem?
   @State private var checkStatusText: String?
+  @State private var showsWhatsNewSheet = false
 
   var body: some View {
     Form {
@@ -52,6 +53,7 @@ struct AboutView: View {
 
       Section(L10n.tr("项目信息")) {
         LabeledContent(L10n.tr("iOS 客户端"), value: "v\(version)（\(build)）")
+        whatsNewRow
         checkUpdateRow
         githubTokenRow
         LabeledContent(
@@ -128,6 +130,14 @@ struct AboutView: View {
       ActivityView(items: [item.url])
         .presentationDetents([.medium, .large])
     }
+    .sheet(isPresented: $showsWhatsNewSheet) {
+      AppWhatsNewSheetView(
+        release: AppWhatsNewCatalog.resolvedRelease(for: version),
+        onAcknowledge: {}
+      )
+      .environment(preferences)
+      .environment(\.locale, preferences.effectiveLocale)
+    }
   }
 
   // MARK: - 新版本升级卡片
@@ -156,6 +166,22 @@ struct AboutView: View {
         downloadActionBlock(for: update, hasCachedIPA: hasCachedIPA)
       }
       .padding(.vertical, 4)
+
+      Button {
+        appState.presentUpdateAvailableSheet()
+      } label: {
+        HStack(spacing: 10) {
+          Label(L10n.tr("查看更新详情"), systemImage: "sparkles")
+            .labelStyle(FormTintedLabelStyle())
+          Spacer()
+          Image(systemName: "chevron.right")
+            .font(SubStoreTypography.icon(13, .semibold))
+            .foregroundStyle(SubStorePalette.faint)
+        }
+        .contentShape(Rectangle())
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("查看更新详情按钮")
 
       if let ipaURL = update.ipaDownloadURL {
         ForEach(installedTools) { tool in
@@ -289,6 +315,27 @@ struct AboutView: View {
     }
   }
 
+  private var whatsNewRow: some View {
+    Button {
+      showsWhatsNewSheet = true
+    } label: {
+      HStack(spacing: 8) {
+        Text(L10n.tr("本版本新功能"))
+          .foregroundStyle(SubStorePalette.ink)
+        Spacer()
+        Image(systemName: "sparkles")
+          .font(SubStoreTypography.icon(13, .medium))
+          .foregroundStyle(SubStorePalette.primaryInk)
+        Image(systemName: "chevron.right")
+          .font(SubStoreTypography.icon(12, .semibold))
+          .foregroundStyle(SubStorePalette.faint)
+      }
+      .contentShape(Rectangle())
+    }
+    .buttonStyle(.plain)
+    .accessibilityIdentifier("本版本新功能入口")
+  }
+
   private var checkUpdateRow: some View {
     Button {
       Task { await performManualUpdateCheck() }
@@ -357,13 +404,8 @@ struct AboutView: View {
   private func performManualUpdateCheck() async {
     let result = await appState.checkForUpdatesManually()
     switch result {
-    case .updateAvailable(let release):
+    case .updateAvailable:
       checkStatusText = nil
-      notifications.show(
-        title: L10n.tr("发现新版本 v%@", release.version),
-        kind: .information,
-        channel: "about.update.check"
-      )
     case .upToDate:
       checkStatusText = L10n.tr("已是最新版本")
       notifications.show(

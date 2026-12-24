@@ -10,6 +10,7 @@ struct AppUpdateFailureSheetView: View {
   @Environment(AppNotificationCenter.self) private var notifications
 
   let onConfigureToken: @MainActor () -> Void
+  var onFoundUpdate: (@MainActor () -> Void)? = nil
 
   @State private var measuredHeight: CGFloat = 320
 
@@ -193,16 +194,13 @@ struct AppUpdateFailureSheetView: View {
 
   private func retryCheck() async {
     let result = await appState.checkForUpdatesManually(
-      presentFailureSheetIfActionable: false
+      presentFailureSheetIfActionable: false,
+      presentUpdateSheetIfAvailable: false
     )
     switch result {
-    case .updateAvailable(let release):
+    case .updateAvailable:
+      onFoundUpdate?()
       dismiss()
-      notifications.show(
-        title: L10n.tr("发现新版本 v%@", release.version),
-        kind: .information,
-        channel: "about.update.check"
-      )
     case .upToDate(let currentVersion):
       dismiss()
       notifications.show(

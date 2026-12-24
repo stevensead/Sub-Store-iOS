@@ -396,6 +396,7 @@ final class AppUpdateService {
   private(set) var hasCustomGitHubToken = false
   private(set) var customTokenLogin: String?
   private(set) var gistContextRevision = 0
+  private(set) var deferredUpdateVersion: String?
 
   var githubTokenSource: AppUpdateGitHubTokenSource {
     didSet {
@@ -447,6 +448,15 @@ final class AppUpdateService {
       }
     }
 
+    if let cached = defaults.string(forKey: Keys.deferredUpdateVersion)?
+      .trimmingCharacters(in: .whitespacesAndNewlines),
+      !cached.isEmpty
+    {
+      self.deferredUpdateVersion = SemanticVersionComparator.normalizedVersion(from: cached)
+    } else {
+      self.deferredUpdateVersion = nil
+    }
+
     let storedCustomToken = Self.readStoredCustomToken(from: self.secureStore)
     self.hasCustomGitHubToken = storedCustomToken != nil
     if storedCustomToken != nil {
@@ -457,6 +467,28 @@ final class AppUpdateService {
       self.customTokenLogin = nil
       defaults.removeObject(forKey: Keys.customTokenUsername)
     }
+  }
+
+  /// 记录用户对指定版本点击了「稍后」，本版本静默检查不再自动打扰（手动检查不受影响）。
+  func deferUpdate(version: String) {
+    let normalized = SemanticVersionComparator.normalizedVersion(from: version)
+    guard !normalized.isEmpty else { return }
+    deferredUpdateVersion = normalized
+    defaults.set(normalized, forKey: Keys.deferredUpdateVersion)
+  }
+
+  /// 检查指定版本是否已被用户暂缓（若已暂缓版本 >= 指定版本则视为已暂缓；更新版本发布后自动恢复提示）。
+  func isVersionDeferred(_ version: String) -> Bool {
+    guard let deferred = deferredUpdateVersion, !deferred.isEmpty else { return false }
+    let normalized = SemanticVersionComparator.normalizedVersion(from: version)
+    guard !normalized.isEmpty else { return false }
+    return SemanticVersionComparator.compare(deferred, normalized) != .orderedAscending
+  }
+
+  /// 清除已暂缓的新版本记录。
+  func clearDeferredUpdate() {
+    deferredUpdateVersion = nil
+    defaults.removeObject(forKey: Keys.deferredUpdateVersion)
   }
 
   /// 绑定当前应用的后端状态与设置存储，供复用当前后端 GitHub Gist 令牌时动态解析上下文。
@@ -1229,6 +1261,7 @@ final class AppUpdateService {
     static let cachedLatestRelease = "app.update.cached-latest-release"
     static let customTokenUsername = "app.update.custom-token-username"
     static let lastCheckedAt = "app.update.last-checked-at"
+    static let deferredUpdateVersion = "app.update.deferred-version"
     static let customGitHubTokenKeychainKey = "app.update.custom-github-token"
   }
 }

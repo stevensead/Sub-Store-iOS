@@ -13,6 +13,7 @@ struct RootView: View {
   /// 会话级持久化 Tab Store 容器，跨 Tab / 跨分发子分段保持内存与流量缓存。
   @State private var tabStores = AppTabStores()
   @State private var shouldOpenGitHubTokenSheetAfterFailureDismiss = false
+  @State private var shouldOpenUpdateAvailableSheetAfterFailureDismiss = false
 
   var body: some View {
     @Bindable var backendMenu = appState.backendMenu
@@ -57,6 +58,7 @@ struct RootView: View {
       appState.attachNotifications(notifications)
       appState.bindUpdateGistContext(settingsStore: tabStores.settings)
       coordinator.updateLayout(isRegular: horizontalSizeClass == .regular)
+      appState.prepareWhatsNewOnLaunch()
       appState.checkForUpdatesSilently()
       await appState.bootstrap()
       let arguments = ProcessInfo.processInfo.arguments
@@ -66,6 +68,15 @@ struct RootView: View {
       {
         coordinator.handle(url, isRegular: horizontalSizeClass == .regular)
       }
+      presentStartupSheetsIfNeeded()
+    }
+    .onChange(of: rootStage) { _, newStage in
+      if newStage == .main {
+        presentStartupSheetsIfNeeded()
+      }
+    }
+    .onChange(of: appState.availableUpdate) { _, _ in
+      presentStartupSheetsIfNeeded()
     }
     .onChange(of: appState.connectionContextID) { _, _ in
       appState.bindUpdateGistContext(settingsStore: tabStores.settings)
@@ -112,18 +123,59 @@ struct RootView: View {
       .subStoreSheet(desk: true)
     }
     .sheet(
+      isPresented: $bindableAppState.showsWhatsNewSheet,
+      onDismiss: {
+        appState.markWhatsNewSeen()
+      }
+    ) {
+      AppWhatsNewSheetView(
+        release: appState.pendingWhatsNewRelease
+          ?? AppWhatsNewCatalog.resolvedRelease(for: AppState.currentAppVersion),
+        onAcknowledge: {
+          appState.markWhatsNewSeen()
+        }
+      )
+      .environment(appState)
+      .environment(preferences)
+      .environment(notifications)
+      .environment(\.locale, preferences.effectiveLocale)
+    }
+    .sheet(isPresented: $bindableAppState.showsUpdateAvailableSheet) {
+      if let release = appState.availableUpdate {
+        AppUpdateAvailableSheetView(
+          release: release,
+          currentVersion: AppState.currentAppVersion,
+          onLater: {
+            appState.deferAvailableUpdate()
+          }
+        )
+        .environment(appState)
+        .environment(preferences)
+        .environment(notifications)
+        .environment(\.locale, preferences.effectiveLocale)
+      }
+    }
+    .sheet(
       isPresented: $bindableAppState.showsUpdateFailureSheet,
       onDismiss: {
         if shouldOpenGitHubTokenSheetAfterFailureDismiss {
           shouldOpenGitHubTokenSheetAfterFailureDismiss = false
           appState.showsGitHubTokenSettingsSheet = true
+        } else if shouldOpenUpdateAvailableSheetAfterFailureDismiss {
+          shouldOpenUpdateAvailableSheetAfterFailureDismiss = false
+          appState.presentUpdateAvailableSheet()
         }
       }
     ) {
-      AppUpdateFailureSheetView {
-        shouldOpenGitHubTokenSheetAfterFailureDismiss = true
-        appState.showsUpdateFailureSheet = false
-      }
+      AppUpdateFailureSheetView(
+        onConfigureToken: {
+          shouldOpenGitHubTokenSheetAfterFailureDismiss = true
+          appState.showsUpdateFailureSheet = false
+        },
+        onFoundUpdate: {
+          shouldOpenUpdateAvailableSheetAfterFailureDismiss = true
+        }
+      )
       .environment(appState)
       .environment(preferences)
       .environment(notifications)
@@ -148,15 +200,27 @@ struct RootView: View {
     }
   }
 
+  private func presentStartupSheetsIfNeeded() {
+    guard rootStage == .main else { return }
+    guard !appState.backendMenu.showsBackendManagement,
+      !appState.showsUpdateFailureSheet,
+      !appState.showsGitHubTokenSettingsSheet,
+      !appState.showsWhatsNewSheet,
+      !appState.showsUpdateAvailableSheet
+    else {
+      return
+    }
+    if appState.presentPendingWhatsNewIfNeeded() {
+      return
+    }
+    _ = appState.presentStartupUpdateSheetIfNeeded()
+  }
+
   private func performPostTokenUpdateCheck() async {
     let result = await appState.checkForUpdatesManually()
     switch result {
-    case .updateAvailable(let release):
-      notifications.show(
-        title: L10n.tr("发现新版本 v%@", release.version),
-        kind: .information,
-        channel: "about.update.check"
-      )
+    case .updateAvailable:
+      break
     case .upToDate(let currentVersion):
       notifications.show(
         title: L10n.tr("当前已是最新版本 v%@", currentVersion),

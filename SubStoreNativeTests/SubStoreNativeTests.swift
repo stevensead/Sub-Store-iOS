@@ -375,6 +375,10 @@ struct SubStoreNativeTests {
 
   @MainActor
   private func collectVisibleTexts(in view: UIView) -> [String] {
+    let className = NSStringFromClass(type(of: view))
+    if className.contains("ScrollIndicator") {
+      return []
+    }
     var result: [String] = []
     if let label = view as? UILabel, let text = label.text, !text.isEmpty {
       result.append(text)
@@ -382,7 +386,7 @@ struct SubStoreNativeTests {
     if let button = view as? UIButton, let title = button.currentTitle, !title.isEmpty {
       result.append(title)
     }
-    if let accLabel = view.accessibilityLabel, !accLabel.isEmpty {
+    if !(view is UIImageView), let accLabel = view.accessibilityLabel, !accLabel.isEmpty {
       result.append(accLabel)
     }
     for subview in view.subviews {
@@ -549,14 +553,26 @@ struct ListQuickScrubberMathTests {
     )
 
     // 滚动静默态刻度：7pt / 活跃 11pt
-    #expect(ListQuickScrubberMath.tickStyle(distanceFromActive: 3, isScrubbingActive: false).width == 7)
-    #expect(ListQuickScrubberMath.tickStyle(distanceFromActive: 0, isScrubbingActive: false).width == 11)
+    #expect(
+      ListQuickScrubberMath.tickStyle(distanceFromActive: 3, isScrubbingActive: false).width == 7
+    )
+    #expect(
+      ListQuickScrubberMath.tickStyle(distanceFromActive: 0, isScrubbingActive: false).width == 11
+    )
 
     // 拖划激活态刻度：20 / 15 / 13 / 11 波浪渐长
-    #expect(ListQuickScrubberMath.tickStyle(distanceFromActive: 0, isScrubbingActive: true).width == 20)
-    #expect(ListQuickScrubberMath.tickStyle(distanceFromActive: 1, isScrubbingActive: true).width == 15)
-    #expect(ListQuickScrubberMath.tickStyle(distanceFromActive: 2, isScrubbingActive: true).width == 13)
-    #expect(ListQuickScrubberMath.tickStyle(distanceFromActive: 4, isScrubbingActive: true).width == 11)
+    #expect(
+      ListQuickScrubberMath.tickStyle(distanceFromActive: 0, isScrubbingActive: true).width == 20
+    )
+    #expect(
+      ListQuickScrubberMath.tickStyle(distanceFromActive: 1, isScrubbingActive: true).width == 15
+    )
+    #expect(
+      ListQuickScrubberMath.tickStyle(distanceFromActive: 2, isScrubbingActive: true).width == 13
+    )
+    #expect(
+      ListQuickScrubberMath.tickStyle(distanceFromActive: 4, isScrubbingActive: true).width == 11
+    )
 
     // 滚动几何归一化
     let top = ListQuickScrubberMath.scrollProgress(
