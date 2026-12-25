@@ -43,6 +43,7 @@ nonisolated enum AppWhatsNewCatalog {
   /// 所有已收录版本（按版本号由新到旧排列）。
   static var allReleases: [AppWhatsNewRelease] {
     [
+      releaseV1014,
       releaseV1013,
       releaseV1012,
     ]
@@ -58,7 +59,59 @@ nonisolated enum AppWhatsNewCatalog {
 
   /// 解析指定版本的 What's New；若当前版本尚未单独收录，则回落到最新已收录条目，确保「本版本新功能」入口永不空白。
   static func resolvedRelease(for rawVersion: String) -> AppWhatsNewRelease {
-    release(for: rawVersion) ?? releaseV1013
+    release(for: rawVersion) ?? releaseV1014
+  }
+
+  private static var releaseV1014: AppWhatsNewRelease {
+    AppWhatsNewRelease(
+      version: "1.0.14",
+      sections: [
+        AppWhatsNewSection(
+          id: "1.0.14-added",
+          category: .added,
+          items: [
+            AppWhatsNewFeature(
+              id: "1.0.14-tag-management",
+              systemImage: "tag.fill",
+              title: L10n.tr("标签集中管理"),
+              description: L10n.tr(
+                "对齐上游 2.35.0 与 2.46.1 规范，在「设置 → 标签管理」及各资源列表入口统一新建、重命名、合并与删除标签，变更跨模块实时同步。"
+              )
+            ),
+            AppWhatsNewFeature(
+              id: "1.0.14-tag-order-preview",
+              systemImage: "arrow.up.arrow.down.circle",
+              title: L10n.tr("全局排序与影响预览"),
+              description: L10n.tr(
+                "支持在标签中心自定义全局展示顺序并同步至全部视图；执行重命名、合并或删除前自动预览受影响的订阅、组合、文件、同步与分享数量。"
+              )
+            ),
+          ]
+        ),
+        AppWhatsNewSection(
+          id: "1.0.14-improved",
+          category: .improved,
+          items: [
+            AppWhatsNewFeature(
+              id: "1.0.14-tag-reuse-draft",
+              systemImage: "arrow.triangle.2.circlepath",
+              title: L10n.tr("跨模块标签复用与草稿同步"),
+              description: L10n.tr(
+                "订阅、组合订阅、文件、云端同步与分享共享统一的标签候选与排序，打开中的编辑草稿也能自动同步标签重命名或删除，避免脏数据提交。"
+              )
+            ),
+            AppWhatsNewFeature(
+              id: "1.0.14-tag-legacy-fallback",
+              systemImage: "shield.checkered",
+              title: L10n.tr("旧后端兼容兜底"),
+              description: L10n.tr(
+                "自动检测后端 /api/tags 接口支持情况，连接旧版 Sub-Store 后端时平滑回退至本地兼容方案，保证标签编辑与筛选依然稳定可用。"
+              )
+            ),
+          ]
+        ),
+      ]
+    )
   }
 
   private static var releaseV1013: AppWhatsNewRelease {

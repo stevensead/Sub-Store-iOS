@@ -5084,6 +5084,23 @@
         }
       }
     },
+    "全局排序与影响预览": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global Ordering & Impact Preview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局排序与影响预览"
+          }
+        }
+      }
+    },
     "全局标签顺序": {
       "extractionState": "manual",
       "localizations": {
@@ -11340,6 +11357,23 @@
         }
       }
     },
+    "对齐上游 2.35.0 与 2.46.1 规范，在「设置 → 标签管理」及各资源列表入口统一新建、重命名、合并与删除标签，变更跨模块实时同步。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aligned with upstream 2.35.0 and 2.46.1, create, rename, merge, and delete tags centrally from Settings → Tag Management or any resource list with real-time cross-module sync."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对齐上游 2.35.0 与 2.46.1 规范，在「设置 → 标签管理」及各资源列表入口统一新建、重命名、合并与删除标签，变更跨模块实时同步。"
+          }
+        }
+      }
+    },
     "导入前会自动校验 JSON 结构与 20 MB 上限，恢复前需二次确认。": {
       "extractionState": "manual",
       "localizations": {
@@ -17562,6 +17596,23 @@
         }
       }
     },
+    "支持在标签中心自定义全局展示顺序并同步至全部视图；执行重命名、合并或删除前自动预览受影响的订阅、组合、文件、同步与分享数量。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customize global tag display order across all views, and preview affected subscriptions, collections, files, sync artifacts, and shares before renaming, merging, or deleting."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "支持在标签中心自定义全局展示顺序并同步至全部视图；执行重命名、合并或删除前自动预览受影响的订阅、组合、文件、同步与分享数量。"
+          }
+        }
+      }
+    },
     "支持拖动排序与左滑删除；输入已禁用系统智能引号，红色提示仅供参考不阻塞保存 JS 正则。": {
       "extractionState": "manual",
       "localizations": {
@@ -18765,6 +18816,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "旧分享已删除，但新分享创建失败，请保留当前页面并重试：%@"
+          }
+        }
+      }
+    },
+    "旧后端兼容兜底": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Legacy Backend Compatibility Fallback"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "旧后端兼容兜底"
           }
         }
       }
@@ -21230,6 +21298,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "标签管理"
+          }
+        }
+      }
+    },
+    "标签集中管理": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Centralized Tag Management"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标签集中管理"
           }
         }
       }
@@ -27014,6 +27099,23 @@
         }
       }
     },
+    "自动检测后端 /api/tags 接口支持情况，连接旧版 Sub-Store 后端时平滑回退至本地兼容方案，保证标签编辑与筛选依然稳定可用。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically detects backend /api/tags support and gracefully falls back to local compatibility handling on older Sub-Store backends so tag editing and filtering stay reliable."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动检测后端 /api/tags 接口支持情况，连接旧版 Sub-Store 后端时平滑回退至本地兼容方案，保证标签编辑与筛选依然稳定可用。"
+          }
+        }
+      }
+    },
     "自动缩小": {
       "extractionState": "manual",
       "localizations": {
@@ -27809,6 +27911,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "订阅、文件、Artifact、分享、归档和设置都将被清空，且无法撤销。建议先导出完整备份。"
+          }
+        }
+      }
+    },
+    "订阅、组合订阅、文件、云端同步与分享共享统一的标签候选与排序，打开中的编辑草稿也能自动同步标签重命名或删除，避免脏数据提交。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscriptions, collections, files, sync artifacts, and shares share unified tag suggestions and order, while active editor drafts automatically stay in sync with tag renames and deletions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订阅、组合订阅、文件、云端同步与分享共享统一的标签候选与排序，打开中的编辑草稿也能自动同步标签重命名或删除，避免脏数据提交。"
           }
         }
       }
@@ -29135,6 +29254,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "跟随系统"
+          }
+        }
+      }
+    },
+    "跨模块标签复用与草稿同步": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cross-Module Tag Reuse & Draft Sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "跨模块标签复用与草稿同步"
           }
         }
       }
