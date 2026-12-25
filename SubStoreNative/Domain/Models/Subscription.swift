@@ -101,6 +101,35 @@ struct Subscription: Codable, Equatable, Sendable, Identifiable {
   }
 }
 
+extension Subscription {
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    name = try container.decode(String.self, forKey: .name)
+    content = try container.decodeIfPresent(String.self, forKey: .content)
+    displayName = try container.decodeIfPresent(String.self, forKey: .displayName)
+    remark = try container.decodeIfPresent(String.self, forKey: .remark)
+    url = try container.decodeIfPresent(String.self, forKey: .url)
+    source = try container.decode(SubscriptionSource.self, forKey: .source)
+    icon = try container.decodeIfPresent(String.self, forKey: .icon)
+    isIconColor = try container.decodeIfPresent(Bool.self, forKey: .isIconColor)
+    iconFit = try container.decodeIfPresent(ImageFitMode.self, forKey: .iconFit)
+    ua = try container.decodeIfPresent(String.self, forKey: .ua)
+    passThroughUA = try container.decodeIfPresent(Bool.self, forKey: .passThroughUA)
+    mergeSources = try container.decodeIfPresent(String.self, forKey: .mergeSources)
+    noCache = try container.decodeIfPresent(Bool.self, forKey: .noCache)
+    noFlow = try container.decodeIfPresent(Bool.self, forKey: .noFlow)
+    subUserinfo = try container.decodeIfPresent(String.self, forKey: .subUserinfo)
+    proxy = try container.decodeIfPresent(String.self, forKey: .proxy)
+    tag = try container.decodeFlexibleTagsIfPresent(forKey: .tag)
+    agePublicKey = try container.decodeIfPresent(String.self, forKey: .agePublicKey)
+    ignoreFailedRemoteSub = try container.decodeIfPresent(
+      JSONValue.self,
+      forKey: .ignoreFailedRemoteSub
+    )
+    process = (try container.decodeIfPresent([SubscriptionProcess].self, forKey: .process)) ?? []
+  }
+}
+
 struct Collection: Codable, Equatable, Sendable, Identifiable {
   var id: String { name }
 
@@ -124,6 +153,27 @@ struct Collection: Codable, Equatable, Sendable, Identifiable {
     case name, displayName, remark, process, subscriptions, subscriptionTags, firstSubFlow, noFlow
     case subUserinfo, proxy, icon, isIconColor, iconFit, tag
     case agePublicKey = "age-public-key"
+  }
+}
+
+extension Collection {
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    name = try container.decode(String.self, forKey: .name)
+    displayName = try container.decodeIfPresent(String.self, forKey: .displayName)
+    remark = try container.decodeIfPresent(String.self, forKey: .remark)
+    process = (try container.decodeIfPresent([SubscriptionProcess].self, forKey: .process)) ?? []
+    subscriptions = (try container.decodeIfPresent([String].self, forKey: .subscriptions)) ?? []
+    subscriptionTags = try container.decodeFlexibleTagsIfPresent(forKey: .subscriptionTags)
+    firstSubFlow = try container.decodeIfPresent(Bool.self, forKey: .firstSubFlow)
+    noFlow = try container.decodeIfPresent(Bool.self, forKey: .noFlow)
+    subUserinfo = try container.decodeIfPresent(String.self, forKey: .subUserinfo)
+    proxy = try container.decodeIfPresent(String.self, forKey: .proxy)
+    icon = try container.decodeIfPresent(String.self, forKey: .icon)
+    isIconColor = try container.decodeIfPresent(Bool.self, forKey: .isIconColor)
+    iconFit = try container.decodeIfPresent(ImageFitMode.self, forKey: .iconFit)
+    tag = try container.decodeFlexibleTagsIfPresent(forKey: .tag)
+    agePublicKey = try container.decodeIfPresent(String.self, forKey: .agePublicKey)
   }
 }
 

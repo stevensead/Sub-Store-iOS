@@ -9,7 +9,8 @@ struct BackendEnvironment: Decodable, Sendable, Equatable {
   var capabilities: BackendCapabilities {
     BackendCapabilities(
       archive: feature["archive"]?.boolValue ?? false,
-      share: feature["share"]?.boolValue ?? false
+      share: feature["share"]?.boolValue ?? false,
+      tags: feature["tags"]?.boolValue ?? false
     )
   }
 
@@ -21,6 +22,11 @@ struct BackendEnvironment: Decodable, Sendable, Equatable {
   /// 后端是否启用了归档回收站能力。
   var supportsArchive: Bool {
     capabilities.archive
+  }
+
+  /// 后端是否支持 `/api/tags*` 全局标签原子管理接口（Sub-Store >= 2.46.0）。
+  var supportsTags: Bool {
+    capabilities.tags
   }
 
   /// 后端隐藏路径 `SUB_STORE_FRONTEND_BACKEND_PATH`，对齐 Web 前端 `env.meta.node.env.SUB_STORE_FRONTEND_BACKEND_PATH`。
@@ -60,4 +66,11 @@ struct BackendEnvironment: Decodable, Sendable, Equatable {
 struct BackendCapabilities: Sendable, Equatable {
   let archive: Bool
   let share: Bool
+  let tags: Bool
+
+  init(archive: Bool, share: Bool, tags: Bool = false) {
+    self.archive = archive
+    self.share = share
+    self.tags = tags
+  }
 }

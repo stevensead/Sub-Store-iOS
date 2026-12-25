@@ -81,6 +81,19 @@ struct RootView: View {
     .onChange(of: appState.connectionContextID) { _, _ in
       appState.bindUpdateGistContext(settingsStore: tabStores.settings)
     }
+    .task(id: "\(appState.connectionContextID.uuidString)-\(appState.phase == .connected)") {
+      guard appState.phase == .connected, let profile = appState.currentProfile else { return }
+      tabStores.settings.bindContext(
+        appState.connectionContextID.uuidString,
+        client: appState.apiClient,
+        baseURL: profile.baseURL,
+        profileID: profile.id
+      )
+      await tabStores.settings.loadIfNeeded()
+      await tabStores.settings.loadRemoteTagSummary(
+        supportsTags: appState.environment?.supportsTags ?? false
+      )
+    }
     .onChange(of: tabStores.settings.loadState) { _, _ in
       appState.notifyUpdateGistContextChanged()
     }

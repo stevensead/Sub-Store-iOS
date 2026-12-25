@@ -204,6 +204,34 @@ struct Artifact: Codable, Equatable, Sendable, Identifiable {
   }
 }
 
+extension Artifact {
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    name = try container.decode(String.self, forKey: .name)
+    displayName = try container.decodeIfPresent(String.self, forKey: .displayName)
+    legacyDisplayName = try container.decodeIfPresent(String.self, forKey: .legacyDisplayName)
+    remark = try container.decodeIfPresent(String.self, forKey: .remark)
+    icon = try container.decodeIfPresent(String.self, forKey: .icon)
+    isIconColor = try container.decodeIfPresent(Bool.self, forKey: .isIconColor)
+    iconFit = try container.decodeIfPresent(ImageFitMode.self, forKey: .iconFit)
+    type = try container.decodeIfPresent(ArtifactSourceType.self, forKey: .type)
+    source = try container.decodeIfPresent(String.self, forKey: .source)
+    platform = try container.decodeIfPresent(ArtifactPlatform.self, forKey: .platform)
+    tag = try container.decodeFlexibleTagsIfPresent(forKey: .tag)
+    sync = try container.decodeIfPresent(Bool.self, forKey: .sync)
+    cron = try container.decodeIfPresent(String.self, forKey: .cron)
+    upload = try container.decodeIfPresent(Bool.self, forKey: .upload)
+    includeUnsupportedProxy = try container.decodeIfPresent(
+      Bool.self,
+      forKey: .includeUnsupportedProxy
+    )
+    prettyYaml = try container.decodeIfPresent(Bool.self, forKey: .prettyYaml)
+    agePublicKey = try container.decodeIfPresent(String.self, forKey: .agePublicKey)
+    updated = try container.decodeIfPresent(Int64.self, forKey: .updated)
+    url = try container.decodeIfPresent(String.self, forKey: .url)
+  }
+}
+
 enum ArtifactRemoteDeletionStatus: Equatable, Sendable {
   case notAttempted
   case deleted

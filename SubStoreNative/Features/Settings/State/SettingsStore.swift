@@ -25,6 +25,7 @@ final class SettingsStore {
   private(set) var draft = SettingsDraft()
   private(set) var derivedAgePublicKey = ""
   private(set) var archiveCount: Int?
+  private(set) var remoteTagSummaries: [GlobalTagSummaryItem]?
   private(set) var loadedContextID: String?
   private(set) var needsReload = false
   private(set) var archiveCountNeedsReload = false
@@ -32,11 +33,17 @@ final class SettingsStore {
   @ObservationIgnored private var service: SettingsService?
   @ObservationIgnored private var ageService: AgeService?
   @ObservationIgnored private var archiveService: ArchiveService?
+  @ObservationIgnored private var tagService: TagService?
   @ObservationIgnored private var baseURL: URL?
   @ObservationIgnored private var profileID: UUID?
   @ObservationIgnored private var secureStore: any SecureStoring = KeychainStore()
   @ObservationIgnored private var defaults: UserDefaults = .standard
+  @ObservationIgnored private let tagPreferences: ResourceTagPreferencesStore
   @ObservationIgnored private var currentContextID: String?
+
+  init(tagPreferences: ResourceTagPreferencesStore = .shared) {
+    self.tagPreferences = tagPreferences
+  }
 
   nonisolated static func gistTokenVaultKey(for profileID: UUID) -> String {
     "settings.\(profileID).gist-token"
@@ -91,6 +98,7 @@ final class SettingsStore {
     draft = SettingsDraft()
     derivedAgePublicKey = ""
     archiveCount = nil
+    remoteTagSummaries = nil
     loadState = .idle
     writeState = .ready
     loadedContextID = nil
@@ -102,6 +110,7 @@ final class SettingsStore {
     service = SettingsService(client: client)
     ageService = AgeService(client: client)
     archiveService = ArchiveService(client: client)
+    tagService = TagService(client: client)
     if let secureStore {
       self.secureStore = secureStore
     }
@@ -124,6 +133,7 @@ final class SettingsStore {
       service = SettingsService(client: client)
       ageService = AgeService(client: client)
       archiveService = ArchiveService(client: client)
+      tagService = TagService(client: client)
       if let secureStore {
         self.secureStore = secureStore
       }
@@ -180,6 +190,11 @@ final class SettingsStore {
     do {
       settings = try await service.get(baseURL: baseURL)
       draft = SettingsDraft(settings: settings)
+      tagPreferences.syncFromServer(
+        tagOrder: settings.tagOrder,
+        customTags: settings.customTags,
+        contextID: tagContextID
+      )
       try persistSecrets()
       loadedContextID = currentContextID
       needsReload = false
@@ -203,6 +218,131 @@ final class SettingsStore {
     archiveCountNeedsReload = false
     guard let baseURL, let archiveService else { return }
     archiveCount = (try? await archiveService.list(baseURL: baseURL))?.count
+  }
+
+  /// 新后端支持 `/api/tags` 时拉取服务端全局标签摘要，确保设置页徽标与全局排序无需等待全 Tab 加载。
+  func loadRemoteTagSummary(supportsTags: Bool) async {
+    guard supportsTags, let baseURL, let tagService else { return }
+    if let summary = try? await tagService.getTags(baseURL: baseURL) {
+      remoteTagSummaries = summary.globalSummaries
+      applyRemoteTagSettings(tagOrder: summary.tagOrder, customTags: summary.customTags)
+    }
+  }
+
+  /// 将 `/api/tags*` 返回的最新全局 `tagOrder` / `customTags` 同步写入内存设置与全局偏好仓库。
+  func applyRemoteTagSettings(
+    tagOrder: [String]? = nil,
+    customTags: [String]? = nil,
+    remoteSummaries: [GlobalTagSummaryItem]? = nil
+  ) {
+    settings = settings.updatingTags(tagOrder: tagOrder, customTags: customTags)
+    if let remoteSummaries {
+      remoteTagSummaries = remoteSummaries
+    }
+    if let tagOrder, let customTags {
+      tagPreferences.syncFromServer(
+        tagOrder: tagOrder,
+        customTags: customTags,
+        contextID: tagContextID
+      )
+    } else if let tagOrder {
+      tagPreferences.syncTagOrderFromServer(tagOrder, contextID: tagContextID)
+    } else if let customTags {
+      tagPreferences.syncFromServer(
+        tagOrder: settings.tagOrder,
+        customTags: customTags,
+        contextID: tagContextID
+      )
+    }
+  }
+
+  /// 持久化全局 `tagOrder`：新后端走 `POST /api/tags/order`，旧后端降级走 `PATCH /api/settings`。
+  @discardableResult
+  func saveTagOrder(_ tagOrder: [String], supportsTags: Bool) async -> Bool {
+    let normalized = orderedUniqueTags([tagOrder])
+    let previousOrder = tagPreferences.tagOrder(contextID: tagContextID)
+    tagPreferences.replaceGlobalOrder(normalized, contextID: tagContextID)
+    settings = settings.updatingTags(tagOrder: normalized)
+
+    guard let baseURL else { return true }
+    do {
+      if supportsTags, let tagService {
+        let response = try await tagService.updateTagOrder(normalized, baseURL: baseURL)
+        applyRemoteTagSettings(tagOrder: response.tagOrder)
+        return true
+      }
+      if let service {
+        let updated = try await service.update(
+          ["tagOrder": .array(normalized.map(JSONValue.string))],
+          baseURL: baseURL
+        )
+        settings = updated
+        tagPreferences.syncFromServer(
+          tagOrder: updated.tagOrder,
+          customTags: updated.customTags,
+          contextID: tagContextID
+        )
+        return true
+      }
+      return true
+    } catch {
+      tagPreferences.replaceGlobalOrder(previousOrder, contextID: tagContextID)
+      settings = settings.updatingTags(tagOrder: previousOrder)
+      return false
+    }
+  }
+
+  /// 通过 `PATCH /api/settings` 持久化全局 `customTags`（可选同时更新 `tagOrder`），用于旧后端兜底。
+  @discardableResult
+  func saveCustomTags(_ customTags: [String], tagOrder: [String]? = nil) async -> Bool {
+    let normalizedCustom = orderedUniqueTags([customTags])
+    let previousCustom = tagPreferences.customTags(contextID: tagContextID)
+    let previousOrder = tagPreferences.tagOrder(contextID: tagContextID)
+
+    var patch: [String: JSONValue] = [
+      "customTags": .array(normalizedCustom.map(JSONValue.string))
+    ]
+    if let tagOrder {
+      let normalizedOrder = orderedUniqueTags([tagOrder])
+      patch["tagOrder"] = .array(normalizedOrder.map(JSONValue.string))
+      tagPreferences.syncFromServer(
+        tagOrder: normalizedOrder,
+        customTags: normalizedCustom,
+        contextID: tagContextID
+      )
+      settings = settings.updatingTags(tagOrder: normalizedOrder, customTags: normalizedCustom)
+    } else {
+      tagPreferences.syncFromServer(
+        tagOrder: previousOrder,
+        customTags: normalizedCustom,
+        contextID: tagContextID
+      )
+      settings = settings.updatingTags(customTags: normalizedCustom)
+    }
+
+    guard let baseURL, let service else { return true }
+    do {
+      let updated = try await service.update(patch, baseURL: baseURL)
+      settings = updated
+      tagPreferences.syncFromServer(
+        tagOrder: updated.tagOrder,
+        customTags: updated.customTags,
+        contextID: tagContextID
+      )
+      return true
+    } catch {
+      tagPreferences.syncFromServer(
+        tagOrder: previousOrder,
+        customTags: previousCustom,
+        contextID: tagContextID
+      )
+      settings = settings.updatingTags(tagOrder: previousOrder, customTags: previousCustom)
+      return false
+    }
+  }
+
+  private var tagContextID: String? {
+    currentContextID ?? baseURL?.absoluteString
   }
 
   func saveGitHub(_ updated: SettingsDraft) async -> Bool {
@@ -438,6 +578,8 @@ final class SettingsStore {
       try await service.restoreStorage(content: emptyStorage, baseURL: baseURL)
       settings = RemoteSettings()
       draft = SettingsDraft()
+      remoteTagSummaries = nil
+      tagPreferences.syncFromServer(tagOrder: [], customTags: [], contextID: tagContextID)
       try persistSecrets()
       writeState = .succeeded(L10n.tr("后端全部数据已清理，请重新加载各资源列表"))
       return true
@@ -507,6 +649,11 @@ final class SettingsStore {
     do {
       settings = try await service.update(patch, baseURL: baseURL)
       draft = SettingsDraft(settings: settings)
+      tagPreferences.syncFromServer(
+        tagOrder: settings.tagOrder,
+        customTags: settings.customTags,
+        contextID: tagContextID
+      )
       try persistSecrets()
       writeState = .succeeded(L10n.tr("%@配置已保存", section))
       return true

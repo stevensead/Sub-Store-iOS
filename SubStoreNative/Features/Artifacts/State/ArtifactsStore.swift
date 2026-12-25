@@ -687,13 +687,14 @@ extension ArtifactsStore: ResourceTagManageable {
         message: L10n.tr("标签名称不能为空、不能包含逗号且最多 %lld 个字符", Int64(ResourceTags.maxLength))
       )
     }
-    tagPreferences.addCustomTag(tag, for: .artifacts, contextID: tagContextID)
     guard !resourceIDs.isEmpty else {
+      tagPreferences.addCustomTag(tag, for: .artifacts, contextID: tagContextID)
       let message = L10n.tr("已创建标签「%@」", tag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
     }
     guard let baseURL, let artifactService else {
+      tagPreferences.addCustomTag(tag, for: .artifacts, contextID: tagContextID)
       let message = L10n.tr("尚未连接后端，已仅在本地创建标签「%@」", tag)
       writeState = .failed(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: resourceIDs.count, message: message)
@@ -893,5 +894,94 @@ extension ArtifactsStore: ResourceTagManageable {
       writeState = .failed(message)
     }
     return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
+  }
+
+  /// 旧后端兜底：将多个源标签逐条合并到目标标签。
+  func mergeTags(sources: [String], into target: String) async -> ResourceTagMutationResult {
+    guard let normalizedTarget = ResourceTags.normalizeSingle(target) else {
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: 1,
+        message: L10n.tr("标签名称不能为空、不能包含逗号且最多 %lld 个字符", Int64(ResourceTags.maxLength))
+      )
+    }
+    let normalizedSources = orderedUniqueTags([sources]).filter { $0 != normalizedTarget }
+    guard !normalizedSources.isEmpty else {
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: 1,
+        message: L10n.tr("请至少选择一个与目标标签不同的待合并标签")
+      )
+    }
+    let sourceSet = Set(normalizedSources)
+    let affectedIndices = artifacts.indices.filter { index in
+      (artifacts[index].tag ?? []).contains { sourceSet.contains($0) }
+    }
+    if affectedIndices.isEmpty {
+      tagPreferences.mergeTags(sources: normalizedSources, into: normalizedTarget, contextID: tagContextID)
+      syncFilterAfterTagMutation(.merge(sources: normalizedSources, target: normalizedTarget))
+      let message = L10n.tr("已合并标签至「%@」", normalizedTarget)
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+    guard let baseURL, let artifactService else {
+      let message = L10n.tr("尚未连接后端")
+      writeState = .failed(message)
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: affectedIndices.count,
+        message: message
+      )
+    }
+    var succeeded = 0
+    var failed = 0
+    for index in affectedIndices {
+      let artifact = artifacts[index]
+      let nextTags = ResourceTags.replacing(
+        sources: normalizedSources,
+        with: normalizedTarget,
+        in: artifact.tag ?? []
+      )
+      do {
+        artifacts[index] = try await artifactService.updateTags(
+          name: artifact.name,
+          tags: nextTags,
+          baseURL: baseURL
+        )
+        succeeded += 1
+      } catch {
+        failed += 1
+      }
+    }
+    let message: String
+    if failed == 0 {
+      tagPreferences.mergeTags(sources: normalizedSources, into: normalizedTarget, contextID: tagContextID)
+      syncFilterAfterTagMutation(.merge(sources: normalizedSources, target: normalizedTarget))
+      message = L10n.tr("合并成功，已更新 %lld 项产物", Int64(succeeded))
+      writeState = .succeeded(message)
+    } else {
+      message = L10n.tr("合并标签部分失败：成功 %lld 项，失败 %lld 项", Int64(succeeded), Int64(failed))
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(succeededCount: succeeded, failedCount: failed, message: message)
+  }
+
+  /// 全局标签变更成功后立即转换内存条目与当前 `listFilter`。
+  func applyTagMutationLocally(_ mutation: TagMutation) {
+    for index in artifacts.indices {
+      if let current = artifacts[index].tag {
+        let next = ResourceTags.transform(current, mutation: mutation)
+        if next != current {
+          artifacts[index].tag = next
+        }
+      }
+    }
+    syncFilterAfterTagMutation(mutation)
+  }
+
+  private func syncFilterAfterTagMutation(_ mutation: TagMutation) {
+    guard case .tag(let currentTag) = listFilter else { return }
+    let transformed = ResourceTags.transform([currentTag], mutation: mutation)
+    listFilter = transformed.first.map(ListFilter.tag) ?? .all
   }
 }

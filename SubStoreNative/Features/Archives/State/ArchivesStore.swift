@@ -119,6 +119,12 @@ final class ArchivesStore {
 
   @ObservationIgnored private var service: ArchiveService?
   @ObservationIgnored private var baseURL: URL?
+  @ObservationIgnored private let tagPreferences: ResourceTagPreferencesStore
+  @ObservationIgnored private var currentContextID: String?
+
+  init(tagPreferences: ResourceTagPreferencesStore = .shared) {
+    self.tagPreferences = tagPreferences
+  }
 
   var isRunningBatchOperation: Bool {
     batchProgress != nil
@@ -143,9 +149,14 @@ final class ArchivesStore {
     }
   }
 
-  /// 当前分类下的去重标签（随顶部分类 Tab 实时切换）。
+  /// 当前分类下的去重标签（随顶部分类 Tab 实时切换，并严格遵循全局 `tagOrder` 排序）。
   var tags: [String] {
-    orderedUniqueTags(categoryEntries.map { $0.tag ?? [] })
+    let discovered = orderedUniqueTags(categoryEntries.map { $0.tag ?? [] })
+    return tagPreferences.orderedTags(
+      contextID: currentContextID ?? baseURL?.absoluteString,
+      discovered: discovered,
+      includeCustomTags: false
+    )
   }
 
   var hasSingleSubscriptionsInCategory: Bool {
@@ -276,7 +287,7 @@ final class ArchivesStore {
     }
   }
 
-  func configure(client: any APIClient, baseURL: URL?) {
+  func configure(client: any APIClient, baseURL: URL?, contextID: String? = nil) {
     entries = []
     selectedIDs = []
     isSelectionMode = false
@@ -285,6 +296,7 @@ final class ArchivesStore {
     loadState = .idle
     writeState = .ready
     self.baseURL = baseURL
+    self.currentContextID = contextID
     service = ArchiveService(client: client)
   }
 

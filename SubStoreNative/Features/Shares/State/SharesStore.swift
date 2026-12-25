@@ -786,8 +786,8 @@ extension SharesStore: ResourceTagManageable {
         message: L10n.tr("标签名称不能为空、不能包含逗号且最多 %lld 个字符", Int64(ResourceTags.maxLength))
       )
     }
-    tagPreferences.addCustomTag(tag, for: .shares, contextID: tagContextID)
     guard !resourceIDs.isEmpty else {
+      tagPreferences.addCustomTag(tag, for: .shares, contextID: tagContextID)
       let message = L10n.tr("已创建标签「%@」", tag)
       writeState = .succeeded(message)
       return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
@@ -945,6 +945,77 @@ extension SharesStore: ResourceTagManageable {
       failedCount: outcome.failed,
       message: message
     )
+  }
+
+  /// 旧后端兜底：将多个源标签逐条合并到目标标签（通过 delete + create 重建并保序）。
+  func mergeTags(sources: [String], into target: String) async -> ResourceTagMutationResult {
+    guard let normalizedTarget = ResourceTags.normalizeSingle(target) else {
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: 1,
+        message: L10n.tr("标签名称不能为空、不能包含逗号且最多 %lld 个字符", Int64(ResourceTags.maxLength))
+      )
+    }
+    let normalizedSources = orderedUniqueTags([sources]).filter { $0 != normalizedTarget }
+    guard !normalizedSources.isEmpty else {
+      return ResourceTagMutationResult(
+        succeededCount: 0,
+        failedCount: 1,
+        message: L10n.tr("请至少选择一个与目标标签不同的待合并标签")
+      )
+    }
+    let sourceSet = Set(normalizedSources)
+    let updates: [(ShareRecord, [String])] = shares.compactMap { share in
+      guard (share.tag ?? []).contains(where: { sourceSet.contains($0) }) else { return nil }
+      let nextTags = ResourceTags.replacing(
+        sources: normalizedSources,
+        with: normalizedTarget,
+        in: share.tag ?? []
+      )
+      return (share, nextTags)
+    }
+    if updates.isEmpty {
+      tagPreferences.mergeTags(sources: normalizedSources, into: normalizedTarget, contextID: tagContextID)
+      syncFilterAfterTagMutation(.merge(sources: normalizedSources, target: normalizedTarget))
+      let message = L10n.tr("已合并标签至「%@」", normalizedTarget)
+      writeState = .succeeded(message)
+      return ResourceTagMutationResult(succeededCount: 0, failedCount: 0, message: message)
+    }
+    let outcome = await updateShareTags(updates)
+    let message: String
+    if outcome.failed == 0 {
+      tagPreferences.mergeTags(sources: normalizedSources, into: normalizedTarget, contextID: tagContextID)
+      syncFilterAfterTagMutation(.merge(sources: normalizedSources, target: normalizedTarget))
+      message = L10n.tr("合并成功，已更新 %lld 条分享", Int64(outcome.succeeded))
+      writeState = .succeeded(message)
+    } else {
+      message = L10n.tr("合并标签部分失败：成功 %lld 条，失败 %lld 条", Int64(outcome.succeeded), Int64(outcome.failed))
+      writeState = .failed(message)
+    }
+    return ResourceTagMutationResult(
+      succeededCount: outcome.succeeded,
+      failedCount: outcome.failed,
+      message: message
+    )
+  }
+
+  /// 全局标签变更成功后立即转换内存条目与当前 `listFilter`。
+  func applyTagMutationLocally(_ mutation: TagMutation) {
+    for index in shares.indices {
+      if let current = shares[index].tag {
+        let next = ResourceTags.transform(current, mutation: mutation)
+        if next != current {
+          shares[index].tag = next
+        }
+      }
+    }
+    syncFilterAfterTagMutation(mutation)
+  }
+
+  private func syncFilterAfterTagMutation(_ mutation: TagMutation) {
+    guard case .tag(let currentTag) = listFilter else { return }
+    let transformed = ResourceTags.transform([currentTag], mutation: mutation)
+    listFilter = transformed.first.map(ListFilter.tag) ?? .all
   }
 }
 

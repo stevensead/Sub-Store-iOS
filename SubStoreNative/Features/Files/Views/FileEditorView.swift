@@ -16,6 +16,10 @@ struct FileEditorView: View {
   let onClose: () -> Void
   var onDidMutate: (() -> Void)?
 
+  @Environment(AppState.self) private var appState
+  @Environment(AppTabStores.self) private var tabStores
+  @Environment(ResourceSyncBus.self) private var syncBus
+
   @State private var draft = FileDraft(kind: .regular)
   @State private var baselineDraft = FileDraft(kind: .regular)
   @State private var selectedTab = WorkspaceTab.general
@@ -122,7 +126,23 @@ struct FileEditorView: View {
       )
     }
     .sheet(isPresented: $showsTagPicker) {
-      ResourceTagPickerSheet(tagsText: $draft.tags, suggestions: store.tags)
+      let crossModule = tabStores.crossModuleTagOptions(
+        for: .files,
+        contextID: appState.connectionContextID.uuidString,
+        includeShares: appState.environment?.supportsShare ?? true,
+        includeOtherModules: true
+      )
+      ResourceTagPickerSheet(
+        tagsText: $draft.tags,
+        suggestions: ResourceTags.merged(store.tags, selected: crossModule.currentTags),
+        otherModuleTags: crossModule.otherTags,
+        showOtherModules: true
+      )
+    }
+    .onChange(of: syncBus.tagMutationRevision) { _, _ in
+      guard let mutation = syncBus.lastTagMutation?.action.tagMutation else { return }
+      draft.tags = ResourceTags.transformString(draft.tags, mutation: mutation)
+      baselineDraft.tags = ResourceTags.transformString(baselineDraft.tags, mutation: mutation)
     }
     .sheet(isPresented: $showsIconLibrary) {
       IconLibrarySheet(iconURL: $draft.icon)

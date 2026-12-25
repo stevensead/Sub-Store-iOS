@@ -51,6 +51,48 @@ struct FileDefinition: Codable, Equatable, Sendable, Identifiable {
   }
 }
 
+extension FileDefinition {
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    name = try container.decode(String.self, forKey: .name)
+    displayName = try container.decodeIfPresent(String.self, forKey: .displayName)
+    remark = try container.decodeIfPresent(String.self, forKey: .remark)
+    type = try container.decodeIfPresent(String.self, forKey: .type)
+    source = try container.decodeIfPresent(String.self, forKey: .source)
+    content = try container.decodeIfPresent(String.self, forKey: .content)
+    url = try container.decodeIfPresent(String.self, forKey: .url)
+    userAgent = try container.decodeIfPresent(String.self, forKey: .userAgent)
+    proxy = try container.decodeIfPresent(String.self, forKey: .proxy)
+    mergeSources = try container.decodeIfPresent(String.self, forKey: .mergeSources)
+    noCache = try container.decodeIfPresent(Bool.self, forKey: .noCache)
+    subscriptionInfoURL = try container.decodeIfPresent(String.self, forKey: .subscriptionInfoURL)
+    subscriptionInfoUserAgent = try container.decodeIfPresent(
+      String.self,
+      forKey: .subscriptionInfoUserAgent
+    )
+    ignoreFailedRemoteFile = try container.decodeIfPresent(
+      JSONValue.self,
+      forKey: .ignoreFailedRemoteFile
+    )
+    download = try container.decodeIfPresent(JSONValue.self, forKey: .download)
+    process = try container.decodeIfPresent([SubscriptionProcess].self, forKey: .process)
+    tag = try container.decodeFlexibleTagsIfPresent(forKey: .tag)
+    icon = try container.decodeIfPresent(String.self, forKey: .icon)
+    isIconColor = try container.decodeIfPresent(Bool.self, forKey: .isIconColor)
+    iconFit = try container.decodeIfPresent(ImageFitMode.self, forKey: .iconFit)
+    editorLanguage = try container.decodeIfPresent(String.self, forKey: .editorLanguage)
+    agePublicKey = try container.decodeIfPresent(String.self, forKey: .agePublicKey)
+    sourceType = try container.decodeIfPresent(String.self, forKey: .sourceType)
+    sourceName = try container.decodeIfPresent(String.self, forKey: .sourceName)
+    mode = try container.decodeIfPresent(String.self, forKey: .mode)
+    includeUnsupportedProxy = try container.decodeIfPresent(
+      Bool.self,
+      forKey: .includeUnsupportedProxy
+    )
+    produceType = try container.decodeIfPresent(String.self, forKey: .produceType)
+  }
+}
+
 enum FileKind: String, CaseIterable, Identifiable, Sendable {
   case regular = "file"
   case mihomo = "mihomoConfig"

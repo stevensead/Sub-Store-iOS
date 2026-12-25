@@ -3,18 +3,32 @@ import UIKit
 
 struct ResourceTagPickerSheet: View {
   @Environment(\.dismiss) private var dismiss
+  @Environment(ResourceSyncBus.self) private var syncBus
 
   @Binding private var tagsText: String
   private let suggestions: [String]
+  private let otherModuleTags: [CrossModuleTagOption]
+  private let showOtherModules: Bool
+  private let allowsManagementEntry: Bool
 
   @State private var selectedTags: [String]
   @State private var searchText = ""
   @State private var newTag = ""
   @State private var editMode = EditMode.active
+  @State private var showsTagManagement = false
 
-  init(tagsText: Binding<String>, suggestions: [String]) {
+  init(
+    tagsText: Binding<String>,
+    suggestions: [String],
+    otherModuleTags: [CrossModuleTagOption] = [],
+    showOtherModules: Bool = true,
+    allowsManagementEntry: Bool = true
+  ) {
     _tagsText = tagsText
     self.suggestions = suggestions
+    self.otherModuleTags = otherModuleTags
+    self.showOtherModules = showOtherModules
+    self.allowsManagementEntry = allowsManagementEntry
     _selectedTags = State(initialValue: ResourceTags.parse(tagsText.wrappedValue))
   }
 
@@ -23,6 +37,9 @@ struct ResourceTagPickerSheet: View {
       List {
         selectedSection
         availableSection
+        if showOtherModules && !filteredOtherModuleTags.isEmpty {
+          otherModulesSection
+        }
         createSection
       }
       .scrollContentBackground(.hidden)
@@ -36,7 +53,13 @@ struct ResourceTagPickerSheet: View {
         ToolbarItem(placement: .cancellationAction) {
           Button(L10n.tr("取消")) { dismiss() }
         }
-        ToolbarItem(placement: .confirmationAction) {
+        ToolbarItemGroup(placement: .confirmationAction) {
+          if allowsManagementEntry {
+            Button(L10n.tr("管理")) {
+              showsTagManagement = true
+            }
+            .accessibilityIdentifier("选择器打开标签管理")
+          }
           Button(L10n.tr("完成")) { applySelection() }
             .fontWeight(.semibold)
         }
@@ -64,6 +87,13 @@ struct ResourceTagPickerSheet: View {
           .accessibilityIdentifier("应用标签")
         }
       }
+      .sheet(isPresented: $showsTagManagement) {
+        ResourceTagManagementSheet()
+      }
+      .onChange(of: syncBus.tagMutationRevision) { _, _ in
+        guard let mutation = syncBus.lastTagMutation?.action.tagMutation else { return }
+        selectedTags = ResourceTags.transform(selectedTags, mutation: mutation)
+      }
     }
     .tint(SubStorePalette.control)
     .presentationDetents([.large])
@@ -80,7 +110,7 @@ struct ResourceTagPickerSheet: View {
           HStack {
             Image(systemName: "line.3.horizontal")
               .foregroundStyle(.tertiary)
-            Text(tag)
+            Text(verbatim: tag)
             Spacer()
             Button(L10n.tr("移除 %@", tag), systemImage: "xmark.circle.fill") {
               selectedTags.removeAll { $0 == tag }
@@ -119,6 +149,48 @@ struct ResourceTagPickerSheet: View {
     }
   }
 
+  private var otherModulesSection: some View {
+    Section {
+      ForEach(filteredOtherModuleTags) { option in
+        Button {
+          if !selectedTags.contains(option.name) {
+            selectedTags.append(option.name)
+          }
+        } label: {
+          HStack(spacing: 8) {
+            Image(systemName: "plus.circle")
+              .foregroundStyle(SubStorePalette.control)
+            Text(verbatim: option.name)
+              .foregroundStyle(SubStorePalette.ink)
+              .lineLimit(1)
+            Spacer(minLength: 6)
+            HStack(spacing: 4) {
+              ForEach(option.scopes, id: \.self) { scope in
+                Text(verbatim: scope.compactBadgeTitle)
+                  .font(.caption2.weight(.medium))
+                  .foregroundStyle(SubStorePalette.ink2)
+                  .padding(.horizontal, 6)
+                  .padding(.vertical, 2)
+                  .background(SubStorePalette.ink.opacity(0.07), in: Capsule())
+              }
+            }
+          }
+          .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("复用其他模块标签-\(option.name)")
+      }
+    } header: {
+      HStack {
+        Text(L10n.tr("其他模块已有标签"))
+        Spacer()
+        Text(L10n.tr("点击即可复用"))
+          .font(.caption2)
+          .foregroundStyle(SubStorePalette.ink3)
+      }
+    }
+  }
+
   private var createSection: some View {
     Section {
       HStack {
@@ -143,6 +215,16 @@ struct ResourceTagPickerSheet: View {
       .filter {
         searchText.isEmpty || $0.localizedCaseInsensitiveContains(searchText)
       }
+  }
+
+  private var filteredOtherModuleTags: [CrossModuleTagOption] {
+    let availableSet = Set(suggestions)
+    let selectedSet = Set(selectedTags)
+    return otherModuleTags.filter { option in
+      !selectedSet.contains(option.name)
+        && !availableSet.contains(option.name)
+        && (searchText.isEmpty || option.name.localizedCaseInsensitiveContains(searchText))
+    }
   }
 
   private var normalizedNewTag: String? {

@@ -26,6 +26,7 @@ struct SettingsHomeView: View {
   @State private var confirmSheet: SettingsConfirmSheet?
   @State private var rememberDownloadTokenStrategy = false
   @State private var pushedRoute: SettingsRoute?
+  @State private var showsTagManagement = false
   @State private var showsAgeHelper = false
   @State private var showsIconLibrary = false
   @State private var browsedIconURL = ""
@@ -160,6 +161,9 @@ struct SettingsHomeView: View {
       ActivityView(items: [file.url])
         .presentationDetents([.medium])
     }
+    .sheet(isPresented: $showsTagManagement) {
+      ResourceTagManagementSheet()
+    }
     .sheet(isPresented: $showsAgeHelper) {
       AgeKeyHelperSheet(standaloneMode: .publicKey)
     }
@@ -179,6 +183,7 @@ struct SettingsHomeView: View {
       )
       let hadLoaded = store.loadState == .loaded
       await store.loadIfNeeded()
+      await store.loadRemoteTagSummary(supportsTags: appState.environment?.supportsTags ?? false)
       if !hadLoaded && store.loadState == .loaded {
         preferences.applyRemoteAppearance(store.draft)
       }
@@ -187,6 +192,7 @@ struct SettingsHomeView: View {
     .refreshable {
       await store.load(force: true)
       await store.loadArchiveCount()
+      await store.loadRemoteTagSummary(supportsTags: appState.environment?.supportsTags ?? false)
     }
     .onChange(of: coordinator.target) { _, _ in
       applyImportedBackup()
@@ -395,6 +401,24 @@ struct SettingsHomeView: View {
 
   private var toolboxSection: some View {
     Section {
+      Button {
+        showsTagManagement = true
+      } label: {
+        FormChevronRow {
+          HStack {
+            Label(L10n.tr("标签管理"), systemImage: "tag")
+              .foregroundStyle(SubStorePalette.ink)
+            Spacer()
+            Text(L10n.tr("%lld 个标签", Int64(globalTagCount)))
+              .font(SubStoreTypography.facts)
+              .foregroundStyle(SubStorePalette.ink3)
+              .monospacedDigit()
+          }
+        }
+      }
+      .buttonStyle(.plain)
+      .accessibilityIdentifier("设置标签管理")
+
       if appState.environment?.supportsArchive ?? true {
         NavigationLink {
           ArchiveListView()
@@ -531,6 +555,14 @@ struct SettingsHomeView: View {
   }
 
   // MARK: - 辅助逻辑
+
+  private var globalTagCount: Int {
+    let _ = tabStores.tagPreferences.revision
+    return tabStores.globalTagSummaries(
+      contextID: appState.connectionContextID.uuidString,
+      includeShares: appState.environment?.supportsShare ?? true
+    ).count
+  }
 
   private var backendVersionSummary: String {
     guard let environment = appState.environment else { return L10n.tr("Sub-Store 后端") }

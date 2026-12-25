@@ -12,6 +12,8 @@ struct ShareEditorView: View {
 
   @Environment(AppState.self) private var appState
   @Environment(AppNotificationCenter.self) private var notifications
+  @Environment(AppTabStores.self) private var tabStores
+  @Environment(ResourceSyncBus.self) private var syncBus
 
   let route: SharesRoute
   let store: SharesStore
@@ -86,7 +88,23 @@ struct ShareEditorView: View {
     .sensoryFeedback(.selection, trigger: copyFeedbackTrigger)
     .task { loadDraft() }
     .sheet(isPresented: $showsTagPicker) {
-      ResourceTagPickerSheet(tagsText: $draft.tags, suggestions: store.tags)
+      let crossModule = tabStores.crossModuleTagOptions(
+        for: .shares,
+        contextID: appState.connectionContextID.uuidString,
+        includeShares: appState.environment?.supportsShare ?? true,
+        includeOtherModules: true
+      )
+      ResourceTagPickerSheet(
+        tagsText: $draft.tags,
+        suggestions: ResourceTags.merged(store.tags, selected: crossModule.currentTags),
+        otherModuleTags: crossModule.otherTags,
+        showOtherModules: true
+      )
+    }
+    .onChange(of: syncBus.tagMutationRevision) { _, _ in
+      guard let mutation = syncBus.lastTagMutation?.action.tagMutation else { return }
+      draft.tags = ResourceTags.transformString(draft.tags, mutation: mutation)
+      baselineDraft.tags = ResourceTags.transformString(baselineDraft.tags, mutation: mutation)
     }
     .sheet(isPresented: $showsIconLibrary) {
       IconLibrarySheet(iconURL: $draft.icon)

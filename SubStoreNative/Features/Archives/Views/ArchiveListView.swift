@@ -109,7 +109,8 @@ struct ArchiveListView: View {
     .task(id: appState.connectionContextID) {
       store.configure(
         client: appState.apiClient,
-        baseURL: appState.currentProfile?.baseURL
+        baseURL: appState.currentProfile?.baseURL,
+        contextID: appState.connectionContextID.uuidString
       )
       await store.load(force: true)
     }

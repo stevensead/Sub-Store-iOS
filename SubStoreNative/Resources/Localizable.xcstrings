@@ -409,6 +409,23 @@
         }
       }
     },
+    "%lld 个标签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld tag(s)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 个标签"
+          }
+        }
+      }
+    },
     "%lld 个组合引用": {
       "extractionState": "manual",
       "localizations": {
@@ -541,6 +558,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "%lld 行 · %@"
+          }
+        }
+      }
+    },
+    "%lld 项": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld item(s)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%lld 项"
           }
         }
       }
@@ -3197,6 +3231,23 @@
         }
       }
     },
+    "为订阅、分享、文件或同步配置添加标签后，可在此统一管理与排序。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags added to subscriptions, shares, files, or sync configs can be managed and sorted here."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "为订阅、分享、文件或同步配置添加标签后，可在此统一管理与排序。"
+          }
+        }
+      }
+    },
     "为订阅或文件生成带过期时间或次数限制的独立分享链接。": {
       "extractionState": "manual",
       "localizations": {
@@ -3996,6 +4047,23 @@
         }
       }
     },
+    "以下组合订阅的成员将变化": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Membership will change in these collections"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "以下组合订阅的成员将变化"
+          }
+        }
+      }
+    },
     "以下配置仅同步至后端供浏览器 Web 前端使用，不影响 iOS 原生界面的布局与交互。": {
       "extractionState": "manual",
       "localizations": {
@@ -4455,6 +4523,23 @@
         }
       }
     },
+    "保存关联": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Save Assignments"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存关联"
+          }
+        }
+      }
+    },
     "保存关联变更（已选 %lld）": {
       "extractionState": "manual",
       "localizations": {
@@ -4553,6 +4638,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "保存成功"
+          }
+        }
+      }
+    },
+    "保存标签顺序失败": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to save tag order"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保存标签顺序失败"
           }
         }
       }
@@ -4982,6 +5084,23 @@
         }
       }
     },
+    "全局标签顺序": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Global Tag Order"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全局标签顺序"
+          }
+        }
+      }
+    },
     "全屏编辑": {
       "extractionState": "manual",
       "localizations": {
@@ -5097,6 +5216,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "全部替换"
+          }
+        }
+      }
+    },
+    "全部标签（%lld）· 拖动可全局排序": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "All Tags (%lld) · Drag to Reorder Globally"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "全部标签（%lld）· 拖动可全局排序"
           }
         }
       }
@@ -5254,6 +5390,23 @@
         }
       }
     },
+    "关联%@（已选 %lld / %lld）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Linked %@ (%lld / %lld selected)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关联%@（已选 %lld / %lld）"
+          }
+        }
+      }
+    },
     "关联产物未变化": {
       "extractionState": "manual",
       "localizations": {
@@ -5356,6 +5509,23 @@
         }
       }
     },
+    "关联订阅 %lld": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sub refs %lld"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "关联订阅 %lld"
+          }
+        }
+      }
+    },
     "关键词或正则（回车查询）": {
       "extractionState": "manual",
       "localizations": {
@@ -5407,6 +5577,23 @@
         }
       }
     },
+    "其他模块已有标签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tags from Other Modules"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "其他模块已有标签"
+          }
+        }
+      }
+    },
     "具体来源": {
       "extractionState": "manual",
       "localizations": {
@@ -5420,6 +5607,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "具体来源"
+          }
+        }
+      }
+    },
+    "兼容模式将逐条更新已加载模块中的匹配资源。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compatibility mode will update matching items one by one in loaded modules."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "兼容模式将逐条更新已加载模块中的匹配资源。"
           }
         }
       }
@@ -6138,6 +6342,23 @@
         }
       }
     },
+    "创建标签失败": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Failed to create tag"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "创建标签失败"
+          }
+        }
+      }
+    },
     "删除": {
       "extractionState": "manual",
       "localizations": {
@@ -6253,6 +6474,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "删除后端"
+          }
+        }
+      }
+    },
+    "删除成功": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted successfully"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除成功"
+          }
+        }
+      }
+    },
+    "删除成功，已更新 %lld 个条目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deleted successfully (%lld item(s) updated)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除成功，已更新 %lld 个条目"
           }
         }
       }
@@ -7566,6 +7821,23 @@
         }
       }
     },
+    "原标签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current Tag"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "原标签"
+          }
+        }
+      }
+    },
     "原生 SwiftUI · Swift 6.0": {
       "extractionState": "manual",
       "localizations": {
@@ -8059,6 +8331,23 @@
         }
       }
     },
+    "合并后的目标标签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target Tag Name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并后的目标标签"
+          }
+        }
+      }
+    },
     "合并多条单条订阅并统一执行节点操作链": {
       "extractionState": "manual",
       "localizations": {
@@ -8072,6 +8361,108 @@
           "stringUnit": {
             "state": "translated",
             "value": "合并多条单条订阅并统一执行节点操作链"
+          }
+        }
+      }
+    },
+    "合并成功": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged successfully"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并成功"
+          }
+        }
+      }
+    },
+    "合并成功，已更新 %lld 个文件": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged successfully (%lld file(s) updated)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并成功，已更新 %lld 个文件"
+          }
+        }
+      }
+    },
+    "合并成功，已更新 %lld 个条目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged successfully (%lld item(s) updated)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并成功，已更新 %lld 个条目"
+          }
+        }
+      }
+    },
+    "合并成功，已更新 %lld 条分享": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged successfully (%lld share(s) updated)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并成功，已更新 %lld 条分享"
+          }
+        }
+      }
+    },
+    "合并成功，已更新 %lld 条订阅": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged successfully (%lld subscription(s) updated)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并成功，已更新 %lld 条订阅"
+          }
+        }
+      }
+    },
+    "合并成功，已更新 %lld 项产物": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged successfully (%lld artifact(s) updated)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并成功，已更新 %lld 项产物"
           }
         }
       }
@@ -8110,6 +8501,57 @@
         }
       }
     },
+    "合并标签部分失败：成功 %lld 个，失败 %lld 个": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge partially failed: %lld succeeded, %lld failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并标签部分失败：成功 %lld 个，失败 %lld 个"
+          }
+        }
+      }
+    },
+    "合并标签部分失败：成功 %lld 条，失败 %lld 条": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge partially failed: %lld succeeded, %lld failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并标签部分失败：成功 %lld 条，失败 %lld 条"
+          }
+        }
+      }
+    },
+    "合并标签部分失败：成功 %lld 项，失败 %lld 项": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge partially failed: %lld succeeded, %lld failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "合并标签部分失败：成功 %lld 项，失败 %lld 项"
+          }
+        }
+      }
+    },
     "合并顺序（已选 %lld 条）": {
       "extractionState": "manual",
       "localizations": {
@@ -8140,6 +8582,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "同时关联%@（可选，已选 %lld）"
+          }
+        }
+      }
+    },
+    "同时影响 %lld 个分享（%@）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Content will also change for %lld share(s) (%@)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时影响 %lld 个分享（%@）"
           }
         }
       }
@@ -12343,6 +12802,23 @@
         }
       }
     },
+    "已合并标签至「%@」": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merged tags into \"%@\""
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已合并标签至「%@」"
+          }
+        }
+      }
+    },
     "已同步 %lld 项": {
       "extractionState": "manual",
       "localizations": {
@@ -14332,6 +14808,40 @@
         }
       }
     },
+    "当前后端版本暂不支持集中标签管理接口": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Current backend does not support centralized tag management APIs"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前后端版本暂不支持集中标签管理接口"
+          }
+        }
+      }
+    },
+    "当前后端版本较低（< 2.46.0），重命名、合并与删除将通过兼容模式逐条同步，暂不支持变更前影响预览。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This backend (< 2.46.0) uses legacy per-item sync for renaming, merging, and deleting tags; impact preview is unavailable."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "当前后端版本较低（< 2.46.0），重命名、合并与删除将通过兼容模式逐条同步，暂不支持变更前影响预览。"
+          }
+        }
+      }
+    },
     "当前图标": {
       "extractionState": "manual",
       "localizations": {
@@ -14604,6 +15114,40 @@
         }
       }
     },
+    "影响范围已变化，请查看最新预览后再提交。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The affected items have changed. Review the updated preview before submitting."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影响范围已变化，请查看最新预览后再提交。"
+          }
+        }
+      }
+    },
+    "影响预览": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Impact Preview"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "影响预览"
+          }
+        }
+      }
+    },
     "彻底删除": {
       "extractionState": "manual",
       "localizations": {
@@ -14617,6 +15161,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "彻底删除"
+          }
+        }
+      }
+    },
+    "待删除标签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag to Delete"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待删除标签"
           }
         }
       }
@@ -14685,6 +15246,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "快捷操作"
+          }
+        }
+      }
+    },
+    "快捷选择目标：": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quick pick target:"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "快捷选择目标："
           }
         }
       }
@@ -15607,6 +16185,23 @@
         }
       }
     },
+    "拖动右侧手柄可调整全局标签显示顺序，调整后自动保存并同步至所有模块与归档页。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag the handle on the right to reorder tags globally. Changes are saved automatically across all modules and archives."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拖动右侧手柄可调整全局标签显示顺序，调整后自动保存并同步至所有模块与归档页。"
+          }
+        }
+      }
+    },
     "括号与引号平衡检查通过": {
       "extractionState": "manual",
       "localizations": {
@@ -15926,6 +16521,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "按此标签筛选"
+          }
+        }
+      }
+    },
+    "按此标签筛选%@列表": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Filter %@ by This Tag"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按此标签筛选%@列表"
           }
         }
       }
@@ -16508,6 +17120,23 @@
         }
       }
     },
+    "搜索筛选状态下暂不支持拖拽排序。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Drag-to-reorder is disabled while searching."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索筛选状态下暂不支持拖拽排序。"
+          }
+        }
+      }
+    },
     "搜索结果 · %lld": {
       "extractionState": "manual",
       "localizations": {
@@ -16657,6 +17286,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "操作失败"
+          }
+        }
+      }
+    },
+    "操作已保存，但部分列表刷新失败。请下拉刷新查看最新数据。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Changes saved, but some lists failed to refresh. Pull to refresh to view the latest data."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "操作已保存，但部分列表刷新失败。请下拉刷新查看最新数据。"
           }
         }
       }
@@ -17341,6 +17987,23 @@
         }
       }
     },
+    "新增订阅 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscriptions added — %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增订阅 %@"
+          }
+        }
+      }
+    },
     "新建 Artifact": {
       "extractionState": "manual",
       "localizations": {
@@ -17524,6 +18187,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "新条目插入位置"
+          }
+        }
+      }
+    },
+    "新标签名称": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Tag Name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新标签名称"
           }
         }
       }
@@ -17881,6 +18561,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "无法继续"
+          }
+        }
+      }
+    },
+    "无法获取影响范围，请重试。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Could not load affected items. Please try again."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "无法获取影响范围，请重试。"
           }
         }
       }
@@ -18548,6 +19245,23 @@
         }
       }
     },
+    "暂无标签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Tags Yet"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无标签"
+          }
+        }
+      }
+    },
     "暂无正则规则，请在上方输入后点击加号添加。": {
       "extractionState": "manual",
       "localizations": {
@@ -18905,6 +19619,23 @@
         }
       }
     },
+    "最多 %lld 个字符，不能包含逗号；创建后将自动同步至全局标签列表。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Up to %lld characters, no commas; synced to the global tag list once created."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "最多 %lld 个字符，不能包含逗号；创建后将自动同步至全局标签列表。"
+          }
+        }
+      }
+    },
     "最大并发数": {
       "extractionState": "manual",
       "localizations": {
@@ -19105,6 +19836,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "服务器与端口"
+          }
+        }
+      }
+    },
+    "未使用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unused"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未使用"
           }
         }
       }
@@ -20367,6 +21115,23 @@
         }
       }
     },
+    "标签创建成功": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag created"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标签创建成功"
+          }
+        }
+      }
+    },
     "标签名称": {
       "extractionState": "manual",
       "localizations": {
@@ -20401,6 +21166,23 @@
         }
       }
     },
+    "标签名称不能包含英文逗号": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag name cannot contain a comma"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标签名称不能包含英文逗号"
+          }
+        }
+      }
+    },
     "标签名称未变化": {
       "extractionState": "manual",
       "localizations": {
@@ -20431,6 +21213,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "标签最多 30 个字符，不能包含逗号。"
+          }
+        }
+      }
+    },
+    "标签管理": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag Management"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标签管理"
+          }
+        }
+      }
+    },
+    "标签顺序已保存": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag order saved"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标签顺序已保存"
           }
         }
       }
@@ -21145,6 +21961,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在加载 Artifact"
+          }
+        }
+      }
+    },
+    "正在加载全局标签…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading global tags…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在加载全局标签…"
           }
         }
       }
@@ -21931,6 +22764,23 @@
         }
       }
     },
+    "正在获取影响范围…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loading affected items…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在获取影响范围…"
+          }
+        }
+      }
+    },
     "正在获取流量…": {
       "extractionState": "manual",
       "localizations": {
@@ -21961,6 +22811,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "正在连接下载服务器…"
+          }
+        }
+      }
+    },
+    "正在重置标签顺序…": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resetting tag order…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在重置标签顺序…"
           }
         }
       }
@@ -23512,6 +24379,23 @@
         }
       }
     },
+    "点击即可复用": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tap to reuse"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "点击即可复用"
+          }
+        }
+      }
+    },
     "点击右上角「新建」创建标签，可保留在本地随时选用，也可直接批量关联现有%@。": {
       "extractionState": "manual",
       "localizations": {
@@ -23886,6 +24770,23 @@
         }
       }
     },
+    "目标标签已存在，保存后将自动合并并去重。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Target tag already exists; saving will automatically merge and deduplicate."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "目标标签已存在，保存后将自动合并并去重。"
+          }
+        }
+      }
+    },
     "直接复用当前激活后端的 GitHub Gist 令牌（自动屏蔽 GitLab 令牌）": {
       "extractionState": "manual",
       "localizations": {
@@ -23954,6 +24855,23 @@
         }
       }
     },
+    "确认": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confirm"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认"
+          }
+        }
+      }
+    },
     "确认删除": {
       "extractionState": "manual",
       "localizations": {
@@ -23971,6 +24889,23 @@
         }
       }
     },
+    "确认合并": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Merge"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认合并"
+          }
+        }
+      }
+    },
     "确认恢复": {
       "extractionState": "manual",
       "localizations": {
@@ -23984,6 +24919,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "确认恢复"
+          }
+        }
+      }
+    },
+    "确认清除自定义的全局标签顺序并恢复默认排序吗？": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clear custom global tag order and restore the default order?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "确认清除自定义的全局标签顺序并恢复默认排序吗？"
           }
         }
       }
@@ -24362,6 +25314,23 @@
         }
       }
     },
+    "移除订阅 %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Subscriptions removed — %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "移除订阅 %@"
+          }
+        }
+      }
+    },
     "稍后": {
       "extractionState": "manual",
       "localizations": {
@@ -24698,6 +25667,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "简洁模式显示备注"
+          }
+        }
+      }
+    },
+    "管理": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Manage"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "管理"
           }
         }
       }
@@ -27235,6 +28221,23 @@
         }
       }
     },
+    "该标签已存在": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tag already exists"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "该标签已存在"
+          }
+        }
+      }
+    },
     "该标签已存在；若下方勾选了条目，将直接为其追加该标签。": {
       "extractionState": "manual",
       "localizations": {
@@ -27626,6 +28629,23 @@
         }
       }
     },
+    "请至少选择一个与目标标签不同的待合并标签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select at least one source tag different from the target tag"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请至少选择一个与目标标签不同的待合并标签"
+          }
+        }
+      }
+    },
     "请调整搜索关键词、正则规则或级别筛选条件。": {
       "extractionState": "manual",
       "localizations": {
@@ -27741,6 +28761,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "请输入文件名称"
+          }
+        }
+      }
+    },
+    "请输入新的标签名称": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter new tag name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请输入新的标签名称"
           }
         }
       }
@@ -27996,6 +29033,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "资源、响应头与脚本缓存"
+          }
+        }
+      }
+    },
+    "资源条目本身不会被删除，仅移除此标签。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resources themselves will not be deleted; only this tag will be removed."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资源条目本身不会被删除，仅移除此标签。"
           }
         }
       }
@@ -28285,6 +29339,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "输入匹配正则，如 (?i)香港|HK"
+          }
+        }
+      }
+    },
+    "输入或从上方点选目标标签名称": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter or pick a target tag name"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入或从上方点选目标标签名称"
+          }
+        }
+      }
+    },
+    "输入有效变更后将自动预览影响范围。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enter a valid change to preview affected items automatically."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "输入有效变更后将自动预览影响范围。"
           }
         }
       }
@@ -29360,6 +30448,23 @@
         }
       }
     },
+    "选择要合并的标签（已选 %lld）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Select Tags to Merge (%lld selected)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "选择要合并的标签（已选 %lld）"
+          }
+        }
+      }
+    },
     "选择语言": {
       "extractionState": "manual",
       "localizations": {
@@ -29475,6 +30580,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "通过指定 DNS 提供商解析节点域名"
+          }
+        }
+      }
+    },
+    "部分条目同步失败：成功 %lld 条，失败 %lld 条": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Some items failed to sync: %lld succeeded, %lld failed"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "部分条目同步失败：成功 %lld 条，失败 %lld 条"
           }
         }
       }
@@ -29666,6 +30788,57 @@
         }
       }
     },
+    "重命名成功": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renamed successfully"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名成功"
+          }
+        }
+      }
+    },
+    "重命名成功，已更新 %lld 个条目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renamed successfully (%lld item(s) updated)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名成功，已更新 %lld 个条目"
+          }
+        }
+      }
+    },
+    "重命名或合并标签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rename or Merge Tag"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重命名或合并标签"
+          }
+        }
+      }
+    },
     "重命名标签": {
       "extractionState": "manual",
       "localizations": {
@@ -29798,6 +30971,40 @@
           "stringUnit": {
             "state": "translated",
             "value": "重新拉取预览"
+          }
+        }
+      }
+    },
+    "重置全局标签排序": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Global Tag Order"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置全局标签排序"
+          }
+        }
+      }
+    },
+    "重置排序": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reset Order"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "重置排序"
           }
         }
       }
@@ -30516,6 +31723,40 @@
         }
       }
     },
+    "预计将从 %lld 个条目中移除该标签": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Will remove this tag from %lld item(s)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预计将从 %lld 个条目中移除该标签"
+          }
+        }
+      }
+    },
+    "预计将更新 %lld 个条目": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Will update %lld item(s)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "预计将更新 %lld 个条目"
+          }
+        }
+      }
+    },
     "香港": {
       "extractionState": "manual",
       "localizations": {
@@ -30852,6 +32093,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "默认超时（毫秒）"
+          }
+        }
+      }
+    },
+    "（含 %lld 个组合订阅的关联订阅标签）": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": " (including %lld collection subscription tag reference(s))"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "（含 %lld 个组合订阅的关联订阅标签）"
           }
         }
       }

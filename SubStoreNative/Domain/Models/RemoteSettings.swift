@@ -158,6 +158,44 @@ struct RemoteSettings: Codable, Equatable, Sendable {
     return SubStoreTimestamp.date(from: raw)
   }
 
+  /// 全局标签排序（兼容数组与历史逗号分隔字符串脏数据，自动去空白与保序去重）。
+  var tagOrder: [String] {
+    Self.decodeTagArray(values["tagOrder"])
+  }
+
+  /// 全局自定义预设标签（兼容数组与历史逗号分隔字符串脏数据，自动去空白与保序去重）。
+  var customTags: [String] {
+    Self.decodeTagArray(values["customTags"])
+  }
+
+  /// 返回更新了 `tagOrder` / `customTags` 后的副本，便于本地即时同步服务端返回结果。
+  func updatingTags(tagOrder: [String]? = nil, customTags: [String]? = nil) -> RemoteSettings {
+    var nextValues = values
+    if let tagOrder {
+      nextValues["tagOrder"] = .array(orderedUniqueTags([tagOrder]).map(JSONValue.string))
+    }
+    if let customTags {
+      nextValues["customTags"] = .array(orderedUniqueTags([customTags]).map(JSONValue.string))
+    }
+    return RemoteSettings(values: nextValues)
+  }
+
+  nonisolated static func decodeTagArray(_ value: JSONValue?) -> [String] {
+    guard let value else { return [] }
+    switch value {
+    case .array(let items):
+      let strings = items.compactMap { item -> String? in
+        if case .string(let text) = item { return text }
+        return nil
+      }
+      return orderedUniqueTags([strings])
+    case .string(let raw):
+      return ResourceTags.parse(raw)
+    default:
+      return []
+    }
+  }
+
   private func number(_ key: String) -> Double? {
     switch values[key] {
     case .number(let value): value

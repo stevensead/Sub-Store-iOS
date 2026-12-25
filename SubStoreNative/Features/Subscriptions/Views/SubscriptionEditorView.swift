@@ -16,6 +16,10 @@ struct SubscriptionEditorView: View {
   let onClose: () -> Void
   var onDidMutate: (() -> Void)?
 
+  @Environment(AppState.self) private var appState
+  @Environment(AppTabStores.self) private var tabStores
+  @Environment(ResourceSyncBus.self) private var syncBus
+
   @State private var draft = SubscriptionDraft(kind: .subscription)
   @State private var baselineDraft = SubscriptionDraft(kind: .subscription)
   @State private var selectedTab = WorkspaceTab.general
@@ -133,12 +137,39 @@ struct SubscriptionEditorView: View {
       }
     }
     .sheet(isPresented: $showsTagPicker) {
-      ResourceTagPickerSheet(tagsText: $draft.tags, suggestions: store.tags)
+      let crossModule = tabStores.crossModuleTagOptions(
+        for: .subscriptions,
+        contextID: appState.connectionContextID.uuidString,
+        includeShares: appState.environment?.supportsShare ?? true,
+        includeOtherModules: true
+      )
+      ResourceTagPickerSheet(
+        tagsText: $draft.tags,
+        suggestions: ResourceTags.merged(store.tags, selected: crossModule.currentTags),
+        otherModuleTags: crossModule.otherTags,
+        showOtherModules: true
+      )
     }
     .sheet(isPresented: $showsSubscriptionTagPicker) {
+      // 组合订阅的关联订阅标签（subscriptionTags）严格关闭跨模块建议（对齐前端 :show-other-modules="tagType !== 'linkTag'"）
       ResourceTagPickerSheet(
         tagsText: $draft.subscriptionTags,
-        suggestions: store.tags
+        suggestions: store.linkableSubscriptionTags,
+        otherModuleTags: [],
+        showOtherModules: false
+      )
+    }
+    .onChange(of: syncBus.tagMutationRevision) { _, _ in
+      guard let mutation = syncBus.lastTagMutation?.action.tagMutation else { return }
+      draft.tags = ResourceTags.transformString(draft.tags, mutation: mutation)
+      baselineDraft.tags = ResourceTags.transformString(baselineDraft.tags, mutation: mutation)
+      draft.subscriptionTags = ResourceTags.transformString(
+        draft.subscriptionTags,
+        mutation: mutation
+      )
+      baselineDraft.subscriptionTags = ResourceTags.transformString(
+        baselineDraft.subscriptionTags,
+        mutation: mutation
       )
     }
     .sheet(isPresented: $showsIconLibrary) {

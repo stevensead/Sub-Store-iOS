@@ -348,6 +348,31 @@ struct ShareRecord: Codable, Equatable, Sendable, Identifiable {
   }
 }
 
+extension ShareRecord {
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    type = try container.decode(ShareResourceType.self, forKey: .type)
+    name = try container.decode(String.self, forKey: .name)
+    displayName = try container.decodeIfPresent(String.self, forKey: .displayName)
+    remark = try container.decodeIfPresent(String.self, forKey: .remark)
+    tag = try container.decodeFlexibleTagsIfPresent(forKey: .tag)
+    icon = try container.decodeIfPresent(String.self, forKey: .icon)
+    isIconColor = try container.decodeIfPresent(Bool.self, forKey: .isIconColor)
+    iconFit = try container.decodeIfPresent(ImageFitMode.self, forKey: .iconFit)
+    token = try container.decodeIfPresent(String.self, forKey: .token)
+    agePublicKey = try container.decodeIfPresent(String.self, forKey: .agePublicKey)
+    mode = try container.decodeIfPresent(ShareExpirationMode.self, forKey: .mode)
+    expiresIn = try container.decodeIfPresent(String.self, forKey: .expiresIn)
+    expiresValue = try container.decodeIfPresent(String.self, forKey: .expiresValue)
+    expiresUnit = try container.decodeIfPresent(ShareExpirationUnit.self, forKey: .expiresUnit)
+    expiresAt = try container.decodeIfPresent(Int64.self, forKey: .expiresAt)
+    exp = try container.decodeIfPresent(Int64.self, forKey: .exp)
+    count = try container.decodeIfPresent(Int.self, forKey: .count)
+    usedCount = try container.decodeIfPresent(Int.self, forKey: .usedCount)
+    createdAt = try container.decodeIfPresent(Int64.self, forKey: .createdAt)
+  }
+}
+
 struct ShareCreationResult: Codable, Equatable, Sendable {
   let token: String
 }

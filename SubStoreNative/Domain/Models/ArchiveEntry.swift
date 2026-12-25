@@ -92,4 +92,23 @@ struct ArchiveEntry: Codable, Equatable, Sendable, Identifiable {
     }
     return itemType.title
   }
+
+  private enum CodingKeys: String, CodingKey {
+    case id, archivedAt, itemType, shareType, name, displayName, remark, tag, snapshot
+  }
+}
+
+extension ArchiveEntry {
+  init(from decoder: Decoder) throws {
+    let container = try decoder.container(keyedBy: CodingKeys.self)
+    id = try container.decode(String.self, forKey: .id)
+    archivedAt = try container.decodeIfPresent(Int64.self, forKey: .archivedAt)
+    itemType = try container.decode(ArchiveItemType.self, forKey: .itemType)
+    shareType = try container.decodeIfPresent(ShareResourceType.self, forKey: .shareType)
+    name = try container.decodeIfPresent(String.self, forKey: .name)
+    displayName = try container.decodeIfPresent(String.self, forKey: .displayName)
+    remark = try container.decodeIfPresent(String.self, forKey: .remark)
+    tag = try container.decodeFlexibleTagsIfPresent(forKey: .tag)
+    snapshot = try container.decodeIfPresent(JSONValue.self, forKey: .snapshot)
+  }
 }
