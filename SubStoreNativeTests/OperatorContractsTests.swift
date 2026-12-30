@@ -123,7 +123,8 @@ struct OperatorContractsTests {
     }
 
     // Sort Operator 必须是顶层 JSON String
-    let sortProcess = SubscriptionProcess(type: "Sort Operator", id: "sort-1", args: .string("random"))
+    let sortProcess = SubscriptionProcess(
+      type: "Sort Operator", id: "sort-1", args: .string("random"))
     let sortDraft = SortOperatorDraft.parse(from: sortProcess.args)
     #expect(sortDraft.order == .random)
     #expect(sortDraft.encodeToJSONValue() == .string("random"))
@@ -161,7 +162,7 @@ struct OperatorContractsTests {
     let object = encoded.objectValue ?? [:]
     #expect(object["type"] == .string("IPv6"))
     #expect(object["edns"] == nil)
-    #expect(object["cacheTtl"] == nil) // cache == disabled 时裁剪
+    #expect(object["cacheTtl"] == nil)  // cache == disabled 时裁剪
     #expect(object["url"] == nil)
     #expect(object["timeout"] == .string("3000"))
     #expect(object["futureFlag"] == .string("keep-me"))
@@ -181,17 +182,18 @@ struct OperatorContractsTests {
     #expect(customEncoded["dnsConcurrency"] == .string("8"))
     #expect(customEncoded["cacheTtl"] == .string("600"))
 
-    let summaryProcess = OperatorArgumentsContract.applying(.resolveDomain(draft), to: legacyProcess)
+    let summaryProcess = OperatorArgumentsContract.applying(
+      .resolveDomain(draft), to: legacyProcess)
     AppLocalization.withLanguage("zh-Hans") {
       #expect(ProcessSummaryFormatter.summarize(summaryProcess) == "自定义 DNS · IPv6 · 移除失败")
     }
   }
 
-  // MARK: - 家族 B：Region Filter / Type Filter（含 30 协议与旧数组兼容）
+  // MARK: - 家族 B：Region Filter / Type Filter（含 31 协议与旧数组兼容）
 
   @Test
-  func 区域与协议过滤兼容旧裸数组保留自定义项并完整覆盖30种协议() {
-    #expect(ProxyProtocolOption.all.count == 30)
+  func 区域与协议过滤兼容旧裸数组保留自定义项并完整覆盖31种协议() {
+    #expect(ProxyProtocolOption.all.count == 31)
 
     // 旧版裸数组兼容 Region Filter
     let legacyRegion = SubscriptionProcess(
@@ -208,7 +210,8 @@ struct OperatorContractsTests {
     regionDraft.selectAllPresets()
     #expect(regionDraft.values.count == 9)
 
-    let savedRegion = OperatorArgumentsContract.applying(.regionFilter(regionDraft), to: legacyRegion)
+    let savedRegion = OperatorArgumentsContract.applying(
+      .regionFilter(regionDraft), to: legacyRegion)
     #expect(savedRegion.args?.objectValue?["keep"] == .bool(true))
     AppLocalization.withLanguage("zh-Hans") {
       #expect(ProcessSummaryFormatter.summarize(savedRegion) == "保留 · HK, TW, SG, JP 等 9 项")
@@ -218,7 +221,9 @@ struct OperatorContractsTests {
     let legacyType = SubscriptionProcess(
       type: "Type Filter",
       id: "tf-1",
-      args: .array([.string("vless"), .string("hysteria2"), .string("trojan"), .string("future-proto")])
+      args: .array([
+        .string("vless"), .string("hysteria2"), .string("trojan"), .string("future-proto"),
+      ])
     )
     let typeDraft = TypeFilterDraft.parse(from: legacyType.args)
     #expect(typeDraft.keep == true)
@@ -237,7 +242,9 @@ struct OperatorContractsTests {
     let filterProcess = SubscriptionProcess(
       type: "Regex Filter",
       id: "rgf-1",
-      args: .object(["keep": .bool(false), "regex": .array([.string("过期"), .string("剩余")]), "x": .number(1)])
+      args: .object([
+        "keep": .bool(false), "regex": .array([.string("过期"), .string("剩余")]), "x": .number(1),
+      ])
     )
     let filterDraft = RegexFilterDraft.parse(from: filterProcess.args)
     #expect(filterDraft.keep == false)
@@ -396,6 +403,22 @@ struct OperatorContractsTests {
   func 协议过滤显示名对齐前端规范且不含已废弃协议() {
     #expect(ProxyProtocolOption.displayTitle(for: "masque-surge") == "MASQUE(Surge)")
     #expect(ProxyProtocolOption.displayTitle(for: "shadowquic") == "Shadow QUIC")
+    #expect(ProxyProtocolOption.displayTitle(for: "tsubasa") == "Tsubasa")
     #expect(!ProxyProtocolOption.all.contains { $0.code == "masque-sing-box" })
+
+    let juicityIndex = ProxyProtocolOption.all.firstIndex { $0.code == "juicity" }
+    let tsubasaIndex = ProxyProtocolOption.all.firstIndex { $0.code == "tsubasa" }
+    #expect(juicityIndex != nil)
+    #expect(tsubasaIndex == juicityIndex.map { $0 + 1 })
+
+    let protocolCount = Int64(ProxyProtocolOption.all.count)
+    AppLocalization.withLanguage("zh-Hans") {
+      #expect(L10n.tr("搜索 %lld 种代理协议", protocolCount) == "搜索 31 种代理协议")
+      #expect(L10n.tr("全部 %lld 种协议", protocolCount) == "全部 31 种协议")
+    }
+    AppLocalization.withLanguage("en") {
+      #expect(L10n.tr("搜索 %lld 种代理协议", protocolCount) == "Search 31 proxy protocols")
+      #expect(L10n.tr("全部 %lld 种协议", protocolCount) == "All 31 Protocols")
+    }
   }
 }

@@ -104,7 +104,9 @@ struct ResolveDomainOperatorForm: View {
       if draft.provider == .custom {
         VStack(alignment: .leading, spacing: 6) {
           Text(
-            L10n.tr("自定义 DNS:\n全平台支持 DoH\nNode.js 支持 DoH, DoT 和 TCP/UDP DNS\nLoon(Build ≥ 988) 支持 DoH/DoH3/DoQ 和 UDP DNS, 支持 auto(当前 DNS), system(系统 DNS). 除 DoH 外, 不支持 EDNS 和自定义证书校验")
+            L10n.tr(
+              "自定义 DNS:\n全平台支持 DoH\nNode.js 支持 DoH, DoT 和 TCP/UDP DNS\nLoon(Build ≥ 988) 支持 DoH/DoH3/DoQ 和 UDP DNS, 支持 auto(当前 DNS), system(系统 DNS). 除 DoH 外, 不支持 EDNS 和自定义证书校验"
+            )
           )
           .font(SubStoreTypography.facts)
           .foregroundStyle(SubStorePalette.ink3)
@@ -112,7 +114,9 @@ struct ResolveDomainOperatorForm: View {
           TextField(
             text: $draft.url,
             prompt: Text(
-              L10n.tr("每行一个 DNS: DoH 或 [udp://]1.1.1.1[:53] 或 tcp://1.1.1.1[:53] 或 tls://223.5.5.5[:853] 或 h3://dns.example[:443]/dns-query 或 quic://dns.adguard-dns.com[:853] 或 auto 或 system (括号内可省略, 具体支持哪些请查看上面不同运行环境说明)")
+              L10n.tr(
+                "每行一个 DNS: DoH 或 [udp://]1.1.1.1[:53] 或 tcp://1.1.1.1[:53] 或 tls://223.5.5.5[:853] 或 h3://dns.example[:443]/dns-query 或 quic://dns.adguard-dns.com[:853] 或 auto 或 system (括号内可省略, 具体支持哪些请查看上面不同运行环境说明)"
+              )
             )
             .foregroundStyle(SubStorePalette.ink3),
             axis: .vertical
@@ -145,10 +149,10 @@ struct ResolveDomainOperatorForm: View {
           ) {
             Text(L10n.tr("DNS 并发数"))
           }
-            .multilineTextAlignment(.trailing)
-            .keyboardType(.numberPad)
-            .frame(maxWidth: 120)
-            .accessibilityIdentifier("域名解析DNS并发")
+          .multilineTextAlignment(.trailing)
+          .keyboardType(.numberPad)
+          .frame(maxWidth: 120)
+          .accessibilityIdentifier("域名解析DNS并发")
         }
       }
     } header: {
@@ -190,10 +194,10 @@ struct ResolveDomainOperatorForm: View {
           ) {
             Text(L10n.tr("缓存有效期"))
           }
-            .multilineTextAlignment(.trailing)
-            .keyboardType(.numberPad)
-            .frame(maxWidth: 120)
-            .accessibilityIdentifier("域名解析缓存TTL")
+          .multilineTextAlignment(.trailing)
+          .keyboardType(.numberPad)
+          .frame(maxWidth: 120)
+          .accessibilityIdentifier("域名解析缓存TTL")
         }
       }
     } header: {
@@ -212,12 +216,12 @@ struct ResolveDomainOperatorForm: View {
         ) {
           Text(L10n.tr("EDNS 客户端 IP"))
         }
-          .font(SubStoreTypography.code)
-          .multilineTextAlignment(.trailing)
-          .textInputAutocapitalization(.never)
-          .autocorrectionDisabled()
-          .frame(maxWidth: 160)
-          .accessibilityIdentifier("域名解析EDNS")
+        .font(SubStoreTypography.code)
+        .multilineTextAlignment(.trailing)
+        .textInputAutocapitalization(.never)
+        .autocorrectionDisabled()
+        .frame(maxWidth: 160)
+        .accessibilityIdentifier("域名解析EDNS")
       }
 
       LabeledContent(L10n.tr("节点并发数")) {
@@ -227,9 +231,9 @@ struct ResolveDomainOperatorForm: View {
         ) {
           Text(L10n.tr("节点并发数"))
         }
-          .multilineTextAlignment(.trailing)
-          .keyboardType(.numberPad)
-          .frame(maxWidth: 120)
+        .multilineTextAlignment(.trailing)
+        .keyboardType(.numberPad)
+        .frame(maxWidth: 120)
       }
 
       LabeledContent(L10n.tr("超时时间 (ms)")) {
@@ -239,9 +243,9 @@ struct ResolveDomainOperatorForm: View {
         ) {
           Text(L10n.tr("超时时间"))
         }
-          .multilineTextAlignment(.trailing)
-          .keyboardType(.numberPad)
-          .frame(maxWidth: 120)
+        .multilineTextAlignment(.trailing)
+        .keyboardType(.numberPad)
+        .frame(maxWidth: 120)
       }
     } header: {
       Text(L10n.tr("高级网络参数（可选）"))
@@ -385,7 +389,7 @@ struct RegionFilterForm: View {
   }
 }
 
-// MARK: - 5. Type Filter 表单（30 种协议 + 搜索 + 常用/全部快速勾选）
+// MARK: - 5. Type Filter 表单（动态协议列表 + 搜索 + 常用/全部快速勾选）
 
 struct TypeFilterForm: View {
   @Binding var draft: TypeFilterDraft
@@ -419,9 +423,13 @@ struct TypeFilterForm: View {
     }
 
     Section {
-      SubStoreSearchField(L10n.tr("搜索 30 种代理协议"), text: $searchText, desk: true)
-        .formBareRow(bottom: 12)
-        .accessibilityIdentifier("协议搜索框")
+      SubStoreSearchField(
+        L10n.tr("搜索 %lld 种代理协议", Int64(ProxyProtocolOption.all.count)),
+        text: $searchText,
+        desk: true
+      )
+      .formBareRow(bottom: 12)
+      .accessibilityIdentifier("协议搜索框")
 
       HStack(spacing: 8) {
         Text(verbatim: "已选 \(draft.values.count) / \(ProxyProtocolOption.all.count)")
@@ -461,7 +469,7 @@ struct TypeFilterForm: View {
       Section {
         protocolChipsGrid(ProxyProtocolOption.all)
       } header: {
-        Text(L10n.tr("全部 30 种协议"))
+        Text(L10n.tr("全部 %lld 种协议", Int64(ProxyProtocolOption.all.count)))
       }
     } else {
       Section {

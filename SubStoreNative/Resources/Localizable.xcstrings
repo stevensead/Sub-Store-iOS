@@ -5186,19 +5186,19 @@
         }
       }
     },
-    "全部 30 种协议": {
+    "全部 %lld 种协议": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "All 30 Protocols"
+            "value": "All %lld Protocols"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "全部 30 种协议"
+            "value": "全部 %lld 种协议"
           }
         }
       }
@@ -7494,6 +7494,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "午夜星海连线织成的全球节点几何星轨。"
+          }
+        }
+      }
+    },
+    "协议数量动态计数": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dynamic Protocol Count"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "协议数量动态计数"
           }
         }
       }
@@ -11370,6 +11387,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "对齐上游 2.35.0 与 2.46.1 规范，在「设置 → 标签管理」及各资源列表入口统一新建、重命名、合并与删除标签，变更跨模块实时同步。"
+          }
+        }
+      }
+    },
+    "对齐上游 Sub-Store-Front-End 2.35.1 与 Sub-Store 2.46.2，类型过滤器新增 Tsubasa 协议支持，协议总数增至 31 种并严格保持上游排序。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aligned with upstream Sub-Store-Front-End 2.35.1 and Sub-Store 2.46.2, Type Filter now supports the Tsubasa protocol, bringing the total to 31 protocols in exact upstream order."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "对齐上游 Sub-Store-Front-End 2.35.1 与 Sub-Store 2.46.2，类型过滤器新增 Tsubasa 协议支持，协议总数增至 31 种并严格保持上游排序。"
           }
         }
       }
@@ -16865,19 +16899,19 @@
         }
       }
     },
-    "搜索 30 种代理协议": {
+    "搜索 %lld 种代理协议": {
       "extractionState": "manual",
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Search 30 proxy protocols"
+            "value": "Search %lld proxy protocols"
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "搜索 30 种代理协议"
+            "value": "搜索 %lld 种代理协议"
           }
         }
       }
@@ -18034,6 +18068,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "新增"
+          }
+        }
+      }
+    },
+    "新增 Tsubasa 代理协议过滤": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tsubasa Proxy Protocol Filter"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "新增 Tsubasa 代理协议过滤"
           }
         }
       }
@@ -25888,6 +25939,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "类型标识"
+          }
+        }
+      }
+    },
+    "类型过滤搜索提示与全部协议分组标题升级为动态统计当前受支持协议总数，后续跟随上游新增协议时自动同步，避免计数文案漂移。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Type Filter search prompt and All Protocols section header now dynamically display the total supported protocol count, staying in sync with future upstream additions."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "类型过滤搜索提示与全部协议分组标题升级为动态统计当前受支持协议总数，后续跟随上游新增协议时自动同步，避免计数文案漂移。"
           }
         }
       }

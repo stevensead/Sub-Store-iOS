@@ -43,6 +43,7 @@ nonisolated enum AppWhatsNewCatalog {
   /// 所有已收录版本（按版本号由新到旧排列）。
   static var allReleases: [AppWhatsNewRelease] {
     [
+      releaseV1015,
       releaseV1014,
       releaseV1013,
       releaseV1012,
@@ -59,7 +60,43 @@ nonisolated enum AppWhatsNewCatalog {
 
   /// 解析指定版本的 What's New；若当前版本尚未单独收录，则回落到最新已收录条目，确保「本版本新功能」入口永不空白。
   static func resolvedRelease(for rawVersion: String) -> AppWhatsNewRelease {
-    release(for: rawVersion) ?? releaseV1014
+    release(for: rawVersion) ?? releaseV1015
+  }
+
+  private static var releaseV1015: AppWhatsNewRelease {
+    AppWhatsNewRelease(
+      version: "1.0.15",
+      sections: [
+        AppWhatsNewSection(
+          id: "1.0.15-added",
+          category: .added,
+          items: [
+            AppWhatsNewFeature(
+              id: "1.0.15-tsubasa-protocol",
+              systemImage: "line.3.horizontal.decrease.circle.fill",
+              title: L10n.tr("新增 Tsubasa 代理协议过滤"),
+              description: L10n.tr(
+                "对齐上游 Sub-Store-Front-End 2.35.1 与 Sub-Store 2.46.2，类型过滤器新增 Tsubasa 协议支持，协议总数增至 31 种并严格保持上游排序。"
+              )
+            )
+          ]
+        ),
+        AppWhatsNewSection(
+          id: "1.0.15-improved",
+          category: .improved,
+          items: [
+            AppWhatsNewFeature(
+              id: "1.0.15-dynamic-protocol-count",
+              systemImage: "number.circle",
+              title: L10n.tr("协议数量动态计数"),
+              description: L10n.tr(
+                "类型过滤搜索提示与全部协议分组标题升级为动态统计当前受支持协议总数，后续跟随上游新增协议时自动同步，避免计数文案漂移。"
+              )
+            )
+          ]
+        ),
+      ]
+    )
   }
 
   private static var releaseV1014: AppWhatsNewRelease {

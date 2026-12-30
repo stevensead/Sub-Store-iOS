@@ -29,7 +29,8 @@ nonisolated extension JSONValue {
     case .string(let text):
       return text.trimmingCharacters(in: .whitespacesAndNewlines)
     case .number(let number):
-      if number.rounded(.towardZero) == number, number >= Double(Int.min), number <= Double(Int.max) {
+      if number.rounded(.towardZero) == number, number >= Double(Int.min), number <= Double(Int.max)
+      {
         return String(Int(number))
       }
       return String(number)
@@ -75,7 +76,8 @@ nonisolated struct FlagOperatorDraft: Equatable, Sendable {
   static func parse(from args: JSONValue?) -> FlagOperatorDraft {
     var object = args?.objectValue ?? [:]
     let mode = object.removeValue(forKey: "mode")?.stringValue.flatMap(Mode.init(rawValue:)) ?? .add
-    let tw = object.removeValue(forKey: "tw")?.stringValue.flatMap(TaiwanFlag.init(rawValue:)) ?? .cn
+    let tw =
+      object.removeValue(forKey: "tw")?.stringValue.flatMap(TaiwanFlag.init(rawValue:)) ?? .cn
     return FlagOperatorDraft(mode: mode, tw: tw, preservedArguments: object)
   }
 
@@ -209,7 +211,8 @@ nonisolated struct ResolveDomainOperatorDraft: Equatable, Sendable {
   static func parse(from args: JSONValue?) -> ResolveDomainOperatorDraft {
     var object = args?.objectValue ?? [:]
     let provider =
-      object.removeValue(forKey: "provider")?.stringValue.flatMap(Provider.init(rawValue:)) ?? .custom
+      object.removeValue(forKey: "provider")?.stringValue.flatMap(Provider.init(rawValue:))
+      ?? .custom
 
     let rawType = object.removeValue(forKey: "type")?.stringValue ?? "IPv4"
     let normalizedType: RecordType = (rawType == "IP4P" || rawType == "IPv6") ? .ipv6 : .ipv4
@@ -221,7 +224,8 @@ nonisolated struct ResolveDomainOperatorDraft: Equatable, Sendable {
       object.removeValue(forKey: "cache")?.stringValue.flatMap(ToggleMode.init(rawValue:))
       ?? .enabled
     let tlsSkip =
-      object.removeValue(forKey: "tlsSkipCertVerify")?.stringValue.flatMap(ToggleMode.init(rawValue:))
+      object.removeValue(forKey: "tlsSkipCertVerify")?.stringValue.flatMap(
+        ToggleMode.init(rawValue:))
       ?? .disabled
 
     let url = object.removeValue(forKey: "url")?.stringValue ?? ""
@@ -303,14 +307,14 @@ nonisolated struct RegionFilterOption: Identifiable, Equatable, Hashable, Sendab
 
   static var presets: [RegionFilterOption] {
     [
-    RegionFilterOption(code: "HK", flag: "🇭🇰", name: L10n.tr("香港")),
-    RegionFilterOption(code: "TW", flag: "🇹🇼", name: L10n.tr("台湾")),
-    RegionFilterOption(code: "SG", flag: "🇸🇬", name: L10n.tr("新加坡")),
-    RegionFilterOption(code: "JP", flag: "🇯🇵", name: L10n.tr("日本")),
-    RegionFilterOption(code: "UK", flag: "🇬🇧", name: L10n.tr("英国")),
-    RegionFilterOption(code: "US", flag: "🇺🇸", name: L10n.tr("美国")),
-    RegionFilterOption(code: "DE", flag: "🇩🇪", name: L10n.tr("德国")),
-    RegionFilterOption(code: "KR", flag: "🇰🇷", name: L10n.tr("韩国")),
+      RegionFilterOption(code: "HK", flag: "🇭🇰", name: L10n.tr("香港")),
+      RegionFilterOption(code: "TW", flag: "🇹🇼", name: L10n.tr("台湾")),
+      RegionFilterOption(code: "SG", flag: "🇸🇬", name: L10n.tr("新加坡")),
+      RegionFilterOption(code: "JP", flag: "🇯🇵", name: L10n.tr("日本")),
+      RegionFilterOption(code: "UK", flag: "🇬🇧", name: L10n.tr("英国")),
+      RegionFilterOption(code: "US", flag: "🇺🇸", name: L10n.tr("美国")),
+      RegionFilterOption(code: "DE", flag: "🇩🇪", name: L10n.tr("德国")),
+      RegionFilterOption(code: "KR", flag: "🇰🇷", name: L10n.tr("韩国")),
     ]
   }
 }
@@ -377,7 +381,7 @@ nonisolated struct RegionFilterDraft: Equatable, Sendable {
   }
 }
 
-// MARK: - 5. Type Filter（协议过滤，完整 30 种协议 1:1 对齐 v2.34.6）
+// MARK: - 5. Type Filter（协议过滤，完整 31 种协议 1:1 对齐 v2.35.1）
 
 nonisolated struct ProxyProtocolOption: Identifiable, Equatable, Hashable, Sendable {
   let code: String
@@ -400,6 +404,7 @@ nonisolated struct ProxyProtocolOption: Identifiable, Equatable, Hashable, Senda
     .init(code: "hysteria", displayName: "Hysteria", isCommon: false),
     .init(code: "hysteria2", displayName: "HY2", isCommon: true),
     .init(code: "juicity", displayName: "Juicity", isCommon: false),
+    .init(code: "tsubasa", displayName: "Tsubasa", isCommon: false),
     .init(code: "mieru", displayName: "Mieru", isCommon: false),
     .init(code: "sudoku", displayName: "Sudoku", isCommon: false),
     .init(code: "masque", displayName: "MASQUE", isCommon: false),
@@ -591,7 +596,8 @@ nonisolated struct RegexSortOperatorDraft: Equatable, Sendable {
       )
     }
     var object = args?.objectValue ?? [:]
-    let order = object.removeValue(forKey: "order")?.stringValue.flatMap(Order.init(rawValue:)) ?? .asc
+    let order =
+      object.removeValue(forKey: "order")?.stringValue.flatMap(Order.init(rawValue:)) ?? .asc
     let patterns =
       object.removeValue(forKey: "expressions")?.arrayValue?.compactMap(\.stringValue) ?? []
     return RegexSortOperatorDraft(
@@ -675,13 +681,13 @@ nonisolated struct HandleDuplicateOperatorDraft: Equatable, Sendable {
     var id: String { value }
 
     static var all: [TemplatePreset] {
-    [
-      .init(title: L10n.tr("数字 0-9"), value: "0 1 2 3 4 5 6 7 8 9"),
-      .init(title: L10n.tr("两位 01-09"), value: "00 01 02 03 04 05 06 07 08 09"),
-      .init(title: L10n.tr("圆圈 ①-⑨"), value: "⓪ ① ② ③ ④ ⑤ ⑥ ⑦ ⑧ ⑨"),
-      .init(title: L10n.tr("罗马 Ⅰ-Ⅸ"), value: "〇 Ⅰ Ⅱ Ⅲ Ⅳ Ⅴ Ⅵ Ⅶ Ⅷ Ⅸ"),
-      .init(title: L10n.tr("中文 一-九"), value: "零 一 二 三 四 五 六 七 八 九"),
-    ]
+      [
+        .init(title: L10n.tr("数字 0-9"), value: "0 1 2 3 4 5 6 7 8 9"),
+        .init(title: L10n.tr("两位 01-09"), value: "00 01 02 03 04 05 06 07 08 09"),
+        .init(title: L10n.tr("圆圈 ①-⑨"), value: "⓪ ① ② ③ ④ ⑤ ⑥ ⑦ ⑧ ⑨"),
+        .init(title: L10n.tr("罗马 Ⅰ-Ⅸ"), value: "〇 Ⅰ Ⅱ Ⅲ Ⅳ Ⅴ Ⅵ Ⅶ Ⅷ Ⅸ"),
+        .init(title: L10n.tr("中文 一-九"), value: "零 一 二 三 四 五 六 七 八 九"),
+      ]
     }
   }
 
@@ -719,7 +725,8 @@ nonisolated struct HandleDuplicateOperatorDraft: Equatable, Sendable {
     var object = preservedArguments
     let normalizedFields = fields.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
       .filter { !$0.isEmpty }
-    object["field"] = .array((normalizedFields.isEmpty ? ["name"] : normalizedFields).map(JSONValue.string))
+    object["field"] = .array(
+      (normalizedFields.isEmpty ? ["name"] : normalizedFields).map(JSONValue.string))
     object["action"] = .string(action.rawValue)
     object["position"] = .string(position.rawValue)
     object["template"] = .string(template)
@@ -729,7 +736,8 @@ nonisolated struct HandleDuplicateOperatorDraft: Equatable, Sendable {
 
   /// 根据当前 `position` + `link` + `template` 生成实时命名预览（默认示例：`香港-1 · 香港-2 · 香港-3`）。
   func previewRenamedSamples(baseName: String = L10n.tr("香港"), count: Int = 3) -> [String] {
-    let tokens = template
+    let tokens =
+      template
       .split(whereSeparator: \.isWhitespace)
       .map(String.init)
     return (1...max(count, 1)).map { number in
@@ -811,7 +819,8 @@ nonisolated struct AddProxiesFromSubscriptionDraft: Equatable, Sendable {
       object.removeValue(forKey: "sourceType")?.stringValue.flatMap(SourceType.init(rawValue:))
       ?? .subscription
     let sourceName = object.removeValue(forKey: "sourceName")?.stringValue ?? ""
-    let includeUnsupported = object.removeValue(forKey: "includeUnsupportedProxy")?.boolValue ?? false
+    let includeUnsupported =
+      object.removeValue(forKey: "includeUnsupportedProxy")?.boolValue ?? false
     let position =
       object.removeValue(forKey: "position")?.stringValue.flatMap(Position.init(rawValue:))
       ?? .replace
@@ -1031,7 +1040,8 @@ nonisolated enum ProcessSummaryFormatter {
         }
         return draft.linkURL.isEmpty ? L10n.tr("远程脚本 · 未填写链接") : L10n.tr("远程脚本")
       }
-      let lines = draft.scriptContent.isEmpty
+      let lines =
+        draft.scriptContent.isEmpty
         ? 0
         : draft.scriptContent.components(separatedBy: .newlines).count
       return lines == 0 ? L10n.tr("本地脚本 · 未编写") : L10n.tr("本地脚本 · %lld 行", Int64(lines))

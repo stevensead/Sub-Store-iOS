@@ -297,6 +297,16 @@ struct AppUpdateSheetsAndWhatsNewTests {
 
     // 中文模式验证
     AppLocalization.withLanguage("zh-Hans") {
+      let r15 = AppWhatsNewCatalog.release(for: "1.0.15")
+      #expect(r15 != nil)
+      #expect(r15?.sections.count == 2)
+      #expect(r15?.sections[0].category.title == "新增")
+      #expect(r15?.sections[0].items.count == 1)
+      #expect(r15?.sections[1].category.title == "优化")
+      #expect(r15?.sections[1].items.count == 1)
+      #expect(AppWhatsNewCatalog.resolvedRelease(for: "9.9.9").version == "1.0.15")
+      #expect(L10n.tr("Sub-Store %@ 的新功能", "1.0.15") == "Sub-Store 1.0.15 的新功能")
+
       let r14 = AppWhatsNewCatalog.release(for: "1.0.14")
       #expect(r14 != nil)
       #expect(r14?.sections.count == 2)
@@ -304,7 +314,6 @@ struct AppUpdateSheetsAndWhatsNewTests {
       #expect(r14?.sections[0].items.count == 2)
       #expect(r14?.sections[1].category.title == "优化")
       #expect(r14?.sections[1].items.count == 2)
-      #expect(AppWhatsNewCatalog.resolvedRelease(for: "9.9.9").version == "1.0.14")
       #expect(L10n.tr("Sub-Store %@ 的新功能", "1.0.14") == "Sub-Store 1.0.14 的新功能")
 
       let r13 = AppWhatsNewCatalog.release(for: "1.0.13")
@@ -326,8 +335,8 @@ struct AppUpdateSheetsAndWhatsNewTests {
     // 英文模式零中文残留验证
     AppLocalization.withLanguage("en") {
       let allReleases = AppWhatsNewCatalog.allReleases
-      #expect(allReleases.count >= 3)
-      #expect(allReleases.first?.version == "1.0.14")
+      #expect(allReleases.count >= 4)
+      #expect(allReleases.first?.version == "1.0.15")
       for release in allReleases {
         let heading = L10n.tr("Sub-Store %@ 的新功能", release.version)
         #expect(heading == "What's New in Sub-Store \(release.version)")
