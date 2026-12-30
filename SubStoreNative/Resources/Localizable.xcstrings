@@ -9912,6 +9912,23 @@
         }
       }
     },
+    "在刷新后端缓存或应用从后台唤醒回前台时，自动静默重新探测当前后端版本与能力标志，后端升级后无需重启客户端即可实时同步版本号。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically probes the current backend version and capability flags silently when refreshing backend cache or returning from the background, syncing backend upgrades in real time without restarting the app."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在刷新后端缓存或应用从后台唤醒回前台时，自动静默重新探测当前后端版本与能力标志，后端升级后无需重启客户端即可实时同步版本号。"
+          }
+        }
+      }
+    },
     "在文件列表打开目标资源的更多操作，选择“导出定义”。": {
       "extractionState": "manual",
       "localizations": {
@@ -21353,6 +21370,23 @@
         }
       }
     },
+    "标签管理能力实时解锁": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Real-Time Tag Management Sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "标签管理能力实时解锁"
+          }
+        }
+      }
+    },
     "标签集中管理": {
       "extractionState": "manual",
       "localizations": {
@@ -21655,6 +21689,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "检测到 GitLab 令牌格式，请输入有效的 GitHub 个人访问令牌"
+          }
+        }
+      }
+    },
+    "检测到后端升级并新增远程标签能力后，自动加载远程标签摘要并即时启用标签管理入口，同时测试当前后端连接也会同步最新环境信息。": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatically loads remote tag summaries and enables tag management as soon as a backend upgrade adds tag support, while testing the active backend connection also refreshes environment metadata."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "检测到后端升级并新增远程标签能力后，自动加载远程标签摘要并即时启用标签管理入口，同时测试当前后端连接也会同步最新环境信息。"
           }
         }
       }
@@ -27112,6 +27163,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "自动刷新"
+          }
+        }
+      }
+    },
+    "自动同步后端版本与能力": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic Backend Version & Capability Sync"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自动同步后端版本与能力"
           }
         }
       }

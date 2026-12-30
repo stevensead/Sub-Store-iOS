@@ -43,6 +43,7 @@ nonisolated enum AppWhatsNewCatalog {
   /// 所有已收录版本（按版本号由新到旧排列）。
   static var allReleases: [AppWhatsNewRelease] {
     [
+      releaseV1016,
       releaseV1015,
       releaseV1014,
       releaseV1013,
@@ -60,7 +61,37 @@ nonisolated enum AppWhatsNewCatalog {
 
   /// 解析指定版本的 What's New；若当前版本尚未单独收录，则回落到最新已收录条目，确保「本版本新功能」入口永不空白。
   static func resolvedRelease(for rawVersion: String) -> AppWhatsNewRelease {
-    release(for: rawVersion) ?? releaseV1015
+    release(for: rawVersion) ?? releaseV1016
+  }
+
+  private static var releaseV1016: AppWhatsNewRelease {
+    AppWhatsNewRelease(
+      version: "1.0.16",
+      sections: [
+        AppWhatsNewSection(
+          id: "1.0.16-improved",
+          category: .improved,
+          items: [
+            AppWhatsNewFeature(
+              id: "1.0.16-backend-env-autosync",
+              systemImage: "arrow.triangle.2.circlepath.circle.fill",
+              title: L10n.tr("自动同步后端版本与能力"),
+              description: L10n.tr(
+                "在刷新后端缓存或应用从后台唤醒回前台时，自动静默重新探测当前后端版本与能力标志，后端升级后无需重启客户端即可实时同步版本号。"
+              )
+            ),
+            AppWhatsNewFeature(
+              id: "1.0.16-tag-capability-refresh",
+              systemImage: "tag.circle",
+              title: L10n.tr("标签管理能力实时解锁"),
+              description: L10n.tr(
+                "检测到后端升级并新增远程标签能力后，自动加载远程标签摘要并即时启用标签管理入口，同时测试当前后端连接也会同步最新环境信息。"
+              )
+            ),
+          ]
+        )
+      ]
+    )
   }
 
   private static var releaseV1015: AppWhatsNewRelease {
