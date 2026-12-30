@@ -94,6 +94,16 @@ struct RootView: View {
         supportsTags: appState.environment?.supportsTags ?? false
       )
     }
+    .onChange(of: appState.environment?.supportsTags ?? false) { oldSupportsTags, newSupportsTags in
+      guard !oldSupportsTags, newSupportsTags,
+        appState.phase == .connected,
+        let profile = appState.currentProfile,
+        tabStores.settings.boundProfileID == profile.id
+      else { return }
+      Task {
+        await tabStores.settings.loadRemoteTagSummary(supportsTags: true)
+      }
+    }
     .onChange(of: tabStores.settings.loadState) { _, _ in
       appState.notifyUpdateGistContextChanged()
     }

@@ -17,6 +17,7 @@ final class AppState {
   private(set) var isBootstrappingConnection = false
   private(set) var currentProfile: BackendProfile?
   private(set) var environment: BackendEnvironment?
+  private(set) var lastEnvironmentRefreshedAt: Date?
   private(set) var securityWarning: String?
   private(set) var profiles: [BackendProfile] = []
   private(set) var connectionContextID = UUID()
@@ -55,7 +56,17 @@ final class AppState {
   @ObservationIgnored
   let apiClient: any APIClient
   @ObservationIgnored
+  private let now: @Sendable () -> Date
+  @ObservationIgnored
   private var connectionTask: Task<Void, Never>?
+  @ObservationIgnored
+  private var environmentRefreshTask: Task<BackendEnvironment?, Never>?
+  @ObservationIgnored
+  private var environmentRefreshProfileID: UUID?
+  @ObservationIgnored
+  private var environmentRefreshTaskID: UUID?
+  @ObservationIgnored
+  private var hasEnteredBackgroundSinceLastActive = false
   @ObservationIgnored
   private var silentUpdateTask: Task<Void, Never>?
   @ObservationIgnored
@@ -81,10 +92,12 @@ final class AppState {
     environmentService: EnvironmentService? = nil,
     apiClient: (any APIClient)? = nil,
     updateService: AppUpdateService? = nil,
-    whatsNewStore: AppWhatsNewStore? = nil
+    whatsNewStore: AppWhatsNewStore? = nil,
+    now: @escaping @Sendable () -> Date = { .now }
   ) {
     let client = apiClient ?? URLSessionAPIClient()
     self.apiClient = client
+    self.now = now
     self.profileStore = profileStore ?? BackendProfileStore()
     self.environmentService = environmentService ?? EnvironmentService(client: client)
     self.updateService = updateService ?? AppUpdateService()
@@ -356,9 +369,11 @@ final class AppState {
     let probedEnvironment = try await environmentService.probe(baseURL: profile.baseURL)
     try Task.checkCancellation()
     try profileStore.save(profile)
+    cancelPendingEnvironmentRefresh()
     profiles = profileStore.profiles()
     currentProfile = profile
     environment = probedEnvironment
+    lastEnvironmentRefreshedAt = now()
     securityWarning =
       profile.usesInsecureHTTP
       ? L10n.tr("当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。")
@@ -410,6 +425,15 @@ final class AppState {
   func testBackend(_ profile: BackendProfile) async -> BackendProbeResult {
     do {
       let environment = try await environmentService.probe(baseURL: profile.baseURL)
+      if phase == .connected,
+        !isSwitchingBackend,
+        let currentProfile,
+        currentProfile.id == profile.id,
+        currentProfile.baseURL == profile.baseURL
+      {
+        self.environment = environment
+        self.lastEnvironmentRefreshedAt = now()
+      }
       return .succeeded(environment)
     } catch {
       return .failed(error.localizedDescription)
@@ -427,15 +451,131 @@ final class AppState {
       throw CancellationError()
     }
     self.environment = environment
+    self.lastEnvironmentRefreshedAt = now()
     return environment
   }
 
-  /// 调用后端 `GET /api/utils/refresh` 清理缓存。
+  /// 静默刷新当前后端环境（`GET /api/utils/env`），更新后端版本与能力开关。
+  @discardableResult
+  func refreshEnvironmentSilently(
+    force: Bool = false,
+    minimumInterval: TimeInterval = 3
+  ) async -> BackendEnvironment? {
+    guard phase == .connected, !isSwitchingBackend, let profile = currentProfile else {
+      return nil
+    }
+    let profileID = profile.id
+    let requestContextID = connectionContextID
+
+    if let existingTask = environmentRefreshTask,
+      environmentRefreshProfileID == profileID
+    {
+      return await existingTask.value
+    }
+
+    if !force,
+      let lastRefreshedAt = lastEnvironmentRefreshedAt,
+      now().timeIntervalSince(lastRefreshedAt) < minimumInterval
+    {
+      return environment
+    }
+
+    let taskID = UUID()
+    let task = Task<BackendEnvironment?, Never> { @MainActor [weak self] in
+      guard let self else { return nil }
+      defer {
+        if self.environmentRefreshTaskID == taskID {
+          self.environmentRefreshTask = nil
+          self.environmentRefreshProfileID = nil
+          self.environmentRefreshTaskID = nil
+        }
+      }
+      do {
+        let probed = try await self.environmentService.probe(baseURL: profile.baseURL)
+        guard !Task.isCancelled,
+          self.phase == .connected,
+          !self.isSwitchingBackend,
+          self.currentProfile?.id == profileID,
+          self.connectionContextID == requestContextID
+        else {
+          return nil
+        }
+        self.environment = probed
+        self.lastEnvironmentRefreshedAt = self.now()
+        return probed
+      } catch {
+        return nil
+      }
+    }
+
+    environmentRefreshTask = task
+    environmentRefreshProfileID = profileID
+    environmentRefreshTaskID = taskID
+    return await task.value
+  }
+
+  /// 同步记录 `scenePhase` 迁移并判断是否应触发后端环境静默刷新。
+  func consumeScenePhaseRefreshTrigger(
+    from oldPhase: ScenePhase,
+    to newPhase: ScenePhase,
+    staleInterval: TimeInterval = 300
+  ) -> Bool {
+    if newPhase == .background {
+      hasEnteredBackgroundSinceLastActive = true
+      return false
+    }
+    if oldPhase == .background {
+      hasEnteredBackgroundSinceLastActive = true
+    }
+    guard newPhase == .active else {
+      return false
+    }
+
+    let returnedFromBackground = hasEnteredBackgroundSinceLastActive
+    hasEnteredBackgroundSinceLastActive = false
+
+    let isStale =
+      lastEnvironmentRefreshedAt.map {
+        now().timeIntervalSince($0) >= staleInterval
+      } ?? false
+
+    return returnedFromBackground || isStale
+  }
+
+  /// 响应应用前后台切换：经过 `.background` 回到 `.active` 时静默检查更新后端版本；
+  /// 未进后台的瞬态失焦（如拉下拉通知栏）不误触发，仅在距上次刷新超过 `staleInterval` 时兜底刷新。
+  @discardableResult
+  func handleScenePhaseChange(
+    from oldPhase: ScenePhase,
+    to newPhase: ScenePhase,
+    minimumInterval: TimeInterval = 3,
+    staleInterval: TimeInterval = 300
+  ) async -> BackendEnvironment? {
+    guard
+      consumeScenePhaseRefreshTrigger(
+        from: oldPhase,
+        to: newPhase,
+        staleInterval: staleInterval
+      )
+    else {
+      return nil
+    }
+    return await refreshEnvironmentSilently(
+      force: false,
+      minimumInterval: minimumInterval
+    )
+  }
+
+  /// 调用后端 `GET /api/utils/refresh` 清理缓存，并在成功后静默同步后端版本与能力。
   func refreshBackendCache() async throws {
     guard let profile = currentProfile else {
       throw AppStateError.missingBackend
     }
+    let profileID = profile.id
     try await environmentService.refreshCache(baseURL: profile.baseURL)
+    if currentProfile?.id == profileID {
+      await refreshEnvironmentSilently(force: true)
+    }
   }
 
   /// 顶栏后端胶囊主显示名。
@@ -528,9 +668,11 @@ final class AppState {
         } else {
           connectionTask?.cancel()
           connectionTask = nil
+          cancelPendingEnvironmentRefresh()
           switchingProfileID = nil
           currentProfile = nil
           environment = nil
+          lastEnvironmentRefreshedAt = nil
           securityWarning = nil
           backendMenu.close()
           backendMenu.showsBackendManagement = false
@@ -591,9 +733,11 @@ final class AppState {
         ? L10n.tr("当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。")
         : nil
 
+      cancelPendingEnvironmentRefresh()
       WindowCrossFade.perform(duration: 0.24) {
         self.currentProfile = profile
         self.environment = probedEnvironment
+        self.lastEnvironmentRefreshedAt = self.now()
         self.securityWarning = warning
         self.connectionContextID = UUID()
         self.phase = .connected
@@ -624,8 +768,10 @@ final class AppState {
         channel: "backend.switch"
       )
       if fallbackToFailureOnError {
+        cancelPendingEnvironmentRefresh()
         currentProfile = profile
         environment = nil
+        lastEnvironmentRefreshedAt = nil
         securityWarning =
           profile.usesInsecureHTTP
           ? L10n.tr("当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。")
@@ -656,12 +802,14 @@ final class AppState {
         try profileStore.save(profile)
         profiles = profileStore.profiles()
       }
+      cancelPendingEnvironmentRefresh()
       self.currentProfile = profile
       self.securityWarning =
         profile.usesInsecureHTTP
         ? L10n.tr("当前后端使用未加密 HTTP。请仅在可信局域网、VPN 或受保护网关中使用。")
         : nil
       self.environment = environment
+      self.lastEnvironmentRefreshedAt = now()
       connectionContextID = UUID()
       phase = .connected
       updateService.notifyGistTokenContextChanged()
@@ -687,6 +835,13 @@ final class AppState {
       }
       phase = .failed(message: error.localizedDescription)
     }
+  }
+
+  private func cancelPendingEnvironmentRefresh() {
+    environmentRefreshTask?.cancel()
+    environmentRefreshTask = nil
+    environmentRefreshProfileID = nil
+    environmentRefreshTaskID = nil
   }
 
   private func normalizedOptionalURL(_ input: String?) throws -> URL? {

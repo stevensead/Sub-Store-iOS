@@ -25,7 +25,12 @@ struct SubStoreNativeApp: App {
           await preferences.restoreAlternateIconIfNeeded()
         }
     }
-    .onChange(of: scenePhase) { _, newPhase in
+    .onChange(of: scenePhase) { oldPhase, newPhase in
+      if appState.consumeScenePhaseRefreshTrigger(from: oldPhase, to: newPhase) {
+        Task {
+          await appState.refreshEnvironmentSilently()
+        }
+      }
       guard newPhase == .active else { return }
       Task {
         await preferences.restoreAlternateIconIfNeeded()

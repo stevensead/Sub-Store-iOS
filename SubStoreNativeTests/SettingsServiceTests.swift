@@ -605,6 +605,47 @@ struct SettingsServiceTests {
       ]
     )
   }
+
+  @Test @MainActor
+  func 缓存刷新返回布尔结果区分未连接成功与失败() async throws {
+    // 1. 未连接后端时返回 false
+    let disconnectedStore = SettingsStore()
+    let disconnectedSucceeded = await disconnectedStore.refreshCache()
+    #expect(!disconnectedSucceeded)
+    if case .failed = disconnectedStore.writeState {
+      #expect(true)
+    } else {
+      Issue.record("未连接后端时刷新缓存应进入 failed 状态")
+    }
+
+    // 2. 后端返回成功时返回 true
+    let baseURL = try #require(URL(string: "https://example.com"))
+    let successClient = SettingsContractClient(responses: [#"{"status":"success"}"#])
+    let successStore = SettingsStore()
+    successStore.configure(client: successClient, baseURL: baseURL, profileID: nil)
+    let refreshSucceeded = await successStore.refreshCache()
+    #expect(refreshSucceeded)
+    #expect(await successClient.paths() == [["api", "utils", "refresh"]])
+    if case .succeeded = successStore.writeState {
+      #expect(true)
+    } else {
+      Issue.record("刷新缓存成功应进入 succeeded 状态")
+    }
+
+    // 3. 后端返回错误时返回 false
+    let failedClient = SettingsContractClient(
+      responses: [#"{"status":"failed","error":{"message":"refresh failed"}}"#]
+    )
+    let failedStore = SettingsStore()
+    failedStore.configure(client: failedClient, baseURL: baseURL, profileID: nil)
+    let refreshFailed = await failedStore.refreshCache()
+    #expect(!refreshFailed)
+    if case .failed = failedStore.writeState {
+      #expect(true)
+    } else {
+      Issue.record("刷新缓存失败应进入 failed 状态")
+    }
+  }
 }
 
 private actor SettingsContractClient: APIClient {

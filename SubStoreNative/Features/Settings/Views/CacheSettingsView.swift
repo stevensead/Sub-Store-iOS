@@ -3,6 +3,7 @@ import UIKit
 
 /// 缓存与日志配置页（Grouped Desk + 键盘完成条 + 底部统一保存托盘）。
 struct CacheSettingsView: View {
+  @Environment(AppState.self) private var appState
   let store: SettingsStore
 
   @State private var draft = SettingsDraft()
@@ -11,10 +12,26 @@ struct CacheSettingsView: View {
   var body: some View {
     Form {
       Section {
-        numberFieldRow(L10n.tr("缓存阈值（字节）"), placeholder: "1048576", text: $draft.cacheThreshold)
-        numberFieldRow(L10n.tr("资源缓存 TTL（毫秒）"), placeholder: "300000", text: $draft.resourceCacheTTL)
-        numberFieldRow(L10n.tr("响应头缓存 TTL（毫秒）"), placeholder: "300000", text: $draft.headersCacheTTL)
-        numberFieldRow(L10n.tr("脚本缓存 TTL（毫秒）"), placeholder: "300000", text: $draft.scriptCacheTTL)
+        numberFieldRow(
+          L10n.tr("缓存阈值（字节）"),
+          placeholder: "1048576",
+          text: $draft.cacheThreshold
+        )
+        numberFieldRow(
+          L10n.tr("资源缓存 TTL（毫秒）"),
+          placeholder: "300000",
+          text: $draft.resourceCacheTTL
+        )
+        numberFieldRow(
+          L10n.tr("响应头缓存 TTL（毫秒）"),
+          placeholder: "300000",
+          text: $draft.headersCacheTTL
+        )
+        numberFieldRow(
+          L10n.tr("脚本缓存 TTL（毫秒）"),
+          placeholder: "300000",
+          text: $draft.scriptCacheTTL
+        )
       } header: {
         Text(L10n.tr("缓存参数"))
       }
@@ -72,7 +89,11 @@ struct CacheSettingsView: View {
         confirmTitle: L10n.tr("清理"),
         confirmIcon: "trash"
       ) {
-        Task { await store.refreshCache() }
+        Task {
+          if await store.refreshCache() {
+            await appState.refreshEnvironmentSilently(force: true)
+          }
+        }
       }
     }
   }
